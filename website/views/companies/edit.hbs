@@ -1,0 +1,98 @@
+<tbody id="company-{{company_id}}">
+
+    <tr class="align-middle">
+
+        <td colspan="6">
+
+            <form hx-put="/companies/{{company_id}}" hx-target="#company-message" hx-swap="innerHTML"
+                hx-disable="find button[type='submit']">
+
+                <div class="row g-3 align-items-end">
+
+                    <!-- Company Code -->
+                    <div class="col-md-2">
+
+                        <label class="form-label">
+                            Company Code
+                        </label>
+
+                        <input type="text" class="form-control" value="{{company_code}}" disabled>
+
+                    </div>
+
+                    <!-- Company Name -->
+                    <div class="col-md-4">
+
+                        <label class="form-label">
+                            Company Name
+                        </label>
+
+                        <input type="text" name="company_name" class="form-control" value="{{company_name}}"
+                            maxlength="150" required>
+
+                    </div>
+
+                    <!-- Email -->
+                    <div class="col-md-3">
+
+                        <label class="form-label">
+                            Email
+                        </label>
+
+                        <input type="email" name="email" class="form-control" value="{{email}}" maxlength="255"
+                            required>
+
+                    </div>
+
+                    <!-- Phone -->
+                    <div class="col-md-3">
+
+                        <label class="form-label">
+                            Phone
+                        </label>
+
+                        <input type="text" name="phone" class="form-control" value="{{phone}}" maxlength="30" required>
+
+                    </div>
+
+                    <!-- Address -->
+                    <div class="col-12">
+
+                        <label class="form-label">
+                            Address
+                        </label>
+
+                        <textarea name="address" class="form-control" rows="2" style="resize: vertical;"
+                            required>{{address}}</textarea>
+
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="col-12">
+
+                        <button type="submit" class="btn btn-primary btn-sm">
+
+                            <i class="bi bi-check-lg me-1"></i>
+                            Save
+
+                        </button>
+
+                        <button type="button" class="btn btn-secondary btn-sm ms-2"
+                            hx-get="/companies/{{company_id}}/row" hx-target="closest tbody" hx-swap="outerHTML">
+
+                            <i class="bi bi-x-lg me-1"></i>
+                            Cancel
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+        </td>
+
+    </tr>
+
+</tbody>
