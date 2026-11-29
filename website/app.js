@@ -94,6 +94,15 @@ materials.connection = connection;
 // Register Material List routes
 app.use('/materials', materials);
 
+// Company Management
+const companies = require('./routes/companies');
+
+// Share the database connection with the company router
+companies.connection = connection;
+
+// Register Company Management routes
+app.use('/companies', companies);
+
 const projects = require('./routes/projects');
 
 // Share the database connection with the router

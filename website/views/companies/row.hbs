@@ -1,0 +1,248 @@
+<tbody id="company-{{company_id}}">
+
+    <!-- Main Company Row -->
+    <tr class="align-middle">
+
+        <!-- Company Code -->
+        <td>
+
+            <code>{{company_code}}</code>
+
+        </td>
+
+        <!-- Company Name and Expand Button -->
+        <td>
+
+            <div class="d-flex align-items-center gap-2">
+
+                <button type="button" class="btn btn-sm btn-outline-secondary detail-expand-btn"
+                    data-bs-toggle="collapse" data-bs-target="#company-details-{{company_id}}" aria-expanded="false"
+                    aria-controls="company-details-{{company_id}}" aria-label="Toggle company details"
+                    title="Show Company Information">
+
+                    <i class="bi bi-chevron-down" aria-hidden="true">
+                    </i>
+
+                </button>
+
+                <span style="overflow-wrap: anywhere;">
+
+                    {{company_name}}
+
+                </span>
+
+            </div>
+
+        </td>
+
+        <!-- Related Projects -->
+        <td class="text-center">
+
+            <span class="badge bg-secondary">
+
+                {{project_count}}
+
+            </span>
+
+        </td>
+
+        <!-- Related Users -->
+        <td class="text-center">
+
+            <span class="badge bg-secondary">
+
+                {{user_count}}
+
+            </span>
+
+        </td>
+
+        <!-- Company Status -->
+        <td class="text-center text-nowrap">
+
+            {{#if is_active}}
+
+            <!-- Deactivate Company -->
+            <button type="button" class="btn btn-primary btn-sm" hx-put="/companies/{{company_id}}/status"
+                hx-vals='{"is_active":"0"}' hx-target="#company-message" hx-swap="innerHTML" hx-disable="this"
+                hx-confirm="Are you sure you want to deactivate this company?">
+
+                <i class="bi bi-check-circle me-1"></i>
+                Active
+
+            </button>
+
+            {{else}}
+
+            <!-- Activate Company -->
+            <button type="button" class="btn btn-secondary btn-sm" hx-put="/companies/{{company_id}}/status"
+                hx-vals='{"is_active":"1"}' hx-target="#company-message" hx-swap="innerHTML" hx-disable="this"
+                hx-confirm="Are you sure you want to activate this company?">
+
+                <i class="bi bi-dash-circle me-1"></i>
+                Inactive
+
+            </button>
+
+            {{/if}}
+
+        </td>
+
+        <!-- Actions -->
+        <td class="text-center">
+
+            <div class="d-flex flex-column align-items-center gap-1">
+
+                <!-- Edit Company -->
+                <button type="button" class="btn btn-primary btn-sm" style="min-width: 90px;"
+                    hx-get="/companies/{{company_id}}/edit" hx-target="closest tbody" hx-swap="outerHTML">
+
+                    <i class="bi bi-pencil-square me-1"></i>
+                    Edit
+
+                </button>
+
+                <!-- Delete Company -->
+                {{#if usage_count}}
+
+                <!-- Protected Delete Button -->
+                <span class="d-inline-block" tabindex="0"
+                    title="Cannot delete: this company has related projects or users. Please deactivate it instead.">
+
+                    <button type="button" class="btn btn-secondary btn-sm"
+                        style="min-width: 90px; pointer-events: none;" disabled>
+
+                        <i class="bi bi-lock me-1"></i>
+                        Delete
+
+                    </button>
+
+                </span>
+
+                {{else}}
+
+                <!-- Available Delete Button -->
+                <button type="button" class="btn btn-danger btn-sm" style="min-width: 90px;"
+                    hx-delete="/companies/{{company_id}}" hx-target="#company-message" hx-swap="innerHTML"
+                    hx-disable="this" hx-confirm="Are you sure you want to permanently delete this company?">
+
+                    <i class="bi bi-trash3 me-1"></i>
+                    Delete
+
+                </button>
+
+                {{/if}}
+
+            </div>
+
+        </td>
+
+    </tr>
+
+    <!-- Expandable Company Information -->
+    <tr>
+
+        <td colspan="6" class="p-0 border-0">
+
+            <div class="collapse" id="company-details-{{company_id}}">
+
+                <div class="border rounded p-3 bg-light m-2">
+
+                    <h6 class="mb-3">
+
+                        <i class="bi bi-info-circle me-2"></i>
+                        Company Information
+
+                    </h6>
+
+                    <div class="row g-3">
+
+                        <!-- Email -->
+                        <div class="col-md-6">
+
+                            <div class="small text-muted mb-1">
+                                Email
+                            </div>
+
+                            <div style="overflow-wrap: anywhere;">
+                                {{email}}
+                            </div>
+
+                        </div>
+
+                        <!-- Phone -->
+                        <div class="col-md-6">
+
+                            <div class="small text-muted mb-1">
+                                Phone
+                            </div>
+
+                            <div>{{phone}}</div>
+
+                        </div>
+
+                        <!-- Address -->
+                        <div class="col-12">
+
+                            <div class="small text-muted mb-1">
+                                Address
+                            </div>
+
+                            <div style="white-space: pre-wrap; overflow-wrap: anywhere;">{{address}}</div>
+
+                        </div>
+
+                        <!-- Created Date -->
+                        <div class="col-md-6">
+
+                            <div class="small text-muted mb-1">
+                                Created Date
+                            </div>
+
+                            <div>{{created_at}}</div>
+
+                        </div>
+
+                        <!-- Updated Date -->
+                        <div class="col-md-6">
+
+                            <div class="small text-muted mb-1">
+                                Last Updated
+                            </div>
+
+                            <div>{{updated_at}}</div>
+
+                        </div>
+
+                        <!-- Relationship Summary -->
+                        <div class="col-12">
+
+                            <hr class="my-2">
+
+                            <div class="d-flex flex-wrap gap-4 small">
+
+                                <span>
+                                    <strong>Projects:</strong>
+                                    {{project_count}}
+                                </span>
+
+                                <span>
+                                    <strong>Users:</strong>
+                                    {{user_count}}
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </td>
+
+    </tr>
+
+</tbody>

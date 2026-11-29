@@ -1,0 +1,139 @@
+<div class="mt-4" id="company-page">
+
+    <h2 class="mb-3">
+        <i class="bi bi-buildings me-2"></i>
+        Company Management
+    </h2>
+
+    <!-- Server Messages -->
+    <div id="company-message" aria-live="polite"></div>
+
+    <!-- Add Company -->
+    <div class="card mb-4">
+
+        <div class="card-header">
+            <i class="bi bi-plus-circle me-2"></i>
+            Add New Company
+        </div>
+
+        <div class="card-body">
+
+            <form id="company-add-form" hx-post="/companies" hx-target="#company-message" hx-swap="innerHTML"
+                hx-disable="find button[type='submit']" hx-on::after:request="
+        if (ctx.response.status >= 200 &&
+            ctx.response.status < 300) {
+
+            this.reset();
+        }
+    ">
+
+                <div class="row g-3">
+
+                    <!-- Company Name -->
+                    <div class="col-md-4">
+
+                        <label class="form-label">
+                            Company Name
+                        </label>
+
+                        <input type="text" name="company_name" class="form-control" maxlength="150"
+                            placeholder="Enter company name" required>
+
+                    </div>
+
+                    <!-- Email -->
+                    <div class="col-md-4">
+
+                        <label class="form-label">
+                            Email
+                        </label>
+
+                        <input type="email" name="email" class="form-control" maxlength="255"
+                            placeholder="company@example.com" required>
+
+                    </div>
+
+                    <!-- Phone -->
+                    <div class="col-md-4">
+
+                        <label class="form-label">
+                            Phone
+                        </label>
+
+                        <input type="text" name="phone" class="form-control" maxlength="30"
+                            placeholder="Enter phone number" required>
+
+                    </div>
+
+                    <!-- Address -->
+                    <div class="col-md-10">
+
+                        <label class="form-label">
+                            Address
+                        </label>
+
+                        <textarea name="address" class="form-control" rows="2" placeholder="Enter company address"
+                            style="resize: vertical;" required></textarea>
+
+                    </div>
+
+                    <!-- Add Button -->
+                    <div class="col-md-2 d-flex align-items-end">
+
+                        <button type="submit" class="btn btn-primary w-100">
+
+                            <i class="bi bi-plus-lg me-1"></i>
+                            Add Company
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <!-- Search and Status Filter -->
+    <div class="row g-2 mb-3">
+
+        <!-- Search Companies -->
+        <div class="col-md-8">
+
+            <input id="company-search" type="search" name="q" class="form-control" value="{{keyword}}"
+                placeholder="Search by company name or code..." hx-get="/companies/list"
+                hx-trigger="input delay:300ms, company-refresh from:body" hx-target="#company-results"
+                hx-swap="outerHTML" hx-include="#company-status, #company-page-size" hx-sync="#company-page:replace">
+
+        </div>
+
+        <!-- Company Status Filter -->
+        <div class="col-md-4">
+
+            <select id="company-status" name="status" class="form-select" hx-get="/companies/list" hx-trigger="change"
+                hx-target="#company-results" hx-swap="outerHTML" hx-include="#company-search, #company-page-size"
+                hx-sync="#company-page:replace">
+
+                {{#each statusOptions}}
+
+                <option value="{{value}}" {{#if selected}}selected{{/if}}>
+
+                    {{label}}
+
+                </option>
+
+                {{/each}}
+
+            </select>
+
+        </div>
+
+    </div>
+
+    <!-- Company Table and Pagination -->
+    {{> companies/results}}
+
+</div>
