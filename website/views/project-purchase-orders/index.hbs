@@ -1,0 +1,95 @@
+<div class="project-purchase-orders-management">
+
+    <!-- Section Header -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+
+        <div>
+            <h5 class="mb-1">Project Purchase Orders</h5>
+
+            <p class="text-muted mb-0">
+                View purchase orders associated with this project.
+            </p>
+        </div>
+
+    </div>
+
+
+    <!-- Purchase Order Search and Filters -->
+    <form id="po-filter-form" class="row g-2 align-items-end mb-3" hx-get="/project-purchase-orders/list"
+        hx-target="#po-results" hx-swap="innerHTML"
+        hx-trigger="input changed delay:350ms from:input[name='q'], change from:select">
+
+        <!-- Selected Project -->
+        <input type="hidden" name="project_id" value="{{project_id}}">
+
+
+        <!-- Search -->
+        <div class="col-md-6">
+
+            <label class="form-label small mb-1">
+                Search Purchase Orders
+            </label>
+
+            <input type="search" class="form-control" name="q" value="{{q}}"
+                placeholder="Search PO number or supplier..." autocomplete="off">
+
+        </div>
+
+
+        <!-- Purchase Order Status -->
+        <div class="col-md-4">
+
+            <label class="form-label small mb-1">
+                PO Status
+            </label>
+
+            <select class="form-select" name="status_id">
+
+                <option value="">All Statuses</option>
+
+                {{#each statuses}}
+
+                <option value="{{status_id}}" {{#if selected}}selected{{/if}}>
+                    {{status_name}}
+                </option>
+
+                {{/each}}
+
+            </select>
+
+        </div>
+
+
+        <!-- Page Size -->
+        <div class="col-md-2">
+
+            <label class="form-label small mb-1">
+                Show Entries
+            </label>
+
+            <select class="form-select" name="page_size">
+
+                {{#each pageSizeOptions}}
+
+                <option value="{{value}}" {{#if selected}}selected{{/if}}>
+                    {{value}}
+                </option>
+
+                {{/each}}
+
+            </select>
+
+        </div>
+
+    </form>
+
+
+    <!-- HTMX Results Container -->
+    <div id="po-results" hx-get="/project-purchase-orders/list" hx-trigger="po-changed from:body"
+        hx-include="#po-filter-form" hx-target="this" hx-swap="innerHTML">
+
+        {{> project-purchase-orders/results}}
+
+    </div>
+
+</div>

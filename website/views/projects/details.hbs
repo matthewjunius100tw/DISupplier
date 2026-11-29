@@ -107,9 +107,13 @@
                 <li class="nav-item" role="presentation">
                     <button class="nav-link {{#if tab_orders}}active{{/if}}" id="project-orders-tab"
                         data-bs-toggle="tab" data-bs-target="#project-orders" type="button" role="tab"
-                        aria-controls="project-orders" aria-selected="{{#if tab_orders}}true{{else}}false{{/if}}">
+                        aria-controls="project-orders" aria-selected="{{#if tab_orders}}true{{else}}false{{/if}}"
+                        hx-get="/project-purchase-orders?project_id={{project_id}}" hx-target="#project-po-content"
+                        hx-swap="innerHTML" hx-trigger="click">
+
                         <i class="bi bi-cart me-1"></i>
                         Purchase Orders
+
                     </button>
                 </li>
             </ul>
@@ -339,21 +343,20 @@
                 </div>
 
                 <!-- PURCHASE ORDERS -->
-
                 <div class="tab-pane fade {{#if tab_orders}}show active{{/if}}" id="project-orders" role="tabpanel"
                     aria-labelledby="project-orders-tab">
 
-                    <h5>Project Purchase Orders</h5>
+                    <div id="project-po-content" hx-get="/project-purchase-orders?project_id={{project_id}}"
+                        hx-trigger="load" hx-target="this" hx-swap="innerHTML">
 
-                    <p class="text-muted">
-                        View and manage purchase orders
-                        associated with this project.
-                    </p>
+                        <div class="text-center text-muted py-4">
 
-                    <div class="alert alert-light border">
-                        <i class="bi bi-info-circle me-2"></i>
-                        Project Purchase Orders integration
-                        will be developed in the next phase.
+                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+
+                            Loading project purchase orders...
+
+                        </div>
+
                     </div>
 
                 </div>

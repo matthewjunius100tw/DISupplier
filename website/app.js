@@ -151,6 +151,16 @@ marketplace.connection = connection;
 // Register Marketplace routes
 app.use('/marketplace', marketplace);
 
+// Project Purchase Orders
+const projectPurchaseOrders =
+    require('./routes/project-purchase-orders');
+
+// Share database connection
+projectPurchaseOrders.connection = connection;
+
+// Register Purchase Order routes
+app.use('/project-purchase-orders', projectPurchaseOrders);
+
 // Start web server
 app.listen(80, () => {
     console.log('DISupplier web server listening on port 80!');

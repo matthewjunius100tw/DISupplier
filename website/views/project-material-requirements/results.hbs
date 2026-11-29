@@ -161,9 +161,10 @@
 
                     <!-- Procurement Handoff -->
                     <button type="button" class="btn btn-sm btn-outline-success"
-                        hx-get="/projects/{{../project_id}}/material-requirements/{{requirement_id}}/handoff"
-                        hx-target="#requirement-edit-{{requirement_id}}" hx-swap="innerHTML"
-                        title="Prepare Purchase Order Handoff">
+                        hx-post="/project-purchase-orders/{{../project_id}}/drafts/{{requirement_id}}"
+                        hx-confirm="Create a Draft Purchase Order for this material requirement?"
+                        hx-target="#requirement-message" hx-swap="innerHTML" hx-disabled-elt="this"
+                        title="Create Draft Purchase Order">
 
                         <i class="bi bi-cart-plus me-1"></i>
                         Proceed to PO
