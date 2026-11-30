@@ -92,6 +92,10 @@ async function queryUsers(extraSQL, params) {
         row.activity_count = Number(row.activity_count);
         row.order_count = Number(row.order_count);
 
+        // Records that use this user (used to protect deletion)
+        row.usage_count =
+            row.project_count + row.activity_count + row.order_count;
+
         row.full_name = row.first_name + ' ' + row.last_name;
         row.role_badge = ROLE_BADGES[row.role_name] || 'bg-secondary';
     });
@@ -526,6 +530,54 @@ router.put('/:id/status', async (req, res) => {
     } catch (err) {
         console.error('Error updating user status:', err);
         sendError(res, 500, 'Unable to update user status.');
+    }
+});
+
+
+// DELETE: Only remove users who are not used by projects, activities or orders
+router.delete('/:id', async (req, res) => {
+
+    try {
+        // Step 1: Check what uses this user
+        const data = await queryUsers(' WHERE u.user_id = ?', [req.params.id]);
+
+        if (data.length === 0) {
+            return sendError(res, 404, 'User not found.');
+        }
+
+        // Step 2: Reject deletion if the user is already in use
+        if (data[0].usage_count > 0) {
+            return sendError(
+                res,
+                409,
+                'This user belongs to ' + data[0].project_count + ' projects, has ' +
+                data[0].activity_count + ' activities and ' + data[0].order_count +
+                ' purchase orders. Please deactivate the user instead.'
+            );
+        }
+
+        // Step 3: Delete the user
+        await router.connection.promise().execute(
+            'DELETE FROM users WHERE user_id = ?',
+            [req.params.id]
+        );
+
+        sendSuccess(res, 'User deleted successfully!');
+
+    } catch (err) {
+
+        // Additional database foreign key protection
+        // (e.g. deliveries, evaluations or "updated_by" columns)
+        if (err.code === 'ER_ROW_IS_REFERENCED_2' || err.code === 'ER_ROW_IS_REFERENCED') {
+            return sendError(
+                res,
+                409,
+                'This user is referenced by other records. Please deactivate the user instead.'
+            );
+        }
+
+        console.error('Error deleting user:', err);
+        sendError(res, 500, 'Unable to delete user.');
     }
 });
 
