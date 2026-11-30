@@ -10,6 +10,20 @@ const ROLE_BADGES = {
     'Site Engineer': 'bg-warning text-dark'
 };
 
+const STATUS_BADGES = {
+    // Project statuses
+    'Planned': 'bg-secondary',
+    'In Progress': 'bg-primary',
+    'On Hold': 'bg-warning text-dark',
+    'Completed': 'bg-success',
+    'Cancelled': 'bg-danger',
+
+    // Purchase order statuses
+    'Draft': 'bg-secondary',
+    'Issued': 'bg-primary',
+    'Confirmed': 'bg-info text-dark'
+};
+
 
 // Helper: 27505483300 -> "27.51 B" (short form for large values)
 function formatCompact(value) {
@@ -75,6 +89,123 @@ async function loadSummary(db) {
 }
 
 
+// Helper: projects the signed-in user is a member of
+async function loadMyProjects(db, user_id) {
+
+    const [rows] = await db.execute(`
+        SELECT
+            p.project_id,
+            p.project_name,
+            c.company_name,
+            s.status_name,
+            DATE_FORMAT(p.start_date, '%Y-%m-%d') AS start_date,
+            DATE_FORMAT(p.end_date, '%Y-%m-%d') AS end_date
+        FROM project_members pm
+        JOIN projects p ON pm.project_id = p.project_id
+        JOIN companies c ON p.company_id = c.company_id
+        JOIN statuses s ON p.status_id = s.status_id
+        WHERE pm.user_id = ?
+        ORDER BY p.start_date DESC, p.project_name
+        LIMIT 5
+    `, [user_id]);
+
+    rows.forEach((row) => {
+        row.status_badge = STATUS_BADGES[row.status_name] || 'bg-secondary';
+    });
+
+    return rows;
+}
+
+
+// Helper: the five newest purchase orders
+async function loadRecentOrders(db) {
+
+    const [rows] = await db.query(`
+        SELECT
+            po.po_number,
+            p.project_name,
+            sp.supplier_name,
+            s.status_name,
+            DATE_FORMAT(po.order_date, '%Y-%m-%d') AS order_date
+        FROM purchase_orders po
+        JOIN projects p ON po.project_id = p.project_id
+        LEFT JOIN suppliers sp ON po.supplier_id = sp.supplier_id
+        JOIN statuses s ON po.status_id = s.status_id
+        ORDER BY po.order_date DESC, po.po_number DESC
+        LIMIT 5
+    `);
+
+    rows.forEach((row) => {
+        row.status_badge = STATUS_BADGES[row.status_name] || 'bg-secondary';
+    });
+
+    return rows;
+}
+
+
+// Helper: how many purchase orders are in each status (bars)
+async function loadOrderStatus(db, orderTotal) {
+
+    const [rows] = await db.query(`
+        SELECT
+            s.status_name,
+            COUNT(po.purchase_order_id) AS total
+        FROM statuses s
+        LEFT JOIN purchase_orders po
+            ON po.status_id = s.status_id
+        WHERE s.status_type = 'Purchase Order'
+        GROUP BY s.status_id, s.status_name
+        ORDER BY FIELD(s.status_name, 'Draft', 'Issued', 'Confirmed', 'Completed', 'Cancelled')
+    `);
+
+    return rows.map((row) => {
+
+        const total = Number(row.total);
+
+        return {
+            status_name: row.status_name,
+            total: formatNumber(total),
+
+            // Bar width in percent (at least 1% so a small, non-zero count is visible)
+            percent: orderTotal > 0
+                ? (total > 0 ? Math.max(1, Math.round(total / orderTotal * 100)) : 0)
+                : 0,
+
+            status_badge: STATUS_BADGES[row.status_name] || 'bg-secondary'
+        };
+    });
+}
+
+
+// Helper: shortcut buttons for the signed-in user's role
+function quickActions(role_name) {
+
+    const actions = {
+        'Administrator': [
+            { label: 'Manage Users', icon: 'bi-people', href: '/users' },
+            { label: 'Manage Companies', icon: 'bi-buildings', href: '/companies' },
+            { label: 'Projects', icon: 'bi-kanban', href: '/projects' }
+        ],
+        'Project Manager': [
+            { label: 'Projects', icon: 'bi-kanban', href: '/projects' },
+            { label: 'Material List', icon: 'bi-boxes', href: '/materials' },
+            { label: 'Marketplace', icon: 'bi-shop', href: '/marketplace' }
+        ],
+        'Procurement Officer': [
+            { label: 'Marketplace', icon: 'bi-shop', href: '/marketplace' },
+            { label: 'Suppliers', icon: 'bi-truck', href: '/suppliers' },
+            { label: 'Projects', icon: 'bi-kanban', href: '/projects' }
+        ],
+        'Site Engineer': [
+            { label: 'Projects', icon: 'bi-kanban', href: '/projects' },
+            { label: 'Material List', icon: 'bi-boxes', href: '/materials' }
+        ]
+    };
+
+    return actions[role_name] || actions['Site Engineer'];
+}
+
+
 // READ: Dashboard (the home page after signing in)
 router.get('/', async (req, res) => {
 
@@ -84,6 +215,12 @@ router.get('/', async (req, res) => {
     try {
         const summary = await loadSummary(db);
 
+        const [myProjects, recentOrders, orderStatus] = await Promise.all([
+            loadMyProjects(db, user.user_id),
+            loadRecentOrders(db),
+            loadOrderStatus(db, summary.order_total_number)
+        ]);
+
         res.render('dashboard/index', {
             user: user,
             roleBadge: ROLE_BADGES[user.role_name] || 'bg-secondary',
@@ -92,7 +229,11 @@ router.get('/', async (req, res) => {
                 weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
             }),
 
-            summary: summary
+            summary: summary,
+            myProjects: myProjects,
+            recentOrders: recentOrders,
+            orderStatus: orderStatus,
+            quickActions: quickActions(user.role_name)
         });
 
     } catch (err) {
