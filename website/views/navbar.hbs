@@ -25,11 +25,14 @@
                     </a>
                 </li>
 
+                <!-- User Management: Administrators only -->
+                {{#if currentUser.is_admin}}
                 <li class="nav-item">
                     <a class="nav-link" href="/users">
                         <i class="bi bi-people me-2"></i>Users
                     </a>
                 </li>
+                {{/if}}
 
                 <li class="nav-item">
                     <a class="nav-link" href="/projects">

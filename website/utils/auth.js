@@ -92,6 +92,26 @@ const auth = {
         }
 
         res.redirect('/login');
+    },
+
+    // Middleware factory: only allow the given roles,
+    // e.g. app.use('/users', auth.requireRole('Administrator'), users)
+    requireRole(...roles) {
+
+        return (req, res, next) => {
+
+            if (req.user && roles.includes(req.user.role_name)) {
+                return next();
+            }
+
+            res.status(403).send(`
+                <div class="alert alert-warning mt-4" role="alert">
+                    <i class="bi bi-shield-lock me-2"></i>
+                    You do not have permission to open this page.
+                    It is only available to: ${roles.join(', ')}.
+                </div>
+            `);
+        };
     }
 };
 

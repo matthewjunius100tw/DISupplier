@@ -129,8 +129,8 @@ const users = require('./routes/users');
 // Share the database connection with the user router
 users.connection = connection;
 
-// Register User Management routes
-app.use('/users', users);
+// Register User Management routes (Administrators only)
+app.use('/users', auth.requireRole('Administrator'), users);
 
 const projects = require('./routes/projects');
 
