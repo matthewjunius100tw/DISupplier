@@ -1,44 +1,70 @@
 const express = require('express');
-const {
-    randomUUID
-} = require('node:crypto');
+const mysql = require('mysql2/promise');
+const { randomUUID } = require('node:crypto');
+const config = require('../config');
 
 const router = express.Router();
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100];
 const DEFAULT_PAGE_SIZE = 25;
 
-
-// Shared SELECT: project with its company and status names, and how many
-// members / activities / purchase orders belong to it
+// Shared SELECT: project information, codes and relationships
 const SELECT_PROJECTS = `
     SELECT
         p.project_id,
+        p.project_code,
         p.project_name,
         p.description,
         p.location,
+
         DATE_FORMAT(p.start_date, '%Y-%m-%d') AS start_date,
         DATE_FORMAT(p.end_date, '%Y-%m-%d') AS end_date,
+
         DATE_FORMAT(p.start_date, '%d/%m/%Y') AS start_date_display,
         DATE_FORMAT(p.end_date, '%d/%m/%Y') AS end_date_display,
+
         p.company_id,
+        c.company_code,
         c.company_name,
+        c.is_active AS company_is_active,
+
+        CONCAT(
+            c.company_code,
+            '-',
+            p.project_code
+        ) AS project_reference,
+
         p.status_id,
         s.status_name,
-        (SELECT COUNT(*) FROM project_members pm
-            WHERE pm.project_id = p.project_id) AS members_count,
-        (SELECT COUNT(*) FROM project_activities pa
-            WHERE pa.project_id = p.project_id) AS activities_count,
-        (SELECT COUNT(*) FROM purchase_orders po
-            WHERE po.project_id = p.project_id) AS orders_count
+
+        (
+            SELECT COUNT(*)
+            FROM project_members pm
+            WHERE pm.project_id = p.project_id
+        ) AS members_count,
+
+        (
+            SELECT COUNT(*)
+            FROM project_activities pa
+            WHERE pa.project_id = p.project_id
+        ) AS activities_count,
+
+        (
+            SELECT COUNT(*)
+            FROM purchase_orders po
+            WHERE po.project_id = p.project_id
+        ) AS orders_count
+
     FROM projects p
+
     JOIN companies c
         ON p.company_id = c.company_id
+
     JOIN statuses s
         ON p.status_id = s.status_id
 `;
 
-// Bootstrap badge colour for each project status
+// Bootstrap badge colours
 const STATUS_BADGES = {
     'Planned': 'bg-secondary',
     'In Progress': 'bg-primary',
@@ -47,102 +73,159 @@ const STATUS_BADGES = {
     'Cancelled': 'bg-danger'
 };
 
+// Helper: display notifications
+function sendMessage(res, status, message, success = false) {
 
-// Helper: show an error message above the table.
-// HX-Retarget / HX-Reswap tell HTMX to put the message in #project-message
-// instead of swapping it into the table row.
-function sendError(res, status, message) {
     res.set('HX-Retarget', '#project-message');
     res.set('HX-Reswap', 'innerHTML');
 
+    if (success) {
+        res.set('HX-Trigger', 'project-changed');
+    }
+
     return res.status(status).send(`
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <i class="bi bi-exclamation-triangle me-2"></i>${message}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <div
+            class="alert ${success ? 'alert-success' : 'alert-danger'}
+                d-flex align-items-center py-2"
+            role="${success ? 'status' : 'alert'}"
+            hx-on:load="
+                setTimeout(() => this.remove(), 5000);
+            ">
+
+            <i class="bi ${success
+            ? 'bi-check-circle'
+            : 'bi-exclamation-triangle'
+        } me-2"></i>
+
+            <span class="flex-grow-1">
+                ${message}
+            </span>
+
+            <button
+                type="button"
+                class="btn-close ms-3 flex-shrink-0"
+                data-bs-dismiss="alert"
+                aria-label="Close">
+            </button>
+
         </div>
     `);
 }
 
-
-// Helper: run SELECT_PROJECTS with extra SQL (WHERE / ORDER BY)
-function queryProjects(extraSQL, params, callback) {
-    router.connection.execute(
-        SELECT_PROJECTS + extraSQL,
-        params,
-        (err, rows) => {
-            if (err) {
-                return callback(err);
-            }
-
-            rows.forEach((row) => {
-                row.members_count = Number(row.members_count);
-                row.activities_count = Number(row.activities_count);
-                row.orders_count = Number(row.orders_count);
-
-                // Total records linked to the project (used to protect deletion)
-                row.linked_count =
-                    row.members_count + row.activities_count + row.orders_count;
-
-                row.status_badge = STATUS_BADGES[row.status_name] || 'bg-secondary';
-            });
-
-            callback(null, rows);
-        }
-    );
+// Helper: display an error message
+function sendError(res, status, message) {
+    return sendMessage(res, status, message, false);
 }
 
+// Helper: display success message
+function sendSuccess(res, message) {
+    return sendMessage(res, 200, message, true);
+}
 
-// Helper: retrieve the companies and project statuses for the dropdown menus
-function loadOptions(callback) {
+// Helper: create a business validation error
+function businessError(status, message) {
 
-    const companySQL = `
-        SELECT company_id, company_name
+    const error = new Error(message);
+    error.httpStatus = status;
+
+    return error;
+}
+
+// Helper: retrieve projects
+async function queryProjects(extraSQL = '', params = []) {
+
+    const [rows] =
+        await router.connection.promise().execute(
+            SELECT_PROJECTS + extraSQL,
+            params
+        );
+
+    return rows.map(row => ({
+
+        ...row,
+
+        members_count: Number(row.members_count),
+
+        activities_count: Number(row.activities_count),
+
+        orders_count: Number(row.orders_count),
+
+        linked_count:
+            Number(row.members_count) +
+            Number(row.activities_count) +
+            Number(row.orders_count),
+
+        status_badge:
+            STATUS_BADGES[row.status_name] || 'bg-secondary'
+
+    }));
+}
+
+// Helper: retrieve a single project
+async function getProject(project_id) {
+
+    const rows = await queryProjects(
+        ' WHERE p.project_id = ?',
+        [project_id]
+    );
+
+    return rows[0] || null;
+}
+
+// Helper: load companies and project statuses
+async function loadOptions() {
+
+    const db = router.connection.promise();
+
+    const [companies] = await db.execute(`
+        SELECT
+            company_id,
+            company_code,
+            company_name,
+            is_active
         FROM companies
-        WHERE is_active = TRUE
         ORDER BY company_name
-    `;
+    `);
 
-    const statusSQL = `
+    const [statuses] = await db.execute(`
         SELECT status_id, status_name
         FROM statuses
         WHERE status_type = 'Project'
-        ORDER BY FIELD(status_name, 'Planned', 'In Progress', 'On Hold', 'Completed', 'Cancelled')
-    `;
+        ORDER BY FIELD(
+            status_name,
+            'Planned',
+            'In Progress',
+            'On Hold',
+            'Completed',
+            'Cancelled'
+        )
+    `);
 
-    router.connection.query(companySQL, (err, companies) => {
+    return {
 
-        if (err) {
-            return callback(err);
-        }
+        // Only active companies can receive new projects
+        companies: companies.filter(
+            company => Number(company.is_active) === 1
+        ),
 
-        router.connection.query(statusSQL, (err, statuses) => {
+        // Include inactive companies in historical project filters
+        filterCompanies: companies,
 
-            if (err) {
-                return callback(err);
-            }
+        statuses
 
-            callback(null, {
-                companies: companies,
-                statuses: statuses
-            });
-        });
-    });
+    };
 }
 
+// Helper: search, filter and paginate projects
+async function findProjects(query) {
 
-// Helper: retrieve projects using the company / status filters and keyword search
-
-// Helper: retrieve paginated projects with filters and search
-function findProjects(query, callback) {
-
-    const text = (value) =>
+    const text = value =>
         typeof value === 'string' ? value.trim() : '';
 
     const company_id = text(query.company_id);
     const status_id = text(query.status_id);
     const keyword = text(query.q);
 
-    // Pagination settings
     const requestedSize = Number(query.page_size);
 
     const pageSize = PAGE_SIZE_OPTIONS.includes(requestedSize)
@@ -159,26 +242,47 @@ function findProjects(query, callback) {
 
     // Company filter
     if (company_id) {
+
         conditions.push('p.company_id = ?');
         params.push(company_id);
+
     }
 
     // Status filter
     if (status_id) {
+
         conditions.push('p.status_id = ?');
         params.push(status_id);
+
     }
 
-    // Keyword search
+    // Search by name, location, project code or project reference
     if (keyword) {
-        conditions.push(
-            '(p.project_name LIKE ? OR p.location LIKE ?)'
-        );
+
+        conditions.push(`
+            (
+                p.project_name LIKE ?
+                OR p.location LIKE ?
+                OR p.project_code LIKE ?
+                OR c.company_code LIKE ?
+                OR CONCAT(
+                    c.company_code,
+                    '-',
+                    p.project_code
+                ) LIKE ?
+            )
+        `);
+
+        const searchValue = '%' + keyword + '%';
 
         params.push(
-            '%' + keyword + '%',
-            '%' + keyword + '%'
+            searchValue,
+            searchValue,
+            searchValue,
+            searchValue,
+            searchValue
         );
+
     }
 
     const whereSQL = conditions.length > 0
@@ -186,139 +290,147 @@ function findProjects(query, callback) {
         : '';
 
     // Count all matching projects
-    const countSQL = `
-        SELECT COUNT(*) AS total
-        FROM projects p
-        ${whereSQL}
-    `;
+    const [countRows] =
+        await router.connection.promise().execute(`
+            SELECT COUNT(*) AS total
+            FROM projects p
+            JOIN companies c
+                ON p.company_id = c.company_id
+            ${whereSQL}
+        `, params);
 
-    router.connection.execute(
-        countSQL,
-        params,
-        (err, countRows) => {
+    const total = Number(countRows[0].total);
 
-            if (err) {
-                return callback(err);
-            }
-
-            const total = Number(countRows[0].total);
-
-            const totalPages = Math.max(
-                Math.ceil(total / pageSize),
-                1
-            );
-
-            const page = Math.min(requestedPage, totalPages);
-            const offset = (page - 1) * pageSize;
-
-            // Retrieve only the requested page
-            const extraSQL =
-                whereSQL +
-                ' ORDER BY p.start_date DESC, p.project_name, p.project_id' +
-                ' LIMIT ' + pageSize +
-                ' OFFSET ' + offset;
-
-            queryProjects(extraSQL, params, (err, rows) => {
-
-                if (err) {
-                    return callback(err);
-                }
-
-                // Display up to five consecutive page numbers
-                const visibleCount = Math.min(5, totalPages);
-
-                const startPage = Math.max(
-                    1,
-                    Math.min(
-                        page - 2,
-                        totalPages - visibleCount + 1
-                    )
-                );
-
-                const pages = [];
-
-                for (
-                    let number = startPage;
-                    number < startPage + visibleCount;
-                    number++
-                ) {
-                    pages.push({
-                        number: number,
-                        active: number === page
-                    });
-                }
-
-                callback(null, {
-                    data: rows,
-                    total: total,
-                    page: page,
-                    totalPages: totalPages,
-                    pageSize: pageSize,
-                    pageSizeOptions: PAGE_SIZE_OPTIONS.map(size => ({
-                        value: size,
-                        selected: size === pageSize
-                    })),
-                    pages: pages,
-                    hasPrevious: page > 1,
-                    hasNext: page < totalPages,
-                    previousPage: page - 1,
-                    nextPage: page + 1,
-                    firstPage: 1,
-                    lastPage: totalPages,
-                    startRecord: total === 0 ? 0 : offset + 1,
-                    endRecord: Math.min(offset + pageSize, total)
-                });
-            });
-        }
+    const totalPages = Math.max(
+        Math.ceil(total / pageSize),
+        1
     );
-}
 
+    const page = Math.min(requestedPage, totalPages);
 
+    const offset = (page - 1) * pageSize;
 
-// Helper: render one project as a table row
-function renderRow(res, project_id) {
+    // Preserve the existing project sorting
+    const extraSQL =
+        whereSQL +
+        ' ORDER BY p.start_date DESC, p.project_name, p.project_id' +
+        ' LIMIT ' + pageSize +
+        ' OFFSET ' + offset;
 
-    queryProjects(' WHERE p.project_id = ?', [project_id], (err, data) => {
+    const rows = await queryProjects(
+        extraSQL,
+        params
+    );
 
-        if (err) {
-            console.error('Error fetching project:', err);
-            return sendError(res, 500, 'Unable to retrieve project.');
-        }
+    // Display up to five consecutive page numbers
+    const visibleCount = Math.min(5, totalPages);
 
-        if (data.length === 0) {
-            return sendError(res, 404, 'Project not found.');
-        }
+    const startPage = Math.max(
+        1,
+        Math.min(
+            page - 2,
+            totalPages - visibleCount + 1
+        )
+    );
 
-        res.render('projects/row', data[0]);
-    });
-}
+    const pages = [];
 
+    for (
+        let number = startPage;
+        number < startPage + visibleCount;
+        number++
+    ) {
 
-// Helper: read the project form fields (used by CREATE and UPDATE)
-function readProjectForm(body) {
+        pages.push({
+            number,
+            active: number === page
+        });
 
-    const text = (value) =>
-        typeof value === 'string' ? value.trim() : '';
+    }
 
     return {
-        company_id: text(body.company_id),
-        status_id: text(body.status_id),
-        project_name: text(body.project_name),
-        location: text(body.location),
-        description: text(body.description),
-        start_date: text(body.start_date),
-        end_date: text(body.end_date)
+
+        data: rows,
+
+        keyword,
+        company_id,
+        status_id,
+
+        total,
+        page,
+        totalPages,
+        pageSize,
+
+        pageSizeOptions: PAGE_SIZE_OPTIONS.map(size => ({
+            value: size,
+            selected: size === pageSize
+        })),
+
+        pages,
+
+        hasPrevious: page > 1,
+        hasNext: page < totalPages,
+
+        previousPage: page - 1,
+        nextPage: page + 1,
+
+        firstPage: 1,
+        lastPage: totalPages,
+
+        startRecord: total === 0 ? 0 : offset + 1,
+
+        endRecord: Math.min(
+            offset + pageSize,
+            total
+        )
+
     };
 }
 
+// Helper: read project form fields
+function readProjectForm(body = {}) {
 
-// Helper: validate the project form, returns an error message or null
+    const text = value =>
+        typeof value === 'string' ? value.trim() : '';
+
+    return {
+
+        company_id: text(body.company_id),
+        status_id: text(body.status_id),
+
+        project_name: text(body.project_name),
+
+        location: text(body.location),
+        description: text(body.description),
+
+        start_date: text(body.start_date),
+        end_date: text(body.end_date)
+
+    };
+}
+
+// Helper: validate project information
 function validateProject(project) {
 
-    const isDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value);
+    const isDate = value => {
 
-    if (!project.project_name || project.project_name.length > 50) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+            return false;
+        }
+
+        const date = new Date(value + 'T00:00:00Z');
+
+        return !Number.isNaN(date.getTime()) &&
+            date.toISOString().slice(0, 10) === value &&
+            Number(value.slice(0, 4)) >= 1000;
+
+    };
+
+    if (!project.project_name ||
+        project.project_name.length > 50) {
+
         return 'Project name is required (maximum 50 characters).';
+
     }
 
     if (!project.company_id) {
@@ -329,358 +441,813 @@ function validateProject(project) {
         return 'Please select a project status.';
     }
 
-    if ((project.start_date && !isDate(project.start_date)) ||
-        (project.end_date && !isDate(project.end_date))) {
-        return 'Dates must use the format YYYY-MM-DD.';
+    if (
+        (project.start_date && !isDate(project.start_date)) ||
+        (project.end_date && !isDate(project.end_date))
+    ) {
+
+        return 'Please enter valid project dates.';
+
     }
 
-    // YYYY-MM-DD strings can be compared directly
-    if (project.start_date && project.end_date &&
-        project.end_date < project.start_date) {
+    if (
+        project.start_date &&
+        project.end_date &&
+        project.end_date < project.start_date
+    ) {
+
         return 'End date cannot be earlier than start date.';
+
+    }
+
+    if (Buffer.byteLength(project.location, 'utf8') > 65535) {
+        return 'Project location is too long.';
+    }
+
+    if (Buffer.byteLength(project.description, 'utf8') > 65535) {
+        return 'Project description is too long.';
     }
 
     return null;
 }
 
-
-// Helper: friendly messages for database errors on CREATE / UPDATE
+// Helper: friendly database error messages
 function sendDatabaseError(res, err, action) {
+
+    if (err.httpStatus) {
+
+        return sendError(
+            res,
+            err.httpStatus,
+            err.message
+        );
+
+    }
 
     console.error('Error ' + action + ' project:', err);
 
-    if (err.code === 'ER_NO_REFERENCED_ROW_2') {
-        return sendError(res, 400, 'The selected company or status does not exist.');
+    if (
+        err.code === 'ER_NO_REFERENCED_ROW_2' ||
+        err.code === 'ER_NO_REFERENCED_ROW'
+    ) {
+
+        return sendError(
+            res,
+            400,
+            'The selected company or status does not exist.'
+        );
+
+    }
+
+    if (
+        err.code === 'ER_ROW_IS_REFERENCED_2' ||
+        err.code === 'ER_ROW_IS_REFERENCED'
+    ) {
+
+        return sendError(
+            res,
+            409,
+            'This project is referenced by other records. Please change its status to Cancelled instead.'
+        );
+
+    }
+
+    if (err.code === 'ER_DUP_ENTRY') {
+
+        return sendError(
+            res,
+            409,
+            'A project code conflict occurred. Please contact the administrator.'
+        );
+
     }
 
     if (err.code === 'ER_CHECK_CONSTRAINT_VIOLATED') {
-        return sendError(res, 400, 'End date cannot be earlier than start date.');
+
+        return sendError(
+            res,
+            400,
+            'The operation violates a database constraint.'
+        );
+
     }
 
-    return sendError(res, 500, 'Unable to ' + action + ' project.');
+    if (
+        err.code === 'ER_LOCK_DEADLOCK' ||
+        err.code === 'ER_LOCK_WAIT_TIMEOUT'
+    ) {
+
+        return sendError(
+            res,
+            409,
+            'The project is currently being modified. Please try again.'
+        );
+
+    }
+
+    return sendError(
+        res,
+        500,
+        'Unable to ' + action + ' project.'
+    );
 }
 
+// Helper: execute operations in an isolated transaction
+async function withTransaction(operation) {
 
-// READ: Project list page (filters, search, add form and all projects)
-// READ: Project Management main page
-router.get('/', (req, res) => {
+    let connection;
+    let transactionStarted = false;
 
-    loadOptions((err, options) => {
+    try {
 
-        if (err) {
-            console.error('Error fetching project options:', err);
+        connection = await mysql.createConnection(
+            config.db
+        );
 
-            return res.status(500).send(
-                'Unable to retrieve companies or statuses.'
-            );
-        }
+        await connection.beginTransaction();
 
-        findProjects(req.query, (err, result) => {
+        transactionStarted = true;
 
-            if (err) {
-                console.error('Error fetching projects:', err);
+        const result = await operation(connection);
 
-                return res.status(500).send(
-                    'Unable to retrieve projects.'
+        await connection.commit();
+
+        transactionStarted = false;
+
+        return result;
+
+    } catch (err) {
+
+        if (connection && transactionStarted) {
+
+            try {
+
+                await connection.rollback();
+
+            } catch (rollbackError) {
+
+                console.error(
+                    'Project transaction rollback error:',
+                    rollbackError
                 );
+
             }
 
-            res.render('projects/index', {
-                companies: options.companies,
-                statuses: options.statuses,
-                ...result
-            });
+        }
+
+        throw err;
+
+    } finally {
+
+        if (connection) {
+
+            try {
+
+                await connection.end();
+
+            } catch (closeError) {
+
+                console.error(
+                    'Project connection closing error:',
+                    closeError
+                );
+
+            }
+
+        }
+
+    }
+
+}
+
+// Helper: verify that the selected status belongs to Projects
+async function validateProjectStatus(connection, status_id) {
+
+    const [rows] = await connection.execute(`
+        SELECT status_id
+        FROM statuses
+        WHERE status_id = ?
+            AND status_type = 'Project'
+    `, [status_id]);
+
+    if (rows.length === 0) {
+
+        throw businessError(
+            400,
+            'Invalid project status.'
+        );
+
+    }
+
+}
+
+// Helper: allocate a project code for the selected company
+async function allocateProjectCode(connection, company_id) {
+
+    // Lock and validate the destination company
+    const [companyRows] = await connection.execute(`
+        SELECT
+            company_id,
+            company_code,
+            is_active
+        FROM companies
+        WHERE company_id = ?
+        FOR UPDATE
+    `, [company_id]);
+
+    if (companyRows.length === 0) {
+
+        throw businessError(
+            404,
+            'Selected company not found.'
+        );
+
+    }
+
+    const company = companyRows[0];
+
+    if (Number(company.is_active) !== 1) {
+
+        throw businessError(
+            409,
+            'Projects cannot be assigned to an inactive company.'
+        );
+
+    }
+
+    // Initialize the sequence for newly registered companies
+    await connection.execute(`
+        INSERT INTO project_code_sequence (
+            company_id,
+            last_number
+        )
+        VALUES (?, 0)
+        ON DUPLICATE KEY UPDATE
+            last_number = last_number
+    `, [company.company_id]);
+
+    // Lock the company-specific project sequence
+    const [sequenceRows] = await connection.execute(`
+        SELECT last_number
+        FROM project_code_sequence
+        WHERE company_id = ?
+        FOR UPDATE
+    `, [company.company_id]);
+
+    const nextNumber =
+        Number(sequenceRows[0].last_number) + 1;
+
+    // Prevent numbering overflow
+    if (nextNumber > 9999) {
+
+        throw businessError(
+            409,
+            'This company has reached the project numbering limit.'
+        );
+
+    }
+
+    const project_code =
+        'P' + String(nextNumber).padStart(4, '0');
+
+    // Update the sequence within the same transaction
+    await connection.execute(`
+        UPDATE project_code_sequence
+        SET last_number = ?
+        WHERE company_id = ?
+    `, [
+        nextNumber,
+        company.company_id
+    ]);
+
+    return {
+
+        company_id: company.company_id,
+
+        project_code,
+
+        project_reference:
+            company.company_code + '-' + project_code
+
+    };
+}
+
+// Helper: lock and retrieve the current project
+async function lockProject(connection, project_id) {
+
+    const [rows] = await connection.execute(`
+        SELECT
+            project_id,
+            company_id,
+            project_code
+        FROM projects
+        WHERE project_id = ?
+        FOR UPDATE
+    `, [project_id]);
+
+    if (rows.length === 0) {
+
+        throw businessError(
+            404,
+            'Project not found.'
+        );
+
+    }
+
+    return rows[0];
+}
+
+// Helper: check project relationships using locking reads
+async function hasLinkedRecords(connection, project_id) {
+
+    const tables = [
+        'project_members',
+        'project_activities',
+        'purchase_orders'
+    ];
+
+    for (const table of tables) {
+
+        const [rows] = await connection.execute(`
+            SELECT project_id
+            FROM ${table}
+            WHERE project_id = ?
+            LIMIT 1
+            FOR UPDATE
+        `, [project_id]);
+
+        if (rows.length > 0) {
+            return true;
+        }
+
+    }
+
+    return false;
+}
+
+// READ: Project Management main page
+router.get('/', async (req, res) => {
+
+    try {
+
+        const options = await loadOptions();
+
+        const result = await findProjects(req.query);
+
+        res.render('projects/index', {
+
+            ...result,
+
+            companies: options.companies,
+
+            statuses: options.statuses,
+
+            filterCompanies: options.filterCompanies.map(c => ({
+                ...c,
+                selected: c.company_id === result.company_id
+            })),
+
+            filterStatuses: options.statuses.map(s => ({
+                ...s,
+                selected: s.status_id === result.status_id
+            }))
+
         });
-    });
+
+    } catch (err) {
+
+        console.error('Error fetching projects:', err);
+
+        return res.status(500).send(
+            'Unable to retrieve projects.'
+        );
+
+    }
+
 });
 
 // READ: Paginated project results
-router.get('/list', (req, res) => {
+router.get('/list', async (req, res) => {
 
-    findProjects(req.query, (err, result) => {
+    try {
 
-        if (err) {
-            console.error('Error fetching projects:', err);
-
-            return sendError(
-                res, 500, 'Unable to retrieve projects.'
-            );
-        }
+        const result = await findProjects(req.query);
 
         res.render('projects/results', result);
-    });
+
+    } catch (err) {
+
+        return sendDatabaseError(
+            res,
+            err,
+            'retrieve'
+        );
+
+    }
+
 });
-
-// READ: Table rows only (used by the filters and keyword search)
-router.get('/list', (req, res) => {
-
-    findProjects(req.query, (err, data) => {
-
-        if (err) {
-            console.error('Error fetching projects:', err);
-            return sendError(res, 500, 'Unable to retrieve projects.');
-        }
-
-        res.render('projects/rows', {
-            data: data
-        });
-    });
-});
-
 
 // CREATE: Add a new project
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
 
     const project = readProjectForm(req.body);
 
     const error = validateProject(project);
+
     if (error) {
         return sendError(res, 400, error);
     }
 
-    const project_id = randomUUID();
+    try {
 
-    const SQL = `
-        INSERT INTO projects
-            (project_id, company_id, project_name, description,
-             location, start_date, end_date, status_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `;
+        const result = await withTransaction(
+            async connection => {
 
-    router.connection.execute(
-        SQL,
-        [
-            project_id,
-            project.company_id,
-            project.project_name,
-            project.description || null,
-            project.location || null,
-            project.start_date || null,
-            project.end_date || null,
-            project.status_id
-        ],
-        (err) => {
+                await validateProjectStatus(
+                    connection,
+                    project.status_id
+                );
 
-            if (err) {
-                return sendDatabaseError(res, err, 'add');
+                // Allocate the next company-specific code
+                const numbering = await allocateProjectCode(
+                    connection,
+                    project.company_id
+                );
+
+                const project_id = randomUUID();
+
+                // Insert the project and its new code
+                await connection.execute(`
+                    INSERT INTO projects (
+                        project_id,
+                        company_id,
+                        project_code,
+                        project_name,
+                        description,
+                        location,
+                        start_date,
+                        end_date,
+                        status_id
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `, [
+                    project_id,
+                    numbering.company_id,
+                    numbering.project_code,
+                    project.project_name,
+                    project.description || null,
+                    project.location || null,
+                    project.start_date || null,
+                    project.end_date || null,
+                    project.status_id
+                ]);
+
+                return numbering;
+
             }
+        );
 
-            // Notify the frontend to refresh the paginated project list
-            res.set('HX-Trigger', 'project-changed');
-            renderRow(res, project_id);
+        return sendSuccess(
+            res,
+            'Project added successfully! Project Reference: ' +
+            result.project_reference
+        );
 
-        }
-    );
+    } catch (err) {
+
+        return sendDatabaseError(
+            res,
+            err,
+            'add'
+        );
+
+    }
+
 });
 
 // READ: Individual Project Details workspace
-router.get('/:id/details', (req, res) => {
+router.get('/:id/details', async (req, res) => {
 
-    queryProjects(
-        ' WHERE p.project_id = ?',
-        [req.params.id],
-        (err, data) => {
+    try {
 
-            if (err) {
-                console.error('Error fetching project details:', err);
+        const project = await getProject(req.params.id);
 
-                return res.status(500).send(
-                    'Unable to retrieve project details.'
-                );
-            }
+        if (!project) {
 
-            if (data.length === 0) {
-                return res.status(404).send(
-                    'Project not found.'
-                );
-            }
-
-
-            // Determine the selected tab from the URL
-            const validTabs = [
-                'overview',
-                'activities',
-                'members',
-                'materials',
-                'orders'
-            ];
-
-            const requestedTab = req.query.tab;
-
-            const activeTab = validTabs.includes(requestedTab)
-                ? requestedTab
-                : 'overview';
-
-            // Render the project with the correct active tab
-            res.render('projects/details', {
-                ...data[0],
-                tab_overview: activeTab === 'overview',
-                tab_activities: activeTab === 'activities',
-                tab_members: activeTab === 'members',
-                tab_materials: activeTab === 'materials',
-                tab_orders: activeTab === 'orders'
-            });
+            return res.status(404).send(
+                'Project not found.'
+            );
 
         }
-    );
-});
 
-// READ: One project as an edit form or as a normal row (Cancel button)
-router.get('/:id/:view', (req, res) => {
+        const validTabs = [
+            'overview',
+            'activities',
+            'members',
+            'materials',
+            'orders'
+        ];
 
-    if (req.params.view === 'row') {
-        return renderRow(res, req.params.id);
-    }
+        const requestedTab = req.query.tab;
 
-    if (req.params.view !== 'edit') {
-        return res.status(404).send('Page not found.');
-    }
+        const activeTab = validTabs.includes(requestedTab)
+            ? requestedTab
+            : 'overview';
 
-    queryProjects(' WHERE p.project_id = ?', [req.params.id], (err, data) => {
+        res.render('projects/details', {
 
-        if (err || data.length === 0) {
-            return sendError(res, 404, 'Project not found.');
-        }
+            ...project,
 
-        loadOptions((err, options) => {
+            tab_overview: activeTab === 'overview',
 
-            if (err) {
-                return sendError(res, 500, 'Unable to retrieve companies or statuses.');
-            }
+            tab_activities: activeTab === 'activities',
 
-            const project = data[0];
+            tab_members: activeTab === 'members',
 
-            // Mark the project's current company and status as selected
-            project.companies = options.companies.map((c) => ({
-                ...c,
-                selected: c.company_id === project.company_id
-            }));
+            tab_materials: activeTab === 'materials',
 
-            project.statuses = options.statuses.map((s) => ({
-                ...s,
-                selected: s.status_id === project.status_id
-            }));
+            tab_orders: activeTab === 'orders'
 
-            res.render('projects/edit', project);
         });
-    });
+
+    } catch (err) {
+
+        console.error('Error fetching project details:', err);
+
+        return res.status(500).send(
+            'Unable to retrieve project details.'
+        );
+
+    }
+
 });
 
+// READ: One project as an edit form or normal row
+router.get('/:id/:view', async (req, res) => {
 
-// UPDATE: Edit project details and status
-router.put('/:id', (req, res) => {
+    const view = req.params.view;
+
+    if (!['row', 'edit'].includes(view)) {
+
+        return res.status(404).send(
+            'Page not found.'
+        );
+
+    }
+
+    try {
+
+        const project = await getProject(req.params.id);
+
+        if (!project) {
+
+            return sendError(
+                res,
+                404,
+                'Project not found.'
+            );
+
+        }
+
+        if (view === 'row') {
+
+            return res.render(
+                'projects/row',
+                project
+            );
+
+        }
+
+        const options = await loadOptions();
+
+        // Retain current company even when inactive
+        project.companies = options.filterCompanies
+            .filter(c =>
+                Number(c.is_active) === 1 ||
+                c.company_id === project.company_id
+            )
+            .map(c => ({
+
+                ...c,
+
+                selected:
+                    c.company_id === project.company_id,
+
+                inactive:
+                    Number(c.is_active) !== 1
+
+            }));
+
+        project.statuses = options.statuses.map(s => ({
+
+            ...s,
+
+            selected:
+                s.status_id === project.status_id
+
+        }));
+
+        return res.render(
+            'projects/edit',
+            project
+        );
+
+    } catch (err) {
+
+        return sendDatabaseError(
+            res,
+            err,
+            'retrieve'
+        );
+
+    }
+
+});
+
+// UPDATE: Edit project details and company assignment
+router.put('/:id', async (req, res) => {
 
     const project = readProjectForm(req.body);
 
     const error = validateProject(project);
+
     if (error) {
         return sendError(res, 400, error);
     }
 
-    const SQL = `
-        UPDATE projects
-        SET company_id = ?,
-            project_name = ?,
-            description = ?,
-            location = ?,
-            start_date = ?,
-            end_date = ?,
-            status_id = ?
-        WHERE project_id = ?
-    `;
+    try {
 
-    router.connection.execute(
-        SQL,
-        [
-            project.company_id,
-            project.project_name,
-            project.description || null,
-            project.location || null,
-            project.start_date || null,
-            project.end_date || null,
-            project.status_id,
-            req.params.id
-        ],
-        (err, result) => {
+        const result = await withTransaction(
+            async connection => {
 
-            if (err) {
-                return sendDatabaseError(res, err, 'update');
-            }
+                // Lock existing project
+                const current = await lockProject(
+                    connection,
+                    req.params.id
+                );
 
-            if (result.affectedRows === 0) {
-                return sendError(res, 404, 'Project not found.');
-            }
+                await validateProjectStatus(
+                    connection,
+                    project.status_id
+                );
 
-            renderRow(res, req.params.id);
-        }
-    );
-});
+                const companyChanged =
+                    current.company_id.toLowerCase() !==
+                    project.company_id.toLowerCase();
 
+                let company_id = current.company_id;
 
-// DELETE: Only remove projects without members, activities or purchase orders
-router.delete('/:id', (req, res) => {
+                let project_code = current.project_code;
 
-    // Step 1: Check what is linked to this project
-    queryProjects(' WHERE p.project_id = ?', [req.params.id], (err, data) => {
+                let project_reference = null;
 
-        if (err) {
-            console.error('Error checking project relationships:', err);
-            return sendError(res, 500, 'Unable to check project relationships.');
-        }
+                // Allocate a new code only if company changes
+                if (companyChanged) {
 
-        if (data.length === 0) {
-            return sendError(res, 404, 'Project not found.');
-        }
-
-        // Step 2: Reject deletion if the project already has linked records
-        if (data[0].linked_count > 0) {
-            return sendError(
-                res,
-                409,
-                'This project has ' + data[0].members_count + ' members, ' +
-                data[0].activities_count + ' activities and ' +
-                data[0].orders_count + ' purchase orders. ' +
-                'Please change its status to Cancelled instead.'
-            );
-        }
-
-        // Step 3: Delete the project
-        const deleteSQL = `
-            DELETE FROM projects
-            WHERE project_id = ?
-        `;
-
-        router.connection.execute(deleteSQL, [req.params.id], (err, result) => {
-
-            if (err) {
-                console.error('Error deleting project:', err);
-
-                // Additional database foreign key protection
-                if (
-                    err.code === 'ER_ROW_IS_REFERENCED_2' ||
-                    err.code === 'ER_ROW_IS_REFERENCED'
-                ) {
-                    return sendError(
-                        res,
-                        409,
-                        'This project is referenced by other records. Please change its status to Cancelled instead.'
+                    const linked = await hasLinkedRecords(
+                        connection,
+                        current.project_id
                     );
+
+                    if (linked) {
+
+                        throw businessError(
+                            409,
+                            'The project company cannot be changed because this project already has related members, activities or purchase orders.'
+                        );
+
+                    }
+
+                    // Allocate the destination company's next code
+                    const numbering =
+                        await allocateProjectCode(
+                            connection,
+                            project.company_id
+                        );
+
+                    company_id = numbering.company_id;
+
+                    project_code = numbering.project_code;
+
+                    project_reference =
+                        numbering.project_reference;
+
                 }
 
-                return sendError(res, 500, 'Unable to delete project.');
+                // Update project without changing its UUID
+                await connection.execute(`
+                    UPDATE projects
+                    SET
+                        company_id = ?,
+                        project_code = ?,
+                        project_name = ?,
+                        description = ?,
+                        location = ?,
+                        start_date = ?,
+                        end_date = ?,
+                        status_id = ?
+                    WHERE project_id = ?
+                `, [
+                    company_id,
+                    project_code,
+                    project.project_name,
+                    project.description || null,
+                    project.location || null,
+                    project.start_date || null,
+                    project.end_date || null,
+                    project.status_id,
+                    current.project_id
+                ]);
+
+                return {
+                    companyChanged,
+                    project_reference
+                };
+
             }
+        );
 
-            if (result.affectedRows === 0) {
-                return sendError(res, 404, 'Project not found.');
+        if (result.companyChanged) {
+
+            return sendSuccess(
+                res,
+                'Project updated successfully! New Project Reference: ' +
+                result.project_reference
+            );
+
+        }
+
+        return sendSuccess(
+            res,
+            'Project updated successfully!'
+        );
+
+    } catch (err) {
+
+        return sendDatabaseError(
+            res,
+            err,
+            'update'
+        );
+
+    }
+
+});
+
+// DELETE: Only projects without linked records
+router.delete('/:id', async (req, res) => {
+
+    try {
+
+        await withTransaction(
+            async connection => {
+
+                const project = await lockProject(
+                    connection,
+                    req.params.id
+                );
+
+                const linked = await hasLinkedRecords(
+                    connection,
+                    project.project_id
+                );
+
+                if (linked) {
+
+                    throw businessError(
+                        409,
+                        'This project has related records. Please change its status to Cancelled instead.'
+                    );
+
+                }
+
+                await connection.execute(`
+                    DELETE FROM projects
+                    WHERE project_id = ?
+                `, [
+                    project.project_id
+                ]);
+
+                // Do not decrease or delete the project sequence
+
             }
+        );
 
-            // Step 4: Empty response removes the row from the table
-            // Refresh project results after successful deletion
-            res.set('HX-Trigger', 'project-changed');
-            res.send('');
+        return sendSuccess(
+            res,
+            'Project deleted successfully!'
+        );
 
-        });
-    });
+    } catch (err) {
+
+        return sendDatabaseError(
+            res,
+            err,
+            'delete'
+        );
+
+    }
+
 });
 
 module.exports = router;
