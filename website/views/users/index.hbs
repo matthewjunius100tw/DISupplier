@@ -1,0 +1,66 @@
+<div class="mt-4" id="user-page">
+
+    <h2 class="mb-3">
+        <i class="bi bi-people me-2"></i>
+        User Management
+    </h2>
+
+    <!-- Server Messages -->
+    <div id="user-message" aria-live="polite"></div>
+
+    <!-- Search and Filters: only the user table is reloaded -->
+    <div class="row g-2 mb-3">
+
+        <!-- Search Users -->
+        <div class="col-md-4">
+            <input id="user-search" type="search" name="q" class="form-control" value="{{keyword}}"
+                placeholder="Search by name or email..." hx-get="/users/list" hx-trigger="input delay:300ms"
+                hx-target="#user-results" hx-swap="outerHTML"
+                hx-include="#user-company, #user-role, #user-status, #user-page-size"
+                hx-sync="#user-page:replace">
+        </div>
+
+        <!-- Company Filter -->
+        <div class="col-md-3">
+            <select id="user-company" name="company_id" class="form-select" hx-get="/users/list"
+                hx-trigger="change" hx-target="#user-results" hx-swap="outerHTML"
+                hx-include="#user-search, #user-role, #user-status, #user-page-size"
+                hx-sync="#user-page:replace">
+                <option value="">All Companies</option>
+                {{#each companies}}
+                <option value="{{company_id}}">{{company_code}} - {{company_name}}</option>
+                {{/each}}
+            </select>
+        </div>
+
+        <!-- Role Filter -->
+        <div class="col-md-3">
+            <select id="user-role" name="role_id" class="form-select" hx-get="/users/list" hx-trigger="change"
+                hx-target="#user-results" hx-swap="outerHTML"
+                hx-include="#user-search, #user-company, #user-status, #user-page-size"
+                hx-sync="#user-page:replace">
+                <option value="">All Roles</option>
+                {{#each roles}}
+                <option value="{{role_id}}">{{role_name}}</option>
+                {{/each}}
+            </select>
+        </div>
+
+        <!-- Status Filter -->
+        <div class="col-md-2">
+            <select id="user-status" name="status" class="form-select" hx-get="/users/list" hx-trigger="change"
+                hx-target="#user-results" hx-swap="outerHTML"
+                hx-include="#user-search, #user-company, #user-role, #user-page-size"
+                hx-sync="#user-page:replace">
+                {{#each statusOptions}}
+                <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+                {{/each}}
+            </select>
+        </div>
+
+    </div>
+
+    <!-- User Table and Pagination -->
+    {{> users/results}}
+
+</div>

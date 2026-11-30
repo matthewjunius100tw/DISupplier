@@ -103,6 +103,15 @@ companies.connection = connection;
 // Register Company Management routes
 app.use('/companies', companies);
 
+// User Management
+const users = require('./routes/users');
+
+// Share the database connection with the user router
+users.connection = connection;
+
+// Register User Management routes
+app.use('/users', users);
+
 const projects = require('./routes/projects');
 
 // Share the database connection with the router
