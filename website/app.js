@@ -45,6 +45,26 @@ app.use(express.static('node_modules/bootstrap-icons/font'));
 // Serve Flatpickr calendar library
 app.use(express.static('node_modules/flatpickr/dist'));
 
+// Login: read signed cookies and find the signed-in user (lab 3)
+const cookieParser = require('cookie-parser');
+const auth = require('./utils/auth');
+const authRoutes = require('./routes/auth');
+
+app.use(cookieParser(auth.COOKIE_SECRET));
+
+// Share the database connection with the login helpers and routes
+auth.connection = connection;
+authRoutes.connection = connection;
+
+// Find the signed-in user for every request (req.user)
+app.use(auth.loadUser);
+
+// Login and logout pages are open to everyone
+app.use(authRoutes);
+
+// Every page below this line requires a signed-in user
+app.use(auth.requireLogin);
+
 // Homepage route
 app.get('/', (req, res) => {
     if (req.get('HX-Request')) {

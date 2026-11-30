@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{title}}</title>
+
+    <link rel="stylesheet" href="/bootstrap.min.css">
+    <link rel="stylesheet" href="/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+
+    <main class="container d-flex align-items-center justify-content-center" style="min-height: 100vh;">
+
+        <div class="card shadow-sm" style="width: 100%; max-width: 420px;">
+
+            <div class="card-body p-4">
+
+                <!-- Logo and Title -->
+                <div class="text-center mb-4">
+                    <img src="/images/disupplier-logo.png" alt="DISupplier Logo" style="width: 120px;">
+                    <h1 class="h4 mt-3 mb-1" style="color: var(--di-navy);">Sign in to DISupplier</h1>
+                    <p class="text-muted small mb-0">
+                        Construction Procurement and Supplier Management Platform
+                    </p>
+                </div>
+
+                <!-- Error Message -->
+                {{#if error}}
+                <div class="alert alert-danger py-2" role="alert">
+                    <i class="bi bi-exclamation-triangle me-2"></i>{{error}}
+                </div>
+                {{/if}}
+
+                <!-- Login Form (a normal form post, like lab 2) -->
+                <form method="post" action="/login">
+
+                    <div class="mb-3">
+                        <label for="login-email" class="form-label">Email</label>
+                        <input id="login-email" type="email" name="email" class="form-control" value="{{email}}"
+                            placeholder="name@example.com" autocomplete="username" required autofocus>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="login-password" class="form-label">Password</label>
+                        <input id="login-password" type="password" name="password" class="form-control"
+                            autocomplete="current-password" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>
+                        Sign in
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</body>
+
+</html>
