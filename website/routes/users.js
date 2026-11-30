@@ -410,4 +410,124 @@ router.post('/', async (req, res) => {
 });
 
 
+// READ: One user as a normal row or as an edit form
+router.get('/:id/:view', async (req, res) => {
+
+    const view = req.params.view;
+
+    if (!['row', 'edit'].includes(view)) {
+        return res.status(404).send('Page not found.');
+    }
+
+    try {
+        const data = await queryUsers(' WHERE u.user_id = ?', [req.params.id]);
+
+        if (data.length === 0) {
+            return sendError(res, 404, 'User not found.');
+        }
+
+        const user = data[0];
+
+        if (view === 'edit') {
+
+            const options = await loadOptions();
+
+            // Active companies (plus the user's current one) and all roles,
+            // with the current values selected
+            user.companies = options.companies
+                .filter((c) => c.is_active || c.company_id === user.company_id)
+                .map((c) => ({ ...c, selected: c.company_id === user.company_id }));
+
+            user.roles = options.roles.map((r) => ({
+                ...r,
+                selected: r.role_id === user.role_id
+            }));
+        }
+
+        res.render('users/' + view, user);
+
+    } catch (err) {
+        console.error('Error retrieving user:', err);
+        sendError(res, 500, 'Unable to retrieve user.');
+    }
+});
+
+
+// UPDATE: Edit user details, company and role (assign role / change permissions)
+router.put('/:id', async (req, res) => {
+
+    const user = readUserForm(req.body);
+
+    const error = validateUser(user, false);
+    if (error) {
+        return sendError(res, 400, error);
+    }
+
+    try {
+        const [result] = await router.connection.promise().execute(`
+            UPDATE users
+            SET first_name = ?,
+                last_name = ?,
+                email = ?,
+                phone = ?,
+                company_id = ?,
+                role_id = ?
+            WHERE user_id = ?
+        `, [
+            user.first_name,
+            user.last_name,
+            user.email,
+            user.phone || null,
+            user.company_id,
+            user.role_id,
+            req.params.id
+        ]);
+
+        if (result.affectedRows === 0) {
+            return sendError(res, 404, 'User not found.');
+        }
+
+        sendSuccess(res, 'User updated successfully!');
+
+    } catch (err) {
+        sendDatabaseError(res, err, 'update');
+    }
+});
+
+
+// UPDATE: Activate or deactivate a user
+router.put('/:id/status', async (req, res) => {
+
+    const requested = req.body && String(req.body.is_active);
+
+    if (!['0', '1'].includes(requested)) {
+        return sendError(res, 400, 'Invalid user status.');
+    }
+
+    const isActive = Number(requested);
+
+    try {
+        const [result] = await router.connection.promise().execute(
+            'UPDATE users SET is_active = ? WHERE user_id = ?',
+            [isActive, req.params.id]
+        );
+
+        if (result.affectedRows === 0) {
+            return sendError(res, 404, 'User not found.');
+        }
+
+        sendSuccess(
+            res,
+            isActive === 1
+                ? 'User activated successfully!'
+                : 'User deactivated successfully! The user can no longer sign in.'
+        );
+
+    } catch (err) {
+        console.error('Error updating user status:', err);
+        sendError(res, 500, 'Unable to update user status.');
+    }
+});
+
+
 module.exports = router;

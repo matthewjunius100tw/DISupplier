@@ -1,0 +1,72 @@
+<tbody id="user-{{user_id}}">
+    <tr class="align-middle">
+        <td colspan="7">
+
+            <form hx-put="/users/{{user_id}}" hx-target="#user-message" hx-swap="innerHTML"
+                hx-disable="find button[type='submit']">
+
+                <div class="row g-3 align-items-end">
+
+                    <div class="col-md-3">
+                        <label class="form-label">First Name</label>
+                        <input type="text" name="first_name" class="form-control" value="{{first_name}}"
+                            maxlength="100" required>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Last Name</label>
+                        <input type="text" name="last_name" class="form-control" value="{{last_name}}"
+                            maxlength="100" required>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control" value="{{email}}" maxlength="255"
+                            required>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Phone</label>
+                        <input type="text" name="phone" class="form-control" value="{{phone}}" maxlength="30">
+                    </div>
+
+                    <div class="col-md-5">
+                        <label class="form-label">Company</label>
+                        <select name="company_id" class="form-select" required>
+                            {{#each companies}}
+                            <option value="{{company_id}}" {{#if selected}}selected{{/if}}>
+                                {{company_code}} - {{company_name}}
+                            </option>
+                            {{/each}}
+                        </select>
+                    </div>
+
+                    <!-- Changing the role changes what the user is allowed to do -->
+                    <div class="col-md-4">
+                        <label class="form-label">Role</label>
+                        <select name="role_id" class="form-select" required>
+                            {{#each roles}}
+                            <option value="{{role_id}}" {{#if selected}}selected{{/if}}>{{role_name}}</option>
+                            {{/each}}
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="bi bi-check-lg me-1"></i>
+                            Save
+                        </button>
+                        <button type="button" class="btn btn-secondary btn-sm ms-2"
+                            hx-get="/users/{{user_id}}/row" hx-target="closest tbody" hx-swap="outerHTML">
+                            <i class="bi bi-x-lg me-1"></i>
+                            Cancel
+                        </button>
+                    </div>
+
+                </div>
+
+            </form>
+
+        </td>
+    </tr>
+</tbody>
