@@ -1,4 +1,6 @@
 const express = require('express');
+const { randomUUID } = require('node:crypto');
+const { hashPassword } = require('../utils/passwords');
 
 const router = express.Router();
 
@@ -244,6 +246,100 @@ async function findUsers(query) {
 }
 
 
+// Helper: read the user form fields (used by CREATE and UPDATE)
+function readUserForm(body = {}) {
+
+    const text = (value) =>
+        typeof value === 'string' ? value.trim() : '';
+
+    return {
+        first_name: text(body.first_name),
+        last_name: text(body.last_name),
+        email: text(body.email).toLowerCase(),
+        phone: text(body.phone),
+        company_id: text(body.company_id),
+        role_id: text(body.role_id),
+
+        // Passwords are not trimmed: spaces are allowed
+        password: typeof body.password === 'string' ? body.password : ''
+    };
+}
+
+
+// Helper: validate the user form, returns an error message or null
+function validateUser(user, requirePassword) {
+
+    if (!user.first_name || user.first_name.length > 100) {
+        return 'First name is required (maximum 100 characters).';
+    }
+
+    if (!user.last_name || user.last_name.length > 100) {
+        return 'Last name is required (maximum 100 characters).';
+    }
+
+    if (!user.email || user.email.length > 255 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email)) {
+        return 'Please enter a valid email address (maximum 255 characters).';
+    }
+
+    if (user.phone.length > 30) {
+        return 'Phone number can be at most 30 characters.';
+    }
+
+    if (!user.company_id) {
+        return 'Please select a company.';
+    }
+
+    if (!user.role_id) {
+        return 'Please select a role.';
+    }
+
+    if (requirePassword &&
+        (user.password.length < 8 || user.password.length > 72)) {
+        return 'Password must be 8 to 72 characters.';
+    }
+
+    return null;
+}
+
+
+// Helper: show a success message and refresh the user table
+function sendSuccess(res, message) {
+
+    res.set('HX-Retarget', '#user-message');
+    res.set('HX-Reswap', 'innerHTML');
+
+    // Tells #user-results to reload itself (hx-trigger="user-changed from:body")
+    res.set('HX-Trigger', 'user-changed');
+
+    return res.send(`
+        <div class="alert alert-success d-flex align-items-center py-2" role="status"
+            hx-on:load="setTimeout(() => this.remove(), 5000);">
+            <i class="bi bi-check-circle me-2"></i>
+            <span class="flex-grow-1">${message}</span>
+            <button type="button" class="btn-close ms-3 flex-shrink-0"
+                data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    `);
+}
+
+
+// Helper: friendly messages for database errors on CREATE / UPDATE
+function sendDatabaseError(res, err, action) {
+
+    if (err.code === 'ER_DUP_ENTRY') {
+        return sendError(res, 409, 'This email address is already used by another user.');
+    }
+
+    if (err.code === 'ER_NO_REFERENCED_ROW_2') {
+        return sendError(res, 400, 'The selected company or role does not exist.');
+    }
+
+    console.error('Error ' + action + ' user:', err);
+    return sendError(res, 500, 'Unable to ' + action + ' user.');
+}
+
+
 // READ: User Management main page
 router.get('/', async (req, res) => {
 
@@ -251,6 +347,8 @@ router.get('/', async (req, res) => {
         const options = await loadOptions();
         const result = await findUsers(req.query);
 
+        // Only active companies can receive new users
+        result.activeCompanies = options.companies.filter((c) => c.is_active);
         result.companies = options.companies;
         result.roles = options.roles;
 
@@ -273,6 +371,41 @@ router.get('/list', async (req, res) => {
     } catch (err) {
         console.error('Error fetching users:', err);
         sendError(res, 500, 'Unable to retrieve users.');
+    }
+});
+
+
+// CREATE: Add a new user (the password is stored hashed)
+router.post('/', async (req, res) => {
+
+    const user = readUserForm(req.body);
+
+    const error = validateUser(user, true);
+    if (error) {
+        return sendError(res, 400, error);
+    }
+
+    try {
+        await router.connection.promise().execute(`
+            INSERT INTO users
+                (user_id, company_id, role_id, first_name, last_name,
+                 email, password, phone, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
+        `, [
+            randomUUID(),
+            user.company_id,
+            user.role_id,
+            user.first_name,
+            user.last_name,
+            user.email,
+            hashPassword(user.password),
+            user.phone || null
+        ]);
+
+        sendSuccess(res, 'User ' + user.first_name + ' ' + user.last_name + ' added successfully!');
+
+    } catch (err) {
+        sendDatabaseError(res, err, 'add');
     }
 });
 

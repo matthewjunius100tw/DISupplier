@@ -8,6 +8,94 @@
     <!-- Server Messages -->
     <div id="user-message" aria-live="polite"></div>
 
+    <!-- Add User -->
+    <div class="card mb-4">
+
+        <div class="card-header">
+            <i class="bi bi-person-plus me-2"></i>
+            Add New User
+        </div>
+
+        <div class="card-body">
+
+            <form id="user-add-form" hx-post="/users" hx-target="#user-message" hx-swap="innerHTML"
+                hx-disable="find button[type='submit']"
+                hx-on::after:request="if (ctx.response.status >= 200 && ctx.response.status < 300) { this.reset(); }">
+
+                <div class="row g-3">
+
+                    <!-- First Name -->
+                    <div class="col-md-3">
+                        <label class="form-label">First Name</label>
+                        <input type="text" name="first_name" class="form-control" maxlength="100"
+                            placeholder="Enter first name" required>
+                    </div>
+
+                    <!-- Last Name -->
+                    <div class="col-md-3">
+                        <label class="form-label">Last Name</label>
+                        <input type="text" name="last_name" class="form-control" maxlength="100"
+                            placeholder="Enter last name" required>
+                    </div>
+
+                    <!-- Email -->
+                    <div class="col-md-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control" maxlength="255"
+                            placeholder="name@example.com" required>
+                    </div>
+
+                    <!-- Phone -->
+                    <div class="col-md-3">
+                        <label class="form-label">Phone</label>
+                        <input type="text" name="phone" class="form-control" maxlength="30" placeholder="Optional">
+                    </div>
+
+                    <!-- Company (only active companies can receive new users) -->
+                    <div class="col-md-3">
+                        <label class="form-label">Company</label>
+                        <select name="company_id" class="form-select" required>
+                            <option value="">Select a company</option>
+                            {{#each activeCompanies}}
+                            <option value="{{company_id}}">{{company_code}} - {{company_name}}</option>
+                            {{/each}}
+                        </select>
+                    </div>
+
+                    <!-- Role -->
+                    <div class="col-md-3">
+                        <label class="form-label">Role</label>
+                        <select name="role_id" class="form-select" required>
+                            <option value="">Select a role</option>
+                            {{#each roles}}
+                            <option value="{{role_id}}">{{role_name}}</option>
+                            {{/each}}
+                        </select>
+                    </div>
+
+                    <!-- Initial Password -->
+                    <div class="col-md-4">
+                        <label class="form-label">Initial Password</label>
+                        <input type="password" name="password" class="form-control" minlength="8" maxlength="72"
+                            placeholder="At least 8 characters" autocomplete="new-password" required>
+                    </div>
+
+                    <!-- Add Button -->
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-plus-lg me-1"></i>
+                            Add User
+                        </button>
+                    </div>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
     <!-- Search and Filters: only the user table is reloaded -->
     <div class="row g-2 mb-3">
 
