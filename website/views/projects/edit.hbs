@@ -4,76 +4,179 @@
 
         <td colspan="6">
 
-            <form hx-put="/projects/{{project_id}}" hx-target="closest tbody" hx-swap="outerHTML">
+            <form hx-put="/projects/{{project_id}}" hx-target="#project-message" hx-swap="innerHTML"
+                hx-disable="find button[type='submit']">
+
+                <!-- Current Project Reference -->
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+
+                    <span class="text-muted small">
+                        Project Reference:
+                    </span>
+
+                    <code class="fw-semibold">
+                        {{project_reference}}
+                    </code>
+
+                </div>
 
                 <div class="row g-2 align-items-end">
 
+                    <!-- Project Name -->
                     <div class="col-md-4">
-                        <label class="form-label">Project Name</label>
+
+                        <label class="form-label">
+                            Project Name
+                        </label>
+
                         <input type="text" name="project_name" class="form-control" value="{{project_name}}"
                             maxlength="50" required>
+
                     </div>
 
+                    <!-- Company -->
                     <div class="col-md-4">
-                        <label class="form-label">Company</label>
+
+                        <label class="form-label">
+                            Company
+                        </label>
+
                         <select name="company_id" class="form-select" required>
+
                             {{#each companies}}
-                            <option value="{{company_id}}" {{#if selected}}selected{{/if}}>{{company_name}}</option>
+
+                            <option value="{{company_id}}" {{#if selected}}selected{{/if}}>
+
+                                {{company_name}}
+                                {{#if inactive}} (Inactive){{/if}}
+
+                            </option>
+
                             {{/each}}
+
                         </select>
+
                     </div>
 
+                    <!-- Status -->
                     <div class="col-md-4">
-                        <label class="form-label">Status</label>
+
+                        <label class="form-label">
+                            Status
+                        </label>
+
                         <select name="status_id" class="form-select" required>
+
                             {{#each statuses}}
-                            <option value="{{status_id}}" {{#if selected}}selected{{/if}}>{{status_name}}</option>
+
+                            <option value="{{status_id}}" {{#if selected}}selected{{/if}}>
+
+                                {{status_name}}
+
+                            </option>
+
                             {{/each}}
+
                         </select>
+
                     </div>
 
                     <!-- Location -->
                     <div class="col-md-3">
-                        <label class="form-label">Location</label>
+
+                        <label class="form-label">
+                            Location
+                        </label>
+
                         <textarea name="location" class="form-control" rows="2"
                             style="resize: vertical;">{{location}}</textarea>
+
                     </div>
 
                     <!-- Start Date -->
                     <div class="col-md-2">
-                        <label class="form-label">Start Date</label>
+
+                        <label class="form-label">
+                            Start Date
+                        </label>
+
                         <input type="text" name="start_date" class="form-control project-date-picker"
                             value="{{start_date}}" placeholder="DD/MM/YYYY" readonly>
+
                     </div>
 
                     <!-- End Date -->
                     <div class="col-md-2">
-                        <label class="form-label">End Date</label>
+
+                        <label class="form-label">
+                            End Date
+                        </label>
+
                         <input type="text" name="end_date" class="form-control project-date-picker" value="{{end_date}}"
                             placeholder="DD/MM/YYYY" readonly>
+
                     </div>
 
-                </div>
+                    <!-- Description -->
+                    <div class="col-md-3">
 
-                <!-- Description -->
-                <div class="col-md-3">
-                    <label class="form-label">Description</label>
-                    <textarea name="description" class="form-control" rows="2"
-                        style="resize: vertical;">{{description}}</textarea>
-                </div>
+                        <label class="form-label">
+                            Description
+                        </label>
 
-                <div class="col-md-2 text-nowrap">
-                    <button type="submit" class="btn btn-primary btn-sm">
-                        <i class="bi bi-check-lg"></i>
-                        Save
-                    </button>
+                        <textarea name="description" class="form-control" rows="2"
+                            style="resize: vertical;">{{description}}</textarea>
 
-                    <button type="button" class="btn btn-secondary btn-sm" hx-get="/projects/{{project_id}}/row"
-                        hx-target="closest tbody" hx-swap="outerHTML">
-                        <i class="bi bi-x-lg"></i>
-                        Cancel
-                    </button>
-                </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="col-md-2 text-nowrap">
+
+                        <button type="submit" class="btn btn-primary btn-sm">
+
+                            <i class="bi bi-check-lg"></i>
+                            Save
+
+                        </button>
+
+                        <button type="button" class="btn btn-secondary btn-sm" hx-get="/projects/{{project_id}}/row"
+                            hx-target="closest tbody" hx-swap="outerHTML">
+
+                            <i class="bi bi-x-lg"></i>
+                            Cancel
+
+                        </button>
+
+                    </div>
+
+                    <!-- Company Assignment Information -->
+                    <div class="col-12 mt-2">
+
+                        {{#if linked_count}}
+
+                        <div class="small text-muted">
+
+                            <i class="bi bi-lock me-1"></i>
+
+                            Company reassignment is restricted because
+                            this project has related records.
+
+                        </div>
+
+                        {{else}}
+
+                        <div class="small text-muted">
+
+                            <i class="bi bi-info-circle me-1"></i>
+
+                            Changing the company will automatically
+                            generate a new project reference.
+
+                        </div>
+
+                        {{/if}}
+
+                    </div>
 
                 </div>
 
