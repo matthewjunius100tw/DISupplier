@@ -44,6 +44,10 @@
     <!-- Main Navigation Bar -->
     {{> navbar}}
 
+    <!-- Messages that are not tied to one page area, e.g. "no permission" (utils/auth.js) -->
+    <div id="global-alert" class="position-fixed top-0 start-50 translate-middle-x mt-3"
+        style="z-index: 1080; width: min(560px, 90vw);"></div>
+
     <!-- Main Content -->
 
     <main id="main" class="container" {{#if where}} hx-get="{{where}}" hx-trigger="load" {{/if}}>
