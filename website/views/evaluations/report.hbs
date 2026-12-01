@@ -1,0 +1,51 @@
+<div id="evaluation-report" class="card shadow-sm" hx-get="/evaluations/report"
+    hx-trigger="evaluation-changed from:body" hx-target="#evaluation-report" hx-swap="outerHTML">
+
+    <div class="card-header">
+        <i class="bi bi-trophy me-2"></i>
+        Supplier Performance Report
+        <span class="text-muted small ms-1">(top 10 by overall score)</span>
+    </div>
+
+    <div class="card-body p-0">
+
+        {{#if report.length}}
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3" style="width: 6%;">#</th>
+                        <th>Supplier</th>
+                        <th class="text-center">Evaluations</th>
+                        <th class="text-center">Quality</th>
+                        <th class="text-center">Delivery</th>
+                        <th class="text-center">Service</th>
+                        <th class="text-center pe-3">Overall</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#each report}}
+                    <tr>
+                        <td class="ps-3 text-muted">{{rank}}</td>
+                        <td class="fw-semibold">{{supplier_name}}</td>
+                        <td class="text-center">{{evaluation_count}}</td>
+                        <td class="text-center">{{avg_quality}}</td>
+                        <td class="text-center">{{avg_delivery}}</td>
+                        <td class="text-center">{{avg_service}}</td>
+                        <td class="text-center pe-3">
+                            <span class="badge {{rating.badge}}">{{avg_overall}} · {{rating.label}}</span>
+                        </td>
+                    </tr>
+                    {{/each}}
+                </tbody>
+            </table>
+        </div>
+        {{else}}
+        <div class="text-muted p-3">
+            No suppliers have been evaluated yet. Evaluate a completed purchase order below to start the report.
+        </div>
+        {{/if}}
+
+    </div>
+
+</div>

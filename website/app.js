@@ -178,6 +178,15 @@ suppliers.connection = connection;
 // Register Supplier Management routes
 app.use('/suppliers', suppliers);
 
+// Supplier Evaluation
+const evaluations = require('./routes/evaluations');
+
+// Share the database connection with the evaluation router
+evaluations.connection = connection;
+
+// Register Supplier Evaluation routes
+app.use('/evaluations', evaluations);
+
 // Marketplace Management
 const marketplace = require('./routes/marketplace');
 

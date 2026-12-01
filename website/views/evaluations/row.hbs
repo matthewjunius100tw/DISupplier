@@ -1,0 +1,38 @@
+<tbody id="po-{{purchase_order_id}}">
+
+    <tr class="align-middle">
+
+        <!-- PO Number -->
+        <td><code>{{po_number}}</code></td>
+
+        <!-- Project -->
+        <td>
+            <div style="overflow-wrap: anywhere;">{{project_name}}</div>
+            <div class="small text-muted">{{company_code}}</div>
+        </td>
+
+        <!-- Supplier -->
+        <td style="overflow-wrap: anywhere;">{{#if supplier_name}}{{supplier_name}}{{else}}-{{/if}}</td>
+
+        <!-- Order Date -->
+        <td class="text-nowrap">{{order_date}}</td>
+
+        <!-- Order Value -->
+        <td class="text-end">{{order_value}}</td>
+
+        <!-- Evaluation -->
+        <td class="text-center">
+            {{#if evaluation_id}}
+            <span class="badge {{rating.badge}}">{{overall_score}} · {{rating.label}}</span>
+            <div class="small text-muted mt-1" title="Quality / Delivery / Service">
+                Q {{quality_score}} · D {{delivery_score}} · S {{service_score}}
+            </div>
+            <div class="small text-muted" title="{{comments}}">by {{evaluator_name}}, {{evaluated_at}}</div>
+            {{else}}
+            <span class="badge bg-light text-dark border">Not evaluated</span>
+            {{/if}}
+        </td>
+
+    </tr>
+
+</tbody>

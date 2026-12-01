@@ -1,0 +1,334 @@
+const express = require('express');
+
+const router = express.Router();
+
+// Purchase order pagination settings
+const PAGE_SIZE_OPTIONS = [25, 50, 100];
+const DEFAULT_PAGE_SIZE = 25;
+
+// Completed purchase orders, with their value and evaluation (if any)
+const SELECT_ORDERS = `
+    SELECT
+        po.purchase_order_id,
+        po.po_number,
+        DATE_FORMAT(po.order_date, '%Y-%m-%d') AS order_date,
+        p.project_name,
+        c.company_code,
+        sp.supplier_name,
+
+        (
+            SELECT COALESCE(SUM(i.ordered_quantity * i.agreed_unit_price), 0)
+            FROM purchase_order_items i
+            WHERE i.purchase_order_id = po.purchase_order_id
+        ) AS order_value,
+
+        e.evaluation_id,
+        e.quality_score,
+        e.delivery_score,
+        e.service_score,
+        e.comments,
+        e.evaluated_by,
+        DATE_FORMAT(e.evaluated_at, '%Y-%m-%d') AS evaluated_at,
+        CONCAT(u.first_name, ' ', u.last_name) AS evaluator_name
+
+    FROM purchase_orders po
+    JOIN statuses s
+        ON po.status_id = s.status_id
+    JOIN projects p
+        ON po.project_id = p.project_id
+    JOIN companies c
+        ON p.company_id = c.company_id
+    LEFT JOIN suppliers sp
+        ON po.supplier_id = sp.supplier_id
+    LEFT JOIN supplier_evaluations e
+        ON e.purchase_order_id = po.purchase_order_id
+    LEFT JOIN users u
+        ON e.evaluated_by = u.user_id
+`;
+
+// Only completed purchase orders can be evaluated
+const COMPLETED_ONLY = "s.status_name = 'Completed'";
+
+
+// Helper: 85.5 -> "85.5", "90.00" -> "90"
+function formatScore(value) {
+    return String(Math.round(Number(value) * 10) / 10);
+}
+
+
+// Helper: rating label and colour for an overall score (0-100)
+function rating(score) {
+
+    if (score >= 85) {
+        return { label: 'Excellent', badge: 'bg-success' };
+    }
+
+    if (score >= 70) {
+        return { label: 'Good', badge: 'bg-primary' };
+    }
+
+    if (score >= 50) {
+        return { label: 'Fair', badge: 'bg-warning text-dark' };
+    }
+
+    return { label: 'Poor', badge: 'bg-danger' };
+}
+
+
+// Helper: display an error message above the tables
+function sendError(res, status, message) {
+
+    res.set('HX-Retarget', '#evaluation-message');
+    res.set('HX-Reswap', 'innerHTML');
+
+    return res.status(status).send(`
+        <div class="alert alert-danger d-flex align-items-center py-2" role="alert"
+            hx-on:load="setTimeout(() => this.remove(), 5000);">
+            <i class="bi bi-exclamation-triangle me-2"></i>
+            <span class="flex-grow-1">${message}</span>
+            <button type="button" class="btn-close ms-3 flex-shrink-0"
+                data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    `);
+}
+
+
+// Helper: retrieve purchase orders and prepare values for the templates
+async function queryOrders(extraSQL, params, user) {
+
+    const [rows] = await router.connection.promise().execute(
+        SELECT_ORDERS + extraSQL,
+        params
+    );
+
+    rows.forEach((row) => {
+
+        row.order_value = Number(row.order_value).toLocaleString('en-US', {
+            maximumFractionDigits: 0
+        });
+
+        if (row.evaluation_id) {
+
+            const overall =
+                (Number(row.quality_score) + Number(row.delivery_score) +
+                 Number(row.service_score)) / 3;
+
+            row.overall_score = formatScore(overall);
+            row.rating = rating(overall);
+
+            row.quality_score = formatScore(row.quality_score);
+            row.delivery_score = formatScore(row.delivery_score);
+            row.service_score = formatScore(row.service_score);
+        }
+    });
+
+    return rows;
+}
+
+
+// Helper: projects for the filter dropdown
+async function loadProjects() {
+
+    const [rows] = await router.connection.promise().query(`
+        SELECT p.project_id, p.project_name, c.company_code
+        FROM projects p
+        JOIN companies c ON p.company_id = c.company_id
+        ORDER BY c.company_code, p.start_date DESC, p.project_name
+    `);
+
+    return rows;
+}
+
+
+// Helper: supplier performance report (suppliers with at least one evaluation)
+async function loadReport() {
+
+    const [rows] = await router.connection.promise().query(`
+        SELECT
+            sp.supplier_id,
+            sp.supplier_name,
+            COUNT(e.evaluation_id) AS evaluation_count,
+            AVG(e.quality_score) AS avg_quality,
+            AVG(e.delivery_score) AS avg_delivery,
+            AVG(e.service_score) AS avg_service,
+            AVG((e.quality_score + e.delivery_score + e.service_score) / 3) AS avg_overall
+        FROM supplier_evaluations e
+        JOIN purchase_orders po
+            ON e.purchase_order_id = po.purchase_order_id
+        JOIN suppliers sp
+            ON po.supplier_id = sp.supplier_id
+        GROUP BY sp.supplier_id, sp.supplier_name
+        ORDER BY avg_overall DESC, evaluation_count DESC, sp.supplier_name
+        LIMIT 10
+    `);
+
+    return rows.map((row, index) => ({
+        rank: index + 1,
+        supplier_name: row.supplier_name,
+        evaluation_count: Number(row.evaluation_count),
+        avg_quality: formatScore(row.avg_quality),
+        avg_delivery: formatScore(row.avg_delivery),
+        avg_service: formatScore(row.avg_service),
+        avg_overall: formatScore(row.avg_overall),
+        rating: rating(Number(row.avg_overall))
+    }));
+}
+
+
+// Helper: search, filter and paginate completed purchase orders
+async function findOrders(query, user) {
+
+    const text = (value) =>
+        typeof value === 'string' ? value.trim() : '';
+
+    const keyword = text(query.q);
+    const project_id = text(query.project_id);
+
+    const evaluated =
+        ['yes', 'no'].includes(query.evaluated) ? query.evaluated : 'all';
+
+    const requestedSize = Number(query.page_size);
+
+    const pageSize =
+        PAGE_SIZE_OPTIONS.includes(requestedSize)
+            ? requestedSize
+            : DEFAULT_PAGE_SIZE;
+
+    const requestedPage = Math.max(parseInt(query.page, 10) || 1, 1);
+
+    const conditions = [COMPLETED_ONLY];
+    const params = [];
+
+    // Search by PO number or supplier name
+    if (keyword) {
+        conditions.push('(po.po_number LIKE ? OR sp.supplier_name LIKE ?)');
+        params.push('%' + keyword + '%', '%' + keyword + '%');
+    }
+
+    // Filter by project
+    if (project_id) {
+        conditions.push('po.project_id = ?');
+        params.push(project_id);
+    }
+
+    // Filter by evaluation status
+    if (evaluated === 'yes') {
+        conditions.push('e.evaluation_id IS NOT NULL');
+    } else if (evaluated === 'no') {
+        conditions.push('e.evaluation_id IS NULL');
+    }
+
+    const whereSQL = ' WHERE ' + conditions.join(' AND ');
+
+    // Count purchase orders matching the search and filters
+    const [countRows] = await router.connection.promise().execute(`
+        SELECT COUNT(*) AS total
+        FROM purchase_orders po
+        JOIN statuses s ON po.status_id = s.status_id
+        LEFT JOIN suppliers sp ON po.supplier_id = sp.supplier_id
+        LEFT JOIN supplier_evaluations e ON e.purchase_order_id = po.purchase_order_id
+        ${whereSQL}
+    `, params);
+
+    const total = Number(countRows[0].total);
+    const totalPages = Math.max(Math.ceil(total / pageSize), 1);
+    const page = Math.min(requestedPage, totalPages);
+    const offset = (page - 1) * pageSize;
+
+    // LIMIT and OFFSET are numbers calculated by us, so they are safe in the SQL
+    const rows = await queryOrders(
+        whereSQL +
+        ' ORDER BY po.order_date DESC, po.po_number' +
+        ' LIMIT ' + pageSize + ' OFFSET ' + offset,
+        params,
+        user
+    );
+
+    // Display up to five consecutive page numbers
+    const visibleCount = Math.min(5, totalPages);
+    const startPage = Math.max(1, Math.min(page - 2, totalPages - visibleCount + 1));
+    const pages = [];
+
+    for (let number = startPage; number < startPage + visibleCount; number++) {
+        pages.push({ number: number, active: number === page });
+    }
+
+    return {
+        data: rows,
+        keyword: keyword,
+
+        evaluatedOptions: [
+            { value: 'all', label: 'All Purchase Orders', selected: evaluated === 'all' },
+            { value: 'no', label: 'Not Evaluated', selected: evaluated === 'no' },
+            { value: 'yes', label: 'Evaluated', selected: evaluated === 'yes' }
+        ],
+
+        total: total.toLocaleString('en-US'),
+        page: page,
+        pageSize: pageSize,
+
+        pageSizeOptions: PAGE_SIZE_OPTIONS.map((size) => ({
+            value: size,
+            selected: size === pageSize
+        })),
+
+        pages: pages,
+        hasPrevious: page > 1,
+        hasNext: page < totalPages,
+        previousPage: page - 1,
+        nextPage: page + 1,
+        firstPage: 1,
+        lastPage: totalPages,
+
+        startRecord: total === 0 ? 0 : offset + 1,
+        endRecord: Math.min(offset + pageSize, total)
+    };
+}
+
+
+// READ: Supplier Evaluation main page
+router.get('/', async (req, res) => {
+
+    try {
+        const result = await findOrders(req.query, req.user);
+
+        result.report = await loadReport();
+        result.projects = await loadProjects();
+
+        res.render('evaluations/index', result);
+
+    } catch (err) {
+        console.error('Error loading supplier evaluations:', err);
+        res.status(500).send('Unable to retrieve supplier evaluations.');
+    }
+});
+
+
+// READ: Purchase order table for search, filters and pagination
+router.get('/list', async (req, res) => {
+
+    try {
+        const result = await findOrders(req.query, req.user);
+        res.render('evaluations/results', result);
+
+    } catch (err) {
+        console.error('Error loading purchase orders:', err);
+        sendError(res, 500, 'Unable to retrieve purchase orders.');
+    }
+});
+
+
+// READ: Supplier performance report (reloaded after every change)
+router.get('/report', async (req, res) => {
+
+    try {
+        res.render('evaluations/report', { report: await loadReport() });
+
+    } catch (err) {
+        console.error('Error loading supplier report:', err);
+        sendError(res, 500, 'Unable to retrieve the supplier report.');
+    }
+});
+
+
+module.exports = router;
