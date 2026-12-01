@@ -1,0 +1,64 @@
+<div class="mt-4" id="evaluation-page">
+
+    <h2 class="mb-1">
+        <i class="bi bi-clipboard-data me-2"></i>
+        Supplier Evaluation
+    </h2>
+    <p class="text-muted mb-3">
+        Score the supplier of each completed purchase order on quality, delivery and service (0–100).
+    </p>
+
+    <!-- Server Messages -->
+    <div id="evaluation-message" aria-live="polite"></div>
+
+    <!-- Supplier Performance Report (reloads itself after every change) -->
+    {{> evaluations/report}}
+
+    <!-- Search and Filters: only the purchase order table is reloaded -->
+    <h5 class="mt-4 mb-3">
+        <i class="bi bi-receipt me-2"></i>
+        Completed Purchase Orders
+    </h5>
+
+    <div class="row g-2 mb-3">
+
+        <!-- Search by PO number or supplier -->
+        <div class="col-md-5">
+            <input id="evaluation-search" type="search" name="q" class="form-control" value="{{keyword}}"
+                placeholder="Search by PO number or supplier..." hx-get="/evaluations/list"
+                hx-trigger="input delay:300ms" hx-target="#evaluation-results" hx-swap="outerHTML"
+                hx-include="#evaluation-project, #evaluation-status, #evaluation-page-size"
+                hx-sync="#evaluation-page:replace">
+        </div>
+
+        <!-- Project Filter -->
+        <div class="col-md-4">
+            <select id="evaluation-project" name="project_id" class="form-select" hx-get="/evaluations/list"
+                hx-trigger="change" hx-target="#evaluation-results" hx-swap="outerHTML"
+                hx-include="#evaluation-search, #evaluation-status, #evaluation-page-size"
+                hx-sync="#evaluation-page:replace">
+                <option value="">All Projects</option>
+                {{#each projects}}
+                <option value="{{project_id}}">{{company_code}} - {{project_name}}</option>
+                {{/each}}
+            </select>
+        </div>
+
+        <!-- Evaluation Status Filter -->
+        <div class="col-md-3">
+            <select id="evaluation-status" name="evaluated" class="form-select" hx-get="/evaluations/list"
+                hx-trigger="change" hx-target="#evaluation-results" hx-swap="outerHTML"
+                hx-include="#evaluation-search, #evaluation-project, #evaluation-page-size"
+                hx-sync="#evaluation-page:replace">
+                {{#each evaluatedOptions}}
+                <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+                {{/each}}
+            </select>
+        </div>
+
+    </div>
+
+    <!-- Purchase Order Table and Pagination -->
+    {{> evaluations/results}}
+
+</div>
