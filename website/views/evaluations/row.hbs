@@ -33,6 +33,31 @@
             {{/if}}
         </td>
 
+        <!-- Actions -->
+        <td class="text-center">
+            <div class="d-flex flex-column align-items-center gap-1">
+
+                {{#if evaluation_id}}
+
+                <span class="small text-muted">
+                    <i class="bi bi-check2-circle me-1"></i>Evaluated
+                </span>
+
+                {{else}}
+
+                <!-- Evaluate Supplier -->
+                <button type="button" class="btn btn-outline-primary btn-sm" style="min-width: 90px;"
+                    hx-get="/evaluations/orders/{{purchase_order_id}}/new" hx-target="closest tbody"
+                    hx-swap="outerHTML">
+                    <i class="bi bi-star me-1"></i>
+                    Evaluate
+                </button>
+
+                {{/if}}
+
+            </div>
+        </td>
+
     </tr>
 
 </tbody>

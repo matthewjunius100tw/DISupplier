@@ -1,0 +1,62 @@
+<tbody id="po-{{purchase_order_id}}">
+    <tr class="align-middle">
+        <td colspan="7">
+
+            <!-- New evaluation: POST /evaluations   Existing evaluation: PUT /evaluations/:id -->
+            <form {{#if evaluation_id}}hx-put="/evaluations/{{evaluation_id}}"{{else}}hx-post="/evaluations"{{/if}}
+                hx-target="#evaluation-message" hx-swap="innerHTML" hx-disable="find button[type='submit']">
+
+                <input type="hidden" name="purchase_order_id" value="{{purchase_order_id}}">
+
+                <div class="small text-muted mb-2">
+                    <i class="bi bi-star me-1"></i>
+                    {{#if evaluation_id}}Edit evaluation for{{else}}Evaluate{{/if}}
+                    <code>{{po_number}}</code> · {{supplier_name}} · {{project_name}}
+                </div>
+
+                <div class="row g-3 align-items-end">
+
+                    <div class="col-md-2">
+                        <label class="form-label">Quality</label>
+                        <input type="number" name="quality_score" class="form-control" min="0" max="100" step="0.5"
+                            value="{{quality_score}}" placeholder="0–100" required>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label">Delivery</label>
+                        <input type="number" name="delivery_score" class="form-control" min="0" max="100" step="0.5"
+                            value="{{delivery_score}}" placeholder="0–100" required>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label">Service</label>
+                        <input type="number" name="service_score" class="form-control" min="0" max="100" step="0.5"
+                            value="{{service_score}}" placeholder="0–100" required>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Comments</label>
+                        <input type="text" name="comments" class="form-control" maxlength="1000"
+                            value="{{comments}}" placeholder="Optional">
+                    </div>
+
+                    <div class="col-md-2 text-nowrap">
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="bi bi-check-lg me-1"></i>
+                            Save
+                        </button>
+                        <button type="button" class="btn btn-secondary btn-sm ms-1"
+                            hx-get="/evaluations/orders/{{purchase_order_id}}/row" hx-target="closest tbody"
+                            hx-swap="outerHTML">
+                            <i class="bi bi-x-lg me-1"></i>
+                            Cancel
+                        </button>
+                    </div>
+
+                </div>
+
+            </form>
+
+        </td>
+    </tr>
+</tbody>

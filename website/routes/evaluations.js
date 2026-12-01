@@ -1,4 +1,5 @@
 const express = require('express');
+const { randomUUID } = require('node:crypto');
 
 const router = express.Router();
 
@@ -286,6 +287,78 @@ async function findOrders(query, user) {
 }
 
 
+// Helper: read the evaluation form fields (used by CREATE and UPDATE)
+function readEvaluationForm(body = {}) {
+
+    const score = (value) =>
+        typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
+
+    return {
+        purchase_order_id:
+            typeof body.purchase_order_id === 'string' ? body.purchase_order_id.trim() : '',
+        quality_score: score(body.quality_score),
+        delivery_score: score(body.delivery_score),
+        service_score: score(body.service_score),
+        comments: typeof body.comments === 'string' ? body.comments.trim() : ''
+    };
+}
+
+
+// Helper: validate the evaluation form, returns an error message or null
+function validateEvaluation(evaluation) {
+
+    const scores = [
+        evaluation.quality_score,
+        evaluation.delivery_score,
+        evaluation.service_score
+    ];
+
+    if (scores.some((s) => !Number.isFinite(s) || s < 0 || s > 100)) {
+        return 'Quality, delivery and service scores must be numbers from 0 to 100.';
+    }
+
+    if (evaluation.comments.length > 1000) {
+        return 'Comments can be at most 1000 characters.';
+    }
+
+    return null;
+}
+
+
+// Helper: show a success message and refresh the report and the order table
+function sendSuccess(res, message) {
+
+    res.set('HX-Retarget', '#evaluation-message');
+    res.set('HX-Reswap', 'innerHTML');
+
+    // Tells #evaluation-report and #evaluation-results to reload themselves
+    res.set('HX-Trigger', 'evaluation-changed');
+
+    return res.send(`
+        <div class="alert alert-success d-flex align-items-center py-2" role="status"
+            hx-on:load="setTimeout(() => this.remove(), 5000);">
+            <i class="bi bi-check-circle me-2"></i>
+            <span class="flex-grow-1">${message}</span>
+            <button type="button" class="btn-close ms-3 flex-shrink-0"
+                data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    `);
+}
+
+
+// Helper: find one completed purchase order (with its evaluation, if any)
+async function findOrder(purchase_order_id, user) {
+
+    const rows = await queryOrders(
+        ' WHERE ' + COMPLETED_ONLY + ' AND po.purchase_order_id = ?',
+        [purchase_order_id],
+        user
+    );
+
+    return rows[0] || null;
+}
+
+
 // READ: Supplier Evaluation main page
 router.get('/', async (req, res) => {
 
@@ -327,6 +400,86 @@ router.get('/report', async (req, res) => {
     } catch (err) {
         console.error('Error loading supplier report:', err);
         sendError(res, 500, 'Unable to retrieve the supplier report.');
+    }
+});
+
+
+// READ: One purchase order as a row, or as the evaluation form
+router.get('/orders/:id/:view', async (req, res) => {
+
+    const view = req.params.view;
+
+    if (!['row', 'new'].includes(view)) {
+        return res.status(404).send('Page not found.');
+    }
+
+    try {
+        const order = await findOrder(req.params.id, req.user);
+
+        if (!order) {
+            return sendError(res, 404, 'Completed purchase order not found.');
+        }
+
+        if (view === 'row') {
+            return res.render('evaluations/row', order);
+        }
+
+        if (view === 'new' && order.evaluation_id) {
+            return sendError(res, 409, 'This purchase order has already been evaluated.');
+        }
+
+        res.render('evaluations/form', order);
+
+    } catch (err) {
+        console.error('Error loading purchase order:', err);
+        sendError(res, 500, 'Unable to retrieve the purchase order.');
+    }
+});
+
+
+// CREATE: Evaluate the supplier of a completed purchase order
+router.post('/', async (req, res) => {
+
+    const evaluation = readEvaluationForm(req.body);
+
+    const error = validateEvaluation(evaluation);
+    if (error) {
+        return sendError(res, 400, error);
+    }
+
+    try {
+        const order = await findOrder(evaluation.purchase_order_id, req.user);
+
+        if (!order) {
+            return sendError(res, 404, 'Only completed purchase orders can be evaluated.');
+        }
+
+        await router.connection.promise().execute(`
+            INSERT INTO supplier_evaluations
+                (evaluation_id, purchase_order_id, evaluated_by,
+                 quality_score, delivery_score, service_score, comments)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        `, [
+            randomUUID(),
+            evaluation.purchase_order_id,
+            req.user.user_id,
+            evaluation.quality_score,
+            evaluation.delivery_score,
+            evaluation.service_score,
+            evaluation.comments || null
+        ]);
+
+        sendSuccess(res, 'Supplier evaluation for ' + order.po_number + ' saved!');
+
+    } catch (err) {
+
+        // One evaluation per purchase order (UNIQUE purchase_order_id)
+        if (err.code === 'ER_DUP_ENTRY') {
+            return sendError(res, 409, 'This purchase order has already been evaluated.');
+        }
+
+        console.error('Error saving evaluation:', err);
+        sendError(res, 500, 'Unable to save the evaluation.');
     }
 });
 
