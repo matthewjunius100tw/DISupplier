@@ -554,4 +554,28 @@ router.put('/:id', async (req, res) => {
 });
 
 
+// DELETE: Remove an evaluation (the purchase order can then be evaluated again)
+router.delete('/:id', async (req, res) => {
+
+    try {
+        const found = await findEditableEvaluation(req.params.id, req.user);
+
+        if (found.error) {
+            return sendError(res, found.error[0], found.error[1]);
+        }
+
+        await router.connection.promise().execute(
+            'DELETE FROM supplier_evaluations WHERE evaluation_id = ?',
+            [req.params.id]
+        );
+
+        sendSuccess(res, 'Evaluation for ' + found.evaluation.po_number + ' deleted.');
+
+    } catch (err) {
+        console.error('Error deleting evaluation:', err);
+        sendError(res, 500, 'Unable to delete the evaluation.');
+    }
+});
+
+
 module.exports = router;

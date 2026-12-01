@@ -49,6 +49,14 @@
                     Edit
                 </button>
 
+                <!-- Delete Evaluation -->
+                <button type="button" class="btn btn-danger btn-sm" style="min-width: 90px;"
+                    hx-delete="/evaluations/{{evaluation_id}}" hx-target="#evaluation-message" hx-swap="innerHTML"
+                    hx-disable="this" hx-confirm="Delete the evaluation for {{po_number}}?">
+                    <i class="bi bi-trash3 me-1"></i>
+                    Delete
+                </button>
+
                 {{else}}
 
                 <span class="small text-muted" title="Only the evaluator or an Administrator can change it">
