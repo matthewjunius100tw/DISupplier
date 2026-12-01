@@ -76,28 +76,22 @@ app.use(authRoutes);
 app.use(auth.requireLogin);
 
 
-// Homepage route
-app.get('/', (req, res) => {
+// Dashboard: the home page after signing in
+const dashboard = require('./routes/dashboard');
+
+// Share the database connection with the dashboard router
+dashboard.connection = connection;
+
+// Homepage route: show the Dashboard
+app.get('/', (req, res, next) => {
     if (req.get('HX-Request')) {
-        res.send(`
-            <section class="home-content">
-
-                <h2>Welcome to DISupplier</h2>
-
-                <p>
-                    Streamlining construction procurement,
-                    material management, and supplier collaboration.
-                </p>
-
-                <i class="bi bi-buildings"
-                   style="font-size: 70px; color: var(--di-blue);">
-                </i>
-
-            </section>
-        `);
+        // HTMX request (e.g. the Home link): the dashboard router answers GET /
+        dashboard(req, res, next);
     } else {
+        // Full page: <main> loads "/" with HTMX after the page opens
         res.render('index', {
-            title: 'DISupplier - Procurement Management System'
+            title: 'DISupplier - Procurement Management System',
+            where: '/'
         });
     }
 });
