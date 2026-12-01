@@ -1,0 +1,629 @@
+<div class="mt-4 mb-5" id="delivery-workspace">
+
+    <!-- ==========================================
+         DELIVERY MANAGEMENT HEADER
+    =========================================== -->
+
+    <div class="mb-4">
+
+        <h2 class="mb-2">
+
+            <i class="bi bi-truck me-2"></i>
+
+            Delivery Management
+
+        </h2>
+
+        <p class="text-muted mb-0">
+
+            Centralized monitoring of deliveries
+            across companies, projects and suppliers.
+
+        </p>
+
+    </div>
+
+    <!-- ==========================================
+         DELIVERY WORKSPACE
+    =========================================== -->
+
+    <div class="card">
+
+        <!-- Navigation Tabs -->
+        <div class="card-header bg-white pt-3 pb-0">
+
+            <ul class="nav nav-tabs card-header-tabs" aria-label="Delivery navigation">
+
+                {{#each tabs}}
+
+                <li class="nav-item">
+
+                    <a class="nav-link {{#if active}}active{{/if}}" href="{{url}}" hx-get="{{url}}" hx-target="#main"
+                        hx-swap="innerHTML" hx-push-url="true" {{#if active}}aria-current="page" {{/if}}>
+
+                        <i class="bi {{icon}} me-1"></i>
+
+                        {{label}}
+
+                    </a>
+
+                </li>
+
+                {{/each}}
+
+            </ul>
+
+        </div>
+
+        <div class="card-body p-4">
+
+            <!-- ==========================================
+                 DELIVERY FILTERS
+            =========================================== -->
+
+            <div class="border rounded bg-light p-3 mb-4">
+
+                <form id="delivery-filter-form" action="/deliveries" method="get" hx-get="/deliveries" hx-target="#main"
+                    hx-swap="innerHTML" hx-push-url="true" hx-sync="this:replace">
+
+                    <input type="hidden" name="tab" value="{{activeTab}}">
+
+                    <input type="hidden" name="page" value="1">
+
+                    <div class="row g-3 align-items-end">
+
+                        <!-- Company Filter -->
+                        <div class="col-lg-3 col-md-6">
+
+                            <label for="delivery-company-filter" class="form-label small fw-semibold">
+
+                                <i class="bi bi-building me-1"></i>
+
+                                Company
+
+                            </label>
+
+                            <select id="delivery-company-filter" name="company_id" class="form-select form-select-sm"
+                                onchange="
+                                    this.form.elements.project_id.value = '';
+                                    this.form.requestSubmit();
+                                ">
+
+                                <option value="">
+
+                                    All Companies
+
+                                </option>
+
+                                {{#each companies}}
+
+                                <option value="{{company_id}}" {{#if selected}}selected{{/if}}>
+
+                                    {{company_name}}
+
+                                    {{#if company_code}}
+                                    ({{company_code}})
+                                    {{/if}}
+
+                                    {{#if inactive}}
+                                    — Inactive
+                                    {{/if}}
+
+                                </option>
+
+                                {{/each}}
+
+                            </select>
+
+                        </div>
+
+                        <!-- Project Filter -->
+                        <div class="col-lg-4 col-md-6">
+
+                            <label for="delivery-project-filter" class="form-label small fw-semibold">
+
+                                <i class="bi bi-kanban me-1"></i>
+
+                                Project
+
+                            </label>
+
+                            <select id="delivery-project-filter" name="project_id" class="form-select form-select-sm"
+                                onchange="this.form.requestSubmit()">
+
+                                <option value="">
+
+                                    All Projects
+
+                                </option>
+
+                                {{#each projects}}
+
+                                <option value="{{project_id}}" {{#if selected}}selected{{/if}}>
+
+                                    {{display_name}}
+
+                                    {{#if project_reference}}
+                                    ({{project_reference}})
+                                    {{/if}}
+
+                                </option>
+
+                                {{/each}}
+
+                            </select>
+
+                        </div>
+
+                        <!-- Supplier Filter -->
+                        <div class="col-lg-3 col-md-8">
+
+                            <label for="delivery-supplier-filter" class="form-label small fw-semibold">
+
+                                <i class="bi bi-shop me-1"></i>
+
+                                Supplier
+
+                            </label>
+
+                            <select id="delivery-supplier-filter" name="supplier_id" class="form-select form-select-sm"
+                                onchange="this.form.requestSubmit()">
+
+                                <option value="">
+
+                                    All Suppliers
+
+                                </option>
+
+                                {{#each suppliers}}
+
+                                <option value="{{supplier_id}}" {{#if selected}}selected{{/if}}>
+
+                                    {{supplier_name}}
+
+                                    {{#if inactive}}
+                                    — Inactive
+                                    {{/if}}
+
+                                </option>
+
+                                {{/each}}
+
+                            </select>
+
+                        </div>
+
+                        <!-- Reset Filters -->
+                        <div class="col-lg-2 col-md-4">
+
+                            <button type="button" class="btn btn-outline-secondary
+                                       btn-sm w-100" hx-get="{{resetUrl}}" hx-target="#main" hx-swap="innerHTML"
+                                hx-push-url="true">
+
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>
+
+                                Reset
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <!-- ==========================================
+                         DELIVERY RECORDS FILTERS
+                    =========================================== -->
+
+                    {{#if tab_records}}
+
+                    <div class="row g-3 align-items-end mt-1">
+
+                        <!-- Search -->
+                        <div class="col-lg-7 col-md-12">
+
+                            <label for="delivery-search" class="form-label small fw-semibold">
+
+                                <i class="bi bi-search me-1"></i>
+
+                                Search
+
+                            </label>
+
+                            <div class="input-group input-group-sm">
+
+                                <input type="search" id="delivery-search" name="q" class="form-control" value="{{q}}"
+                                    maxlength="150"
+                                    placeholder="Search delivery number, PO number, material, supplier, company or project..."
+                                    onchange="
+                                        if (!this.value) {
+                                            this.form.requestSubmit();
+                                        }
+                                    ">
+
+                                <button type="submit" class="btn btn-primary">
+
+                                    <i class="bi bi-search me-1"></i>
+
+                                    Search
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                        <!-- Delivery Status Filter -->
+                        <div class="col-lg-3 col-md-8">
+
+                            <label for="delivery-status-filter" class="form-label small fw-semibold">
+
+                                Delivery Status
+
+                            </label>
+
+                            <select id="delivery-status-filter" name="status" class="form-select form-select-sm"
+                                onchange="this.form.requestSubmit()">
+
+                                <option value="">
+
+                                    All Statuses
+
+                                </option>
+
+                                {{#each statusOptions}}
+
+                                <option value="{{value}}" {{#if selected}}selected{{/if}}>
+
+                                    {{label}}
+
+                                </option>
+
+                                {{/each}}
+
+                            </select>
+
+                        </div>
+
+                        <!-- Page Size -->
+                        <div class="col-lg-2 col-md-4">
+
+                            <label for="delivery-page-size" class="form-label small fw-semibold">
+
+                                Records per Page
+
+                            </label>
+
+                            <select id="delivery-page-size" name="page_size" class="form-select form-select-sm"
+                                onchange="this.form.requestSubmit()">
+
+                                {{#each pageSizeOptions}}
+
+                                <option value="{{value}}" {{#if selected}}selected{{/if}}>
+
+                                    {{value}}
+
+                                </option>
+
+                                {{/each}}
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                    {{/if}}
+
+                </form>
+
+            </div>
+
+            <!-- ==========================================
+                 D3 — DELIVERY OVERVIEW
+            =========================================== -->
+
+            {{#if tab_overview}}
+
+            <div id="delivery-overview-content">
+
+                <!-- Delivery Summary -->
+                <div class="mb-3">
+
+                    <h5 class="mb-1">
+
+                        <i class="bi bi-truck me-2"></i>
+
+                        Delivery Summary
+
+                    </h5>
+
+                </div>
+
+                <!-- Delivery Summary Cards -->
+                <div class="row g-3 mb-4">
+
+                    {{#each overview.summaryCards}}
+
+                    <div class="col-lg-4 col-md-6">
+
+                        <div class="card h-100">
+
+                            <div class="card-body">
+
+                                <div class="d-flex
+                                            justify-content-between
+                                            align-items-start gap-2 mb-3">
+
+                                    <span class="text-muted small">
+
+                                        {{label}}
+
+                                    </span>
+
+                                    <i class="bi {{icon}}
+                                              {{valueClass}} fs-4">
+                                    </i>
+
+                                </div>
+
+                                <h3 class="mb-0 {{valueClass}}">
+
+                                    {{value}}
+
+                                </h3>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    {{/each}}
+
+                </div>
+
+                <!-- ==========================================
+                     DELIVERY STATUS DISTRIBUTION
+                =========================================== -->
+
+                <div class="border rounded p-3 mb-4">
+
+                    <h5 class="mb-3">
+
+                        <i class="bi bi-bar-chart me-2"></i>
+
+                        Delivery Status Summary
+
+                    </h5>
+
+                    <div class="table-responsive">
+
+                        <table class="table table-bordered
+                                      align-middle mb-0 small">
+
+                            <thead class="table-light">
+
+                                <tr>
+
+                                    <th style="width: 30%;">
+
+                                        Status
+
+                                    </th>
+
+                                    <th class="text-center" style="width: 25%;">
+
+                                        Total Deliveries
+
+                                    </th>
+
+                                    <th class="text-center">
+
+                                        Distribution
+
+                                    </th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                {{#each overview.statusRows}}
+
+                                <tr>
+
+                                    <td>
+
+                                        <span class="badge {{statusBadge}}">
+
+                                            {{status}}
+
+                                        </span>
+
+                                    </td>
+
+                                    <td class="text-center fw-semibold">
+
+                                        {{countDisplay}}
+
+                                    </td>
+
+                                    <td style="min-width: 180px;">
+
+                                        <div class="d-flex
+                                                    align-items-center gap-2">
+
+                                            <div class="progress flex-grow-1" style="height: 8px;">
+
+                                                <div class="progress-bar {{statusBadge}}" role="progressbar"
+                                                    style="width: {{percentageDisplay}}%;"
+                                                    aria-valuenow="{{percentageDisplay}}" aria-valuemin="0"
+                                                    aria-valuemax="100" aria-label="{{status}} percentage">
+
+                                                </div>
+
+                                            </div>
+
+                                            <span class="text-muted text-nowrap" style="min-width: 48px;">
+
+                                                {{percentageDisplay}}%
+
+                                            </span>
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+
+                                {{/each}}
+
+                            </tbody>
+
+                            <tfoot class="table-light">
+
+                                <tr>
+
+                                    <th>
+
+                                        Total
+
+                                    </th>
+
+                                    <th class="text-center">
+
+                                        {{overview.totalDisplay}}
+
+                                    </th>
+
+                                    <th></th>
+
+                                </tr>
+
+                            </tfoot>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+                <!-- ==========================================
+                     DELIVERY RECORD COMPLETENESS
+                =========================================== -->
+
+                <div class="border rounded p-3">
+
+                    <h5 class="mb-3">
+
+                        <i class="bi bi-clipboard-data me-2"></i>
+
+                        Delivery Record Information
+
+                    </h5>
+
+                    <div class="row g-3">
+
+                        <!-- Historical Records -->
+                        <div class="col-lg-4 col-md-6">
+
+                            <div class="card h-100">
+
+                                <div class="card-body">
+
+                                    <div class="text-muted small mb-2">
+
+                                        Simulated Historical Deliveries
+
+                                    </div>
+
+                                    <h4 class="mb-0">
+
+                                        {{overview.historicalDeliveries}}
+
+                                    </h4>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <!-- Recorded Arrivals -->
+                        <div class="col-lg-4 col-md-6">
+
+                            <div class="card h-100">
+
+                                <div class="card-body">
+
+                                    <div class="text-muted small mb-2">
+
+                                        Deliveries with Recorded Arrival
+
+                                    </div>
+
+                                    <h4 class="mb-0">
+
+                                        {{overview.recordedArrivals}}
+
+                                    </h4>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <!-- Recorded Receipts -->
+                        <div class="col-lg-4 col-md-6">
+
+                            <div class="card h-100">
+
+                                <div class="card-body">
+
+                                    <div class="text-muted small mb-2">
+
+                                        Deliveries with Recorded Receipt
+
+                                    </div>
+
+                                    <h4 class="mb-0">
+
+                                        {{overview.recordedReceipts}}
+
+                                    </h4>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            {{/if}}
+
+            <!-- ==========================================
+                 D4 — DELIVERY RECORDS
+            =========================================== -->
+
+            {{#if tab_records}}
+
+            <div id="delivery-results">
+
+                {{> deliveries/results results}}
+
+            </div>
+
+            {{/if}}
+
+        </div>
+
+    </div>
+
+</div>

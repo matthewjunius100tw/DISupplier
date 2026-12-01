@@ -294,7 +294,7 @@ body {
 }
 
 /* ==========================================
-    MARKETPLACE BROWSE MATERIALS
+   MARKETPLACE BROWSE MATERIALS
    AND SUPPLIER COMPARISON
 ========================================== */
 
@@ -1195,7 +1195,7 @@ body {
 /* Keep material category dropdown consistent */
 #marketplace-storefront-filter .form-select,
 #marketplace-storefront-filter .form-control {
-    font-family: 'Aptos', 'Segoe UI', sans-serif;
+    font-family: "Aptos", "Segoe UI", sans-serif;
     font-size: 14px;
 }
 
@@ -1215,4 +1215,184 @@ body {
     #marketplace-storefront-filter {
         padding: 16px;
     }
+}
+
+/* ==========================================
+   B4.3 — PURCHASE ORDER SUPPLIER SELECTION
+========================================== */
+
+/* ==========================================
+   PURCHASE ORDER AND MATERIAL INFORMATION
+========================================== */
+
+/* Combined Purchase Order information card */
+.po-supplier-information-card {
+    padding: 16px;
+}
+
+/* Prevent long identifiers and text from overflowing */
+.po-supplier-wrap {
+    overflow-wrap: anywhere;
+}
+
+/* Required material information */
+.po-supplier-material-details {
+    min-width: 0;
+}
+
+/* Required material name */
+.po-supplier-material-name {
+    color: #142c49;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+/* Supplier sorting dropdown */
+.po-supplier-sort {
+    width: 180px;
+    max-width: 100%;
+}
+
+/* ==========================================
+   PURCHASE ORDER SUPPLIER COMPARISON TABLE
+========================================== */
+
+/* Main comparison table */
+.po-supplier-comparison-table {
+    width: 100%;
+    min-width: 850px;
+    table-layout: fixed;
+
+    font-family: "Aptos", "Segoe UI", sans-serif;
+    font-size: 14px;
+}
+
+/* Table headers */
+.po-supplier-comparison-table th {
+    background-color: #f8fafc;
+    color: #142c49;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    vertical-align: middle;
+    padding: 12px 10px;
+
+    border-bottom: 1px solid #cbd5e1;
+}
+
+/* Table contents */
+.po-supplier-comparison-table td {
+    font-size: 14px;
+    vertical-align: middle;
+
+    padding: 10px;
+    border-color: #e2e8f0;
+}
+
+/* Supplier column */
+.po-supplier-comparison-table th:nth-child(1) {
+    width: 27%;
+}
+
+/* Unit Price column */
+.po-supplier-comparison-table th:nth-child(2) {
+    width: 14%;
+}
+
+/* Available Quantity column */
+.po-supplier-comparison-table th:nth-child(3) {
+    width: 16%;
+}
+
+/* Estimated Total column */
+.po-supplier-comparison-table th:nth-child(4) {
+    width: 15%;
+}
+
+/* Status column */
+.po-supplier-comparison-table th:nth-child(5) {
+    width: 16%;
+}
+
+/* Actions column */
+.po-supplier-comparison-table th:nth-child(6) {
+    width: 12%;
+}
+
+/* Supplier name */
+.po-supplier-comparison-table .marketplace-supplier-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: #142c49;
+    overflow-wrap: anywhere;
+}
+
+/* Supplier ID */
+.po-supplier-comparison-table .marketplace-supplier-id {
+    font-size: 12px;
+    color: #64748b;
+}
+
+/* Unit price and estimated total */
+.po-supplier-comparison-table .marketplace-table-price {
+    font-size: 15px;
+    font-weight: 600;
+    color: #27578b;
+    overflow-wrap: anywhere;
+}
+
+/* Available quantity */
+.po-supplier-comparison-table .marketplace-table-quantity {
+    font-size: 14px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+/* Material unit */
+.po-supplier-comparison-table .marketplace-table-unit {
+    font-size: 12px;
+    color: #64748b;
+}
+
+/* Supplier eligibility status */
+.po-supplier-comparison-table .badge {
+    font-size: 11px;
+    font-weight: 600;
+    max-width: 100%;
+    white-space: normal;
+}
+
+/* Expandable supplier information */
+.po-supplier-comparison-table .marketplace-supplier-detail {
+    font-size: 14px;
+}
+
+/* Preserve expandable detail row spacing */
+.po-supplier-comparison-table .marketplace-supplier-detail-row>td {
+    padding: 0;
+    border-top: 0;
+}
+
+/* ==========================================
+   PURCHASE ORDER SUPPLIER SELECTION
+   RESPONSIVE DESIGN
+========================================== */
+
+@media (max-width: 768px) {
+
+    .po-supplier-information-card {
+        padding: 14px;
+    }
+
+    .po-supplier-material-name {
+        font-size: 16px;
+    }
+
+    .po-supplier-comparison-table {
+        min-width: 850px;
+    }
+
 }
