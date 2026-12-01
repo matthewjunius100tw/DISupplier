@@ -65,6 +65,9 @@ app.use(authRoutes);
 // Every page below this line requires a signed-in user
 app.use(auth.requireLogin);
 
+// Role partition: auth.allow('area') checks utils/permissions.js
+// (who can open each page, and who can add / edit / delete there)
+
 // Dashboard: the home page after signing in
 const dashboard = require('./routes/dashboard');
 
@@ -102,7 +105,7 @@ const materialCategories = require('./routes/material_categories');
 materialCategories.connection = connection;
 
 // Register Material Categories routes
-app.use('/material-categories', materialCategories);
+app.use('/material-categories', auth.allow('materialCategories'), materialCategories);
 
 const materials = require('./routes/materials');
 
@@ -110,7 +113,7 @@ const materials = require('./routes/materials');
 materials.connection = connection;
 
 // Register Material List routes
-app.use('/materials', materials);
+app.use('/materials', auth.allow('materials'), materials);
 
 // Company Management
 const companies = require('./routes/companies');
@@ -119,7 +122,7 @@ const companies = require('./routes/companies');
 companies.connection = connection;
 
 // Register Company Management routes
-app.use('/companies', companies);
+app.use('/companies', auth.allow('companies'), companies);
 
 // User Management
 const users = require('./routes/users');
@@ -128,7 +131,7 @@ const users = require('./routes/users');
 users.connection = connection;
 
 // Register User Management routes (Administrators only)
-app.use('/users', auth.requireRole('Administrator'), users);
+app.use('/users', auth.allow('users'), users);
 
 const projects = require('./routes/projects');
 
@@ -142,7 +145,7 @@ const projectActivities = require('./routes/project-activities');
 projectActivities.connection = connection;
 
 // Register Project Activities routes
-app.use('/projects/:projectId/activities', projectActivities);
+app.use('/projects/:projectId/activities', auth.allow('projectActivities'), projectActivities);
 
 // Project Members Management
 const projectMembers = require('./routes/project-members');
@@ -151,7 +154,7 @@ const projectMembers = require('./routes/project-members');
 projectMembers.connection = connection;
 
 // Register project-specific member routes
-app.use('/projects/:projectId/members', projectMembers);
+app.use('/projects/:projectId/members', auth.allow('projectMembers'), projectMembers);
 
 // Project Material Requirements Management
 const projectMaterialRequirements = require(
@@ -164,11 +167,12 @@ projectMaterialRequirements.connection = connection;
 // Register Project Material Requirements routes
 app.use(
     '/projects/:projectId/material-requirements',
+    auth.allow('materialRequirements'),
     projectMaterialRequirements
 );
 
 // Register Projects routes
-app.use('/projects', projects);
+app.use('/projects', auth.allow('projects'), projects);
 
 const suppliers = require('./routes/suppliers');
 
@@ -176,7 +180,7 @@ const suppliers = require('./routes/suppliers');
 suppliers.connection = connection;
 
 // Register Supplier Management routes
-app.use('/suppliers', suppliers);
+app.use('/suppliers', auth.allow('suppliers'), suppliers);
 
 // Supplier Evaluation
 const evaluations = require('./routes/evaluations');
@@ -185,7 +189,7 @@ const evaluations = require('./routes/evaluations');
 evaluations.connection = connection;
 
 // Register Supplier Evaluation routes
-app.use('/evaluations', evaluations);
+app.use('/evaluations', auth.allow('evaluations'), evaluations);
 
 // Marketplace Management
 const marketplace = require('./routes/marketplace');
@@ -194,7 +198,7 @@ const marketplace = require('./routes/marketplace');
 marketplace.connection = connection;
 
 // Register Marketplace routes
-app.use('/marketplace', marketplace);
+app.use('/marketplace', auth.allow('marketplace'), marketplace);
 
 // Project Purchase Orders
 const projectPurchaseOrders =
@@ -204,7 +208,7 @@ const projectPurchaseOrders =
 projectPurchaseOrders.connection = connection;
 
 // Register Purchase Order routes
-app.use('/project-purchase-orders', projectPurchaseOrders);
+app.use('/project-purchase-orders', auth.allow('purchaseOrders'), projectPurchaseOrders);
 
 // Start web server
 app.listen(80, () => {
