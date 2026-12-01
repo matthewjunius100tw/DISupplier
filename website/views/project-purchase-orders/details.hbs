@@ -1,11 +1,29 @@
 <!-- Purchase Order Details -->
-
 <h6 class="mb-3">
-
     <i class="bi bi-receipt me-2"></i>
     Purchase Order Details
-
 </h6>
+
+
+<!-- Draft Review Notification -->
+{{#if draftReviewNotification}}
+
+<div class="alert {{draftReviewNotification.alertClass}}
+            d-flex align-items-center py-2 mb-3" role="alert" {{#if draftReviewNotification.success}}
+    hx-on:load="setTimeout(() => this.remove(), 5000);" {{/if}}>
+
+    <i class="bi {{draftReviewNotification.iconClass}} me-2"></i>
+
+    <span class="flex-grow-1">
+        {{draftReviewNotification.message}}
+    </span>
+
+    <button type="button" class="btn-close ms-3 flex-shrink-0" data-bs-dismiss="alert" aria-label="Close">
+    </button>
+
+</div>
+
+{{/if}}
 
 
 <!-- General Purchase Order Information -->
@@ -47,6 +65,18 @@
         <strong>Expected Delivery Date:</strong>
         {{expectedDeliveryDate}}
 
+        {{#if isSavedDeliveryLate}}
+
+        <div class="text-warning-emphasis small mt-1">
+
+            <i class="bi bi-exclamation-triangle me-1"></i>
+
+            Later than the Required Date
+
+        </div>
+
+        {{/if}}
+
     </div>
 
 
@@ -59,7 +89,7 @@
     </div>
 
 
-    <!-- Notes -->
+    <!-- Saved Procurement Notes -->
     <div class="col-12">
 
         <strong>Notes:</strong>
@@ -71,8 +101,26 @@
 </div>
 
 
+<!-- Draft Purchase Order Supplier Selection -->
+{{#if canSelectSupplier}}
+
+<div class="d-flex justify-content-end mb-3">
+
+    <button type="button" class="btn btn-primary btn-sm" hx-get="{{supplierSelectionUrl}}"
+        hx-target="#project-po-content" hx-swap="innerHTML" hx-push-url="false">
+
+        <i class="bi bi-shop me-1"></i>
+        {{supplierSelectionLabel}}
+
+    </button>
+
+</div>
+
+{{/if}}
+
+
 <!-- Purchase Order Items -->
-<div class="table-responsive mb-4">
+<div class="table-responsive mb-3">
 
     <table class="table table-sm table-bordered bg-white mb-0">
 
@@ -102,7 +150,6 @@
 
         </thead>
 
-
         <tbody>
 
             {{#if hasItems}}
@@ -116,24 +163,20 @@
                     {{material}}
                 </td>
 
-
                 <!-- Required Date -->
                 <td class="text-center text-nowrap">
                     {{requiredDate}}
                 </td>
-
 
                 <!-- Quantity -->
                 <td class="text-end">
                     {{quantity}}
                 </td>
 
-
                 <!-- Agreed Unit Price -->
                 <td class="text-end">
                     {{unitPrice}}
                 </td>
-
 
                 <!-- Subtotal -->
                 <td class="text-end">
@@ -160,21 +203,279 @@
 
         </tbody>
 
+
+        <!-- Total Purchase Order Amount -->
+        {{#if hasItems}}
+
+        <tfoot class="table-light">
+
+            <tr>
+
+                <td colspan="4" class="text-end fw-semibold">
+
+                    Total Purchase Order Amount
+
+                </td>
+
+                <td class="text-end fw-bold text-primary">
+
+                    {{totalAmount}}
+
+                </td>
+
+            </tr>
+
+        </tfoot>
+
+        {{/if}}
+
     </table>
 
 </div>
 
 
-<!-- Purchase Order History -->
+<!-- Incomplete Pricing Information -->
+{{#unless hasCompletePricing}}
+
+<div class="text-muted small mb-3">
+
+    <i class="bi bi-info-circle me-1"></i>
+
+    The total amount will be calculated after
+    the supplier and agreed unit price are assigned.
+
+</div>
+
+{{/unless}}
+
+
+<!-- ==========================================
+     B4.3.4 — DRAFT PURCHASE ORDER REVIEW
+========================================== -->
+
+{{#if canEditDraft}}
+
+<div class="border-top pt-3 mt-4 mb-4">
+
+    <!-- Draft Review Header -->
+    <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-2 mb-3">
+
+        <h6 class="mb-0">
+
+            <i class="bi bi-pencil-square me-2"></i>
+
+            Draft Purchase Order Review
+
+        </h6>
+
+        <span class="badge bg-secondary">
+            Draft
+        </span>
+
+    </div>
+
+
+    <!-- Draft Review Description -->
+    <p class="text-muted small mb-3">
+
+        Review and update the expected delivery date
+        and procurement notes before issuing this
+        Purchase Order.
+
+    </p>
+
+
+    <!-- Supplier Assignment Reminder -->
+    {{#unless hasAssignedSupplier}}
+
+    <div class="alert alert-info small py-2 mb-3">
+
+        <i class="bi bi-info-circle me-2"></i>
+
+        A supplier has not been fully assigned to this
+        Purchase Order. You can save the delivery date
+        and notes now, but supplier selection must be
+        completed before issuance.
+
+    </div>
+
+    {{/unless}}
+
+
+    <!-- Draft Review Form -->
+    <div class="border rounded bg-white p-3">
+
+        <form id="po-draft-review-{{purchaseOrderId}}" hx-post="{{draftReviewUrl}}" hx-target="#{{detailsContentId}}"
+            hx-swap="innerHTML" hx-push-url="false" hx-disabled-elt="find button[type='submit']" data-po-draft-review>
+
+            <div class="row g-3">
+
+
+                <!-- Required Date (Read Only) -->
+                <div class="col-md-6">
+
+                    <label class="form-label small fw-semibold">
+                        Required Date
+                    </label>
+
+                    <div class="form-control form-control-sm bg-light">
+
+                        {{requiredDate}}
+
+                    </div>
+
+                    <div class="form-text">
+
+                        Inherited from the project material requirement.
+
+                    </div>
+
+                </div>
+
+
+                <!-- Expected Delivery Date — Flatpickr -->
+                <div class="col-md-6">
+
+                    <label for="po-delivery-display-{{purchaseOrderId}}" class="form-label small fw-semibold">
+
+                        Expected Delivery Date
+
+                    </label>
+
+
+                    <!-- Hidden Backend Input -->
+                    <!-- Always stores YYYY-MM-DD -->
+                    <input type="hidden" name="expected_delivery_date" value="{{expectedDeliveryInput}}"
+                        data-po-delivery-value>
+
+
+                    <!-- Visible Flatpickr Input -->
+                    <!-- Always displays DD/MM/YYYY -->
+                    <input type="text" id="po-delivery-display-{{purchaseOrderId}}" class="form-control form-control-sm"
+                        placeholder="Select expected delivery date" autocomplete="off"
+                        data-min-date="{{minimumDeliveryDate}}" data-required-date="{{requiredDateInput}}"
+                        data-initial-date="{{expectedDeliveryInput}}" data-po-display-date>
+
+
+                    <!-- Date Input Description -->
+                    <div class="form-text">
+
+                        Optional while Draft.
+                        Required before issuing the Purchase Order.
+
+                    </div>
+
+
+                    <!-- Automatic Late Delivery Warning -->
+                    <div class="text-warning-emphasis small mt-2
+                                {{#unless isLateDelivery}}d-none{{/unless}}" data-po-late-warning aria-live="polite">
+
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+
+                        Expected Delivery Date is later
+                        than the Required Date.
+
+                    </div>
+
+
+                    <!-- On-Time Delivery Indicator -->
+                    <div class="text-success small mt-2 d-none" data-po-delivery-valid aria-live="polite">
+
+                        <i class="bi bi-check-circle me-1"></i>
+
+                        Expected delivery meets the required date.
+
+                    </div>
+
+                </div>
+
+
+                <!-- Procurement Notes -->
+                <div class="col-12">
+
+                    <label for="po-notes-{{purchaseOrderId}}" class="form-label small fw-semibold">
+
+                        Procurement Notes
+
+                    </label>
+
+                    <textarea id="po-notes-{{purchaseOrderId}}" name="notes" class="form-control form-control-sm"
+                        rows="3" maxlength="65535"
+                        placeholder="Enter delivery instructions or additional procurement notes...">{{notesInput}}</textarea>
+
+                    <div class="form-text">
+
+                        Optional. Include delivery instructions,
+                        site access information, or other
+                        procurement requirements.
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Draft Review Actions -->
+            <div class="d-flex justify-content-end
+                        align-items-center flex-wrap gap-2 mt-3">
+
+                <!-- Reset Unsaved Changes -->
+                <button type="reset" class="btn btn-outline-secondary btn-sm">
+
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+
+                    Reset
+
+                </button>
+
+
+                <!-- Save Draft -->
+                <button type="submit" class="btn btn-primary btn-sm">
+
+                    <i class="bi bi-save me-1"></i>
+
+                    Save Draft
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+
+    <!-- Draft Status Information -->
+    <div class="text-muted small mt-3">
+
+        <i class="bi bi-info-circle me-1"></i>
+
+        Saving this Purchase Order does not change
+        its Draft status or reserve supplier inventory.
+
+    </div>
+
+</div>
+
+{{/if}}
+
+
+<!-- ==========================================
+     PURCHASE ORDER HISTORY
+========================================== -->
+
 <div class="border-top pt-3" data-po-history>
 
-
     <!-- History Section Header -->
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-2 mb-3">
 
         <h6 class="mb-0">
 
             <i class="bi bi-clock-history me-2"></i>
+
             Purchase Order History
 
         </h6>
@@ -190,11 +491,11 @@
 
     {{#if hasHistory}}
 
-
     <!-- Recorded Status History -->
     <div class="table-responsive">
 
-        <table class="table table-sm table-bordered bg-white align-middle mb-0">
+        <table class="table table-sm table-bordered
+                      bg-white align-middle mb-0">
 
             <thead class="table-light">
 
@@ -219,7 +520,6 @@
                 </tr>
 
             </thead>
-
 
             <tbody>
 
@@ -286,7 +586,6 @@
 
     {{else}}
 
-
     <!-- No Recorded Status History -->
     <div class="border rounded bg-white p-3">
 
@@ -308,22 +607,390 @@
 
     </div>
 
-
     {{/if}}
 
 </div>
 
 
-<!-- Convert UTC History Timestamps to Browser Local Time -->
+<!-- ==========================================
+     INITIALIZE FLATPICKR FOR DRAFT REVIEW
+
+     Visible input: DD/MM/YYYY
+     Hidden input: YYYY-MM-DD
+
+     Do not use altInput to prevent duplicate
+     date fields after HTMX refreshes.
+========================================== -->
+
 <script>
 
     (() => {
 
-        // Retrieve the computer's configured timezone
+        function initializePODraftDates() {
+
+            document.querySelectorAll('[data-po-draft-review]')
+                .forEach(form => {
+
+                    const displayInput = form.querySelector(
+                        '[data-po-display-date]'
+                    );
+
+                    const hiddenInput = form.querySelector(
+                        '[data-po-delivery-value]'
+                    );
+
+                    const warning = form.querySelector(
+                        '[data-po-late-warning]'
+                    );
+
+                    const validMessage = form.querySelector(
+                        '[data-po-delivery-valid]'
+                    );
+
+
+                    // Prevent duplicate initialization.
+                    if (
+                        !displayInput ||
+                        !hiddenInput ||
+                        displayInput.dataset.poDateInitialized === 'true'
+                    ) {
+                        return;
+                    }
+
+                    displayInput.dataset.poDateInitialized = 'true';
+
+
+                    // Retrieve date constraints.
+                    const minimumDate =
+                        displayInput.dataset.minDate || '';
+
+                    const requiredDate =
+                        displayInput.dataset.requiredDate || '';
+
+                    const initialDate =
+                        displayInput.dataset.initialDate || '';
+
+
+                    /* ==========================================
+                       UPDATE DELIVERY SCHEDULE WARNING
+                    ========================================== */
+
+                    function updateDeliveryWarning() {
+
+                        // Always compare ISO dates.
+                        const deliveryDate = hiddenInput.value;
+
+                        const validDate =
+
+                            /^\d{4}-\d{2}-\d{2}$/.test(deliveryDate) &&
+
+                            (
+                                !minimumDate ||
+                                deliveryDate >= minimumDate
+                            );
+
+
+                        const isLate = Boolean(
+
+                            validDate &&
+
+                            requiredDate &&
+
+                            deliveryDate > requiredDate
+
+                        );
+
+
+                        const isOnTime = Boolean(
+
+                            validDate &&
+
+                            requiredDate &&
+
+                            deliveryDate <= requiredDate
+
+                        );
+
+
+                        if (warning) {
+
+                            warning.classList.toggle(
+                                'd-none',
+                                !isLate
+                            );
+
+                        }
+
+
+                        if (validMessage) {
+
+                            validMessage.classList.toggle(
+                                'd-none',
+                                !isOnTime
+                            );
+
+                        }
+
+                    }
+
+
+                    /* ==========================================
+                       INITIALIZE FLATPICKR
+                    ========================================== */
+
+                    let picker = null;
+
+
+                    if (typeof window.flatpickr === 'function') {
+
+                        picker = window.flatpickr(displayInput, {
+
+                            // Display only DD/MM/YYYY.
+                            dateFormat: 'd/m/Y',
+
+                            // Do not generate another input.
+                            altInput: false,
+
+                            disableMobile: true,
+
+                            allowInput: false,
+
+                            clickOpens: true,
+
+
+                            // Synchronize the hidden backend field
+                            // whenever the selected date changes.
+                            onChange: function (
+                                selectedDates,
+                                dateStr,
+                                instance
+                            ) {
+
+                                hiddenInput.value =
+                                    selectedDates.length > 0
+
+                                        ? instance.formatDate(
+                                            selectedDates[0],
+                                            'Y-m-d'
+                                        )
+
+                                        : '';
+
+
+                                updateDeliveryWarning();
+
+                            }
+
+                        });
+
+
+                        // Set minimum date using ISO format.
+                        if (minimumDate) {
+
+                            picker.set(
+                                'minDate',
+                                picker.parseDate(
+                                    minimumDate,
+                                    'Y-m-d'
+                                )
+                            );
+
+                        }
+
+
+                        // Restore the saved delivery date.
+                        if (initialDate) {
+
+                            picker.setDate(
+                                initialDate,
+                                false,
+                                'Y-m-d'
+                            );
+
+                        }
+
+
+                        // Synchronize the initial hidden value.
+                        hiddenInput.value =
+                            picker.selectedDates.length > 0
+
+                                ? picker.formatDate(
+                                    picker.selectedDates[0],
+                                    'Y-m-d'
+                                )
+
+                                : '';
+
+                    } else {
+
+                        /* ======================================
+                           NATIVE DATE PICKER FALLBACK
+                        ====================================== */
+
+                        console.warn(
+                            'Flatpickr is unavailable. Using native date input.'
+                        );
+
+                        displayInput.type = 'date';
+
+                        displayInput.value = initialDate;
+
+                        if (minimumDate) {
+
+                            displayInput.min = minimumDate;
+
+                        }
+
+
+                        displayInput.addEventListener(
+                            'input',
+                            () => {
+
+                                hiddenInput.value =
+                                    displayInput.value;
+
+                                updateDeliveryWarning();
+
+                            }
+                        );
+
+                    }
+
+
+                    /* ==========================================
+                       RESET UNSAVED FORM CHANGES
+                    ========================================== */
+
+                    form.addEventListener('reset', () => {
+
+                        setTimeout(() => {
+
+                            if (!form.isConnected) {
+                                return;
+                            }
+
+
+                            if (picker) {
+
+                                if (initialDate) {
+
+                                    picker.setDate(
+                                        initialDate,
+                                        false,
+                                        'Y-m-d'
+                                    );
+
+                                } else {
+
+                                    picker.clear(false);
+
+                                }
+
+
+                                hiddenInput.value =
+                                    picker.selectedDates.length > 0
+
+                                        ? picker.formatDate(
+                                            picker.selectedDates[0],
+                                            'Y-m-d'
+                                        )
+
+                                        : '';
+
+                            } else {
+
+                                displayInput.value = initialDate;
+
+                                hiddenInput.value = initialDate;
+
+                            }
+
+
+                            updateDeliveryWarning();
+
+                        }, 0);
+
+                    });
+
+
+                    // Display the correct initial warning.
+                    updateDeliveryWarning();
+
+                });
+
+        }
+
+
+        /* ==========================================
+           HTMX INITIALIZATION AND CLEANUP
+        ========================================== */
+
+        // Register global event handlers only once.
+        if (
+            document.body.dataset.poDateHandlersInstalled !== 'true'
+        ) {
+
+            document.body.dataset.poDateHandlersInstalled = 'true';
+
+
+            // Initialize newly rendered date pickers
+            // after HTMX has finished settling the DOM.
+            document.body.addEventListener(
+                'htmx:afterSettle',
+                initializePODraftDates
+            );
+
+
+            // Destroy old Flatpickr instances
+            // before HTMX removes their inputs.
+            document.body.addEventListener(
+                'htmx:beforeCleanupElement',
+                event => {
+
+                    const element = event.detail?.elt;
+
+                    if (!element || !element.matches) {
+                        return;
+                    }
+
+
+                    if (
+                        element.matches('[data-po-display-date]') &&
+                        element._flatpickr
+                    ) {
+
+                        element._flatpickr.destroy();
+
+                    }
+
+                }
+            );
+
+        }
+
+
+        // Initialize any currently available Draft forms.
+        initializePODraftDates();
+
+    })();
+
+</script>
+
+
+<!-- ==========================================
+     CONVERT UTC HISTORY TO BROWSER LOCAL TIME
+========================================== -->
+
+<script>
+
+    (() => {
+
+        // Retrieve the computer's configured timezone.
         const localTimezone =
             Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-        // Preserve DD/MM/YYYY date format
+
+        // Preserve DD/MM/YYYY date format.
         const dateFormatter = new Intl.DateTimeFormat('en-GB', {
 
             day: '2-digit',
@@ -332,7 +999,8 @@
 
         });
 
-        // Preserve 24-hour time format
+
+        // Preserve 24-hour time format.
         const timeFormatter = new Intl.DateTimeFormat('en-GB', {
 
             hour: '2-digit',
@@ -343,7 +1011,7 @@
         });
 
 
-        // Convert all currently loaded PO history sections
+        // Convert all currently loaded PO history sections.
         document.querySelectorAll('[data-po-history]')
             .forEach(section => {
 
@@ -356,17 +1024,19 @@
 
                 rows.forEach(row => {
 
-                    const utcDate = row.dataset.poUtcDate;
+                    const utcDate =
+                        row.dataset.poUtcDate;
 
-                    const utcTime = row.dataset.poUtcTime;
+                    const utcTime =
+                        row.dataset.poUtcTime;
 
 
-                    // Convert DD/MM/YYYY into ISO date format
+                    // Convert DD/MM/YYYY into ISO date format.
                     const [day, month, year] =
                         utcDate.split('/');
 
 
-                    // Z identifies the original timestamp as UTC
+                    // Z identifies the original timestamp as UTC.
                     const utcTimestamp = new Date(
 
                         `${year}-${month}-${day}T${utcTime}Z`
@@ -374,16 +1044,17 @@
                     );
 
 
-                    // Prevent invalid timestamps from being displayed
+                    // Prevent invalid timestamps from displaying.
                     if (Number.isNaN(utcTimestamp.getTime())) {
 
                         allConverted = false;
+
                         return;
 
                     }
 
 
-                    // Convert date and time to computer local time
+                    // Convert to computer local time.
                     row.querySelector(
                         '[data-po-local-date]'
                     ).textContent =
@@ -398,15 +1069,19 @@
                 });
 
 
-                // Display the user's local timezone
-                const timezoneLabel = section.querySelector(
-                    '[data-po-timezone-label]'
-                );
+                // Display the user's local timezone.
+                const timezoneLabel =
+                    section.querySelector(
+                        '[data-po-timezone-label]'
+                    );
+
 
                 if (timezoneLabel) {
 
                     timezoneLabel.textContent = allConverted
+
                         ? `Local time (${localTimezone || 'Browser timezone'})`
+
                         : 'Local time (unconverted timestamps may be UTC)';
 
                 }
