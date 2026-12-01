@@ -5,7 +5,7 @@
 </h6>
 
 
-<!-- Draft Review Notification -->
+<!-- Procurement Notification -->
 {{#if draftReviewNotification}}
 
 <div class="alert {{draftReviewNotification.alertClass}}
@@ -31,48 +31,38 @@
 
     <!-- Supplier -->
     <div class="col-md-6">
-
         <strong>Supplier:</strong>
         {{supplier}}
-
     </div>
 
 
     <!-- Current Status -->
     <div class="col-md-6">
-
         <strong>Current Status:</strong>
 
         <span class="badge {{statusBadge}} ms-1">
             {{status}}
         </span>
-
     </div>
 
 
     <!-- Required Date -->
     <div class="col-md-4">
-
         <strong>Required Date:</strong>
         {{requiredDate}}
-
     </div>
 
 
     <!-- Expected Delivery Date -->
     <div class="col-md-4">
-
         <strong>Expected Delivery Date:</strong>
         {{expectedDeliveryDate}}
 
         {{#if isSavedDeliveryLate}}
 
         <div class="text-warning-emphasis small mt-1">
-
             <i class="bi bi-exclamation-triangle me-1"></i>
-
             Later than the Required Date
-
         </div>
 
         {{/if}}
@@ -82,26 +72,41 @@
 
     <!-- Recorded Order Date -->
     <div class="col-md-4">
-
         <strong>Recorded Order Date:</strong>
         {{orderDate}}
-
     </div>
 
 
     <!-- Saved Procurement Notes -->
     <div class="col-12">
-
         <strong>Notes:</strong>
 
         <div class="mt-1" style="white-space: pre-line; overflow-wrap: anywhere;">{{notes}}</div>
-
     </div>
 
 </div>
 
 
-<!-- Draft Purchase Order Supplier Selection -->
+<!-- ==========================================
+     COMMERCIAL TERMS LOCK
+========================================== -->
+
+{{#if isCommercialTermsLocked}}
+
+<div class="alert alert-secondary small py-2 mb-3">
+
+    <i class="bi bi-lock-fill me-2"></i>
+
+    The commercial terms of this Purchase Order are locked.
+    Marketplace price changes do not affect its agreed unit price,
+    ordered quantity, supplier, or total amount.
+
+</div>
+
+{{/if}}
+
+
+<!-- Supplier Selection -->
 {{#if canSelectSupplier}}
 
 <div class="d-flex justify-content-end mb-3">
@@ -119,15 +124,16 @@
 {{/if}}
 
 
-<!-- Purchase Order Items -->
+<!-- ==========================================
+     PURCHASE ORDER ITEMS
+========================================== -->
+
 <div class="table-responsive mb-3">
 
     <table class="table table-sm table-bordered bg-white mb-0">
 
         <thead class="table-light">
-
             <tr>
-
                 <th>Material</th>
 
                 <th class="text-center">
@@ -145,9 +151,7 @@
                 <th class="text-end">
                     Subtotal
                 </th>
-
             </tr>
-
         </thead>
 
         <tbody>
@@ -158,27 +162,22 @@
 
             <tr>
 
-                <!-- Material -->
                 <td style="overflow-wrap: anywhere;">
                     {{material}}
                 </td>
 
-                <!-- Required Date -->
                 <td class="text-center text-nowrap">
                     {{requiredDate}}
                 </td>
 
-                <!-- Quantity -->
                 <td class="text-end">
                     {{quantity}}
                 </td>
 
-                <!-- Agreed Unit Price -->
                 <td class="text-end">
                     {{unitPrice}}
                 </td>
 
-                <!-- Subtotal -->
                 <td class="text-end">
                     {{subtotal}}
                 </td>
@@ -190,13 +189,9 @@
             {{else}}
 
             <tr>
-
                 <td colspan="5" class="text-center text-muted py-3">
-
                     No purchase order items found.
-
                 </td>
-
             </tr>
 
             {{/if}}
@@ -218,9 +213,7 @@
                 </td>
 
                 <td class="text-end fw-bold text-primary">
-
                     {{totalAmount}}
-
                 </td>
 
             </tr>
@@ -241,8 +234,8 @@
 
     <i class="bi bi-info-circle me-1"></i>
 
-    The total amount will be calculated after
-    the supplier and agreed unit price are assigned.
+    The total amount will be calculated after the supplier
+    and agreed unit price are assigned.
 
 </div>
 
@@ -255,18 +248,16 @@
 
 {{#if canEditDraft}}
 
-<div class="border-top pt-3 mt-4 mb-4">
+<div class="border-top pt-3 mt-4 mb-4" data-po-review-section>
+
 
     <!-- Draft Review Header -->
     <div class="d-flex justify-content-between
                 align-items-center flex-wrap gap-2 mb-3">
 
         <h6 class="mb-0">
-
             <i class="bi bi-pencil-square me-2"></i>
-
             Draft Purchase Order Review
-
         </h6>
 
         <span class="badge bg-secondary">
@@ -280,8 +271,7 @@
     <p class="text-muted small mb-3">
 
         Review and update the expected delivery date
-        and procurement notes before issuing this
-        Purchase Order.
+        and procurement notes before issuing this Purchase Order.
 
     </p>
 
@@ -307,12 +297,14 @@
     <div class="border rounded bg-white p-3">
 
         <form id="po-draft-review-{{purchaseOrderId}}" hx-post="{{draftReviewUrl}}" hx-target="#{{detailsContentId}}"
-            hx-swap="innerHTML" hx-push-url="false" hx-disabled-elt="find button[type='submit']" data-po-draft-review>
+            hx-swap="innerHTML" hx-push-url="false" hx-sync="#{{detailsContentId}}:drop"
+            hx-disabled-elt="find button[type='submit']" data-po-draft-review
+            data-saved-date="{{savedExpectedDeliveryDate}}" data-saved-notes="{{savedNotesInput}}">
 
             <div class="row g-3">
 
 
-                <!-- Required Date (Read Only) -->
+                <!-- Required Date — Read Only -->
                 <div class="col-md-6">
 
                     <label class="form-label small fw-semibold">
@@ -320,15 +312,11 @@
                     </label>
 
                     <div class="form-control form-control-sm bg-light">
-
                         {{requiredDate}}
-
                     </div>
 
                     <div class="form-text">
-
                         Inherited from the project material requirement.
-
                     </div>
 
                 </div>
@@ -344,21 +332,18 @@
                     </label>
 
 
-                    <!-- Hidden Backend Input -->
-                    <!-- Always stores YYYY-MM-DD -->
+                    <!-- Hidden Backend Value: YYYY-MM-DD -->
                     <input type="hidden" name="expected_delivery_date" value="{{expectedDeliveryInput}}"
                         data-po-delivery-value>
 
 
-                    <!-- Visible Flatpickr Input -->
-                    <!-- Always displays DD/MM/YYYY -->
+                    <!-- Visible Calendar Input: DD/MM/YYYY -->
                     <input type="text" id="po-delivery-display-{{purchaseOrderId}}" class="form-control form-control-sm"
                         placeholder="Select expected delivery date" autocomplete="off"
                         data-min-date="{{minimumDeliveryDate}}" data-required-date="{{requiredDateInput}}"
                         data-initial-date="{{expectedDeliveryInput}}" data-po-display-date>
 
 
-                    <!-- Date Input Description -->
                     <div class="form-text">
 
                         Optional while Draft.
@@ -367,7 +352,7 @@
                     </div>
 
 
-                    <!-- Automatic Late Delivery Warning -->
+                    <!-- Late Delivery Warning -->
                     <div class="text-warning-emphasis small mt-2
                                 {{#unless isLateDelivery}}d-none{{/unless}}" data-po-late-warning aria-live="polite">
 
@@ -417,7 +402,7 @@
             </div>
 
 
-            <!-- Draft Review Actions -->
+            <!-- Save Draft Actions -->
             <div class="d-flex justify-content-end
                         align-items-center flex-wrap gap-2 mt-3">
 
@@ -425,7 +410,6 @@
                 <button type="reset" class="btn btn-outline-secondary btn-sm">
 
                     <i class="bi bi-arrow-counterclockwise me-1"></i>
-
                     Reset
 
                 </button>
@@ -435,7 +419,6 @@
                 <button type="submit" class="btn btn-primary btn-sm">
 
                     <i class="bi bi-save me-1"></i>
-
                     Save Draft
 
                 </button>
@@ -448,12 +431,345 @@
 
 
     <!-- Draft Status Information -->
-    <div class="text-muted small mt-3">
+    <div class="text-muted small mt-2 mb-4">
 
         <i class="bi bi-info-circle me-1"></i>
 
         Saving this Purchase Order does not change
         its Draft status or reserve supplier inventory.
+
+    </div>
+
+
+    <!-- ==========================================
+         B4.4 — PURCHASE ORDER ISSUANCE READINESS
+    =========================================== -->
+
+    <div class="border rounded bg-white p-3">
+
+        <!-- Readiness Heading -->
+        <div class="d-flex justify-content-between
+                    align-items-center flex-wrap gap-2 mb-3">
+
+            <h6 class="mb-0">
+
+                <i class="bi bi-clipboard-check me-2"></i>
+
+                Purchase Order Readiness
+
+            </h6>
+
+
+            <!-- Preliminary Readiness Status -->
+            <span class="badge {{#if canIssuePurchaseOrder}}bg-success{{else}}bg-secondary{{/if}}"
+                data-po-readiness-badge>
+
+                {{#if canIssuePurchaseOrder}}
+                Ready to Issue
+                {{else}}
+                Not Ready
+                {{/if}}
+
+            </span>
+
+        </div>
+
+
+        <p class="text-muted small mb-3">
+
+            All required information must be validated before
+            the Purchase Order can be formally issued.
+
+        </p>
+
+
+        <!-- Current Supplier Inventory -->
+        {{#if hasValidAssignment}}
+
+        <div class="row g-3 mb-3">
+
+            <!-- Ordered Quantity -->
+            <div class="col-md-3 col-sm-6">
+
+                <div class="text-muted small mb-1">
+                    Ordered Quantity
+                </div>
+
+                <div class="fw-semibold">
+                    {{requiredQuantity}}
+                    {{materialUnit}}
+                </div>
+
+            </div>
+
+
+            <!-- Available Stock -->
+            <div class="col-md-3 col-sm-6">
+
+                <div class="text-muted small mb-1">
+                    Available Stock
+                </div>
+
+                <div class="fw-semibold
+                            {{#if hasSufficientStock}}text-success{{else}}text-danger{{/if}}">
+
+                    {{currentAvailableQuantity}}
+
+                    {{#if hasKnownStock}}
+                    {{materialUnit}}
+                    {{/if}}
+
+                </div>
+
+            </div>
+
+
+            <!-- Agreed Unit Price -->
+            <div class="col-md-3 col-sm-6">
+
+                <div class="text-muted small mb-1">
+                    Agreed Unit Price
+                </div>
+
+                <div class="fw-semibold">
+                    {{agreedPriceDisplay}}
+                </div>
+
+            </div>
+
+
+            <!-- Current Marketplace Price -->
+            <div class="col-md-3 col-sm-6">
+
+                <div class="text-muted small mb-1">
+                    Current Listed Price
+                </div>
+
+                <div class="fw-semibold">
+                    {{currentListedPriceDisplay}}
+                </div>
+
+            </div>
+
+        </div>
+
+        <hr class="my-3">
+
+        {{/if}}
+
+
+        <!-- Draft Price Change Warning -->
+        {{#if hasPriceChanged}}
+
+        <div class="alert alert-warning small mb-3">
+
+            <div class="fw-semibold mb-1">
+
+                <i class="bi bi-exclamation-triangle me-1"></i>
+
+                Supplier Price Changed
+
+            </div>
+
+            The current Marketplace price is different
+            from the agreed unit price recorded in this Draft.
+
+            Use <strong>Change Supplier</strong> to reselect
+            the same supplier at its current price or choose
+            another eligible supplier.
+
+            The agreed price will not be updated automatically.
+
+        </div>
+
+        {{/if}}
+
+
+        <!-- Insufficient Inventory Warning -->
+        {{#if hasValidAssignment}}
+
+        {{#unless hasSufficientStock}}
+
+        <div class="alert alert-warning small mb-3">
+
+            <i class="bi bi-exclamation-triangle me-2"></i>
+
+            The selected supplier does not currently have
+            sufficient confirmed stock to fulfill the
+            entire Purchase Order.
+
+            Please select another eligible supplier.
+
+        </div>
+
+        {{/unless}}
+
+        {{/if}}
+
+
+        <!-- Readiness Checklist -->
+        <div class="row g-2 mb-3">
+
+            {{#each readinessChecks}}
+
+            <div class="col-md-6">
+
+                <div class="d-flex align-items-start gap-2 small">
+
+                    {{#if passed}}
+
+                    <i class="bi bi-check-circle-fill
+                              text-success mt-1"></i>
+
+                    {{else}}
+
+                    <i class="bi bi-x-circle-fill
+                              text-danger mt-1"></i>
+
+                    {{/if}}
+
+                    <span>{{label}}</span>
+
+                </div>
+
+            </div>
+
+            {{/each}}
+
+        </div>
+
+
+        <!-- Unsaved Draft Changes Warning -->
+        <div class="alert alert-warning small py-2 mb-3 d-none" data-po-unsaved-warning aria-live="polite">
+
+            <i class="bi bi-exclamation-triangle me-2"></i>
+
+            There are unsaved changes to this Draft.
+            Please click <strong>Save Draft</strong>
+            before issuing the Purchase Order.
+
+        </div>
+
+
+        <!-- Issuance Not Ready Information -->
+        {{#unless canIssuePurchaseOrder}}
+
+        <div class="text-muted small mb-3">
+
+            <i class="bi bi-info-circle me-1"></i>
+
+            Complete all outstanding requirements
+            before issuing the Purchase Order.
+
+        </div>
+
+        {{/unless}}
+
+
+        <hr class="my-3">
+
+
+        <!-- ==========================================
+             ISSUE PURCHASE ORDER FORM
+
+             Separate from Save Draft.
+
+             hx-include submits the current delivery
+             date and notes to verify that they match
+             the saved database values.
+        =========================================== -->
+
+        <form id="po-issue-form-{{purchaseOrderId}}" hx-post="{{issueUrl}}"
+            hx-include="#po-draft-review-{{purchaseOrderId}}" hx-target="#{{detailsContentId}}" hx-swap="innerHTML"
+            hx-push-url="false" hx-sync="#{{detailsContentId}}:drop" hx-disabled-elt="find button[type='submit']"
+            hx-confirm="Issue this Purchase Order? Supplier inventory will be reserved and the agreed commercial terms will be locked."
+            data-po-issue-form data-po-ready="{{#if canIssuePurchaseOrder}}true{{else}}false{{/if}}">
+
+
+            <!-- Reviewed Supplier Listing -->
+            <input type="hidden" name="reviewed_supplier_material_id" value="{{reviewedSupplierMaterialId}}">
+
+
+            <!-- Reviewed Agreed Unit Price -->
+            <input type="hidden" name="reviewed_unit_price" value="{{reviewedUnitPrice}}">
+
+
+            <!-- Reviewed Ordered Quantity -->
+            <input type="hidden" name="reviewed_quantity" value="{{reviewedQuantity}}">
+
+
+            <!-- Reviewed Required Date -->
+            <input type="hidden" name="reviewed_required_date" value="{{reviewedRequiredDate}}">
+
+
+            <!-- Late Delivery Acknowledgment -->
+            {{#if isSavedDeliveryLate}}
+
+            <div class="alert alert-warning small mb-3">
+
+                <div class="fw-semibold mb-2">
+
+                    <i class="bi bi-exclamation-triangle me-1"></i>
+
+                    Late Delivery Confirmation
+
+                </div>
+
+                The saved Expected Delivery Date is later
+                than the Required Date.
+
+                <div class="form-check mt-2">
+
+                    <input type="checkbox" class="form-check-input" id="po-late-acknowledgment-{{purchaseOrderId}}"
+                        name="late_delivery_acknowledged" value="1" data-po-late-acknowledgment required>
+
+                    <label class="form-check-label" for="po-late-acknowledgment-{{purchaseOrderId}}">
+
+                        I acknowledge the late delivery
+                        and agree to proceed with this Purchase Order.
+
+                    </label>
+
+                </div>
+
+            </div>
+
+            {{else}}
+
+            <input type="hidden" name="late_delivery_acknowledged" value="0">
+
+            {{/if}}
+
+
+            <!-- Issuance Information -->
+            <div class="text-muted small mb-3">
+
+                <i class="bi bi-lock me-1"></i>
+
+                Once issued, the supplier, agreed unit price,
+                ordered quantity, expected delivery date,
+                and procurement notes cannot be modified.
+
+                The ordered quantity will be reserved from
+                the supplier's available inventory.
+
+            </div>
+
+
+            <!-- Issue Purchase Order Button -->
+            <div class="d-flex justify-content-end">
+
+                <button type="submit" class="btn btn-primary btn-sm" data-po-issue-button disabled>
+
+                    <i class="bi bi-send me-1"></i>
+
+                    Issue Purchase Order
+
+                </button>
+
+            </div>
+
+        </form>
 
     </div>
 
@@ -463,7 +779,7 @@
 
 
 <!-- ==========================================
-     PURCHASE ORDER HISTORY
+     PURCHASE ORDER STATUS HISTORY
 ========================================== -->
 
 <div class="border-top pt-3" data-po-history>
@@ -491,7 +807,6 @@
 
     {{#if hasHistory}}
 
-    <!-- Recorded Status History -->
     <div class="table-responsive">
 
         <table class="table table-sm table-bordered
@@ -583,18 +898,16 @@
 
     {{/if}}
 
-
     {{else}}
 
-    <!-- No Recorded Status History -->
     <div class="border rounded bg-white p-3">
 
         <div class="text-muted small">
 
             <i class="bi bi-info-circle me-2"></i>
 
-            No status transition history is available for
-            this Purchase Order.
+            No status transition history is available
+            for this Purchase Order.
 
         </div>
 
@@ -613,54 +926,116 @@
 
 
 <!-- ==========================================
-     INITIALIZE FLATPICKR FOR DRAFT REVIEW
+     B4.3.4 / B4.4 — FLATPICKR AND
+     ISSUANCE READINESS INITIALIZATION
 
      Visible input: DD/MM/YYYY
      Hidden input: YYYY-MM-DD
 
-     Do not use altInput to prevent duplicate
-     date fields after HTMX refreshes.
+     Do not use Flatpickr altInput.
 ========================================== -->
 
 <script>
 
     (() => {
 
-        function initializePODraftDates() {
+        /* ==========================================
+           NORMALIZE NOTES FOR COMPARISON
+        ========================================== */
 
-            document.querySelectorAll('[data-po-draft-review]')
-                .forEach(form => {
+        function normalizeNotes(value) {
 
-                    const displayInput = form.querySelector(
-                        '[data-po-display-date]'
+            return String(value || '')
+                .replace(/\r\n?/g, '\n')
+                .trim();
+
+        }
+
+
+        /* ==========================================
+           INITIALIZE DRAFT REVIEW FORMS
+        ========================================== */
+
+        function initializePODraftReview() {
+
+            document.querySelectorAll('[data-po-review-section]')
+                .forEach(section => {
+
+                    const draftForm = section.querySelector(
+                        '[data-po-draft-review]'
                     );
 
-                    const hiddenInput = form.querySelector(
-                        '[data-po-delivery-value]'
+                    const issueForm = section.querySelector(
+                        '[data-po-issue-form]'
                     );
 
-                    const warning = form.querySelector(
-                        '[data-po-late-warning]'
-                    );
-
-                    const validMessage = form.querySelector(
-                        '[data-po-delivery-valid]'
-                    );
-
-
-                    // Prevent duplicate initialization.
                     if (
-                        !displayInput ||
-                        !hiddenInput ||
-                        displayInput.dataset.poDateInitialized === 'true'
+                        !draftForm ||
+                        !issueForm ||
+                        draftForm.poReviewInitialized
                     ) {
                         return;
                     }
 
-                    displayInput.dataset.poDateInitialized = 'true';
+
+                    /* ==========================================
+                       RETRIEVE FORM ELEMENTS
+                    ========================================== */
+
+                    const displayInput = draftForm.querySelector(
+                        '[data-po-display-date]'
+                    );
+
+                    const hiddenInput = draftForm.querySelector(
+                        '[data-po-delivery-value]'
+                    );
+
+                    const notesInput = draftForm.querySelector(
+                        'textarea[name="notes"]'
+                    );
+
+                    const warning = draftForm.querySelector(
+                        '[data-po-late-warning]'
+                    );
+
+                    const validMessage = draftForm.querySelector(
+                        '[data-po-delivery-valid]'
+                    );
+
+                    const issueButton = issueForm.querySelector(
+                        '[data-po-issue-button]'
+                    );
+
+                    const lateAcknowledgment = issueForm.querySelector(
+                        '[data-po-late-acknowledgment]'
+                    );
+
+                    const unsavedWarning = section.querySelector(
+                        '[data-po-unsaved-warning]'
+                    );
+
+                    const readinessBadge = section.querySelector(
+                        '[data-po-readiness-badge]'
+                    );
+
+                    if (
+                        !displayInput ||
+                        !hiddenInput ||
+                        !notesInput ||
+                        !issueButton
+                    ) {
+                        return;
+                    }
+
+                    // Use an element-specific flag to prevent
+                    // duplicate initialization after HTMX swaps.
+                    draftForm.poReviewInitialized = true;
 
 
-                    // Retrieve date constraints.
+                    /* ==========================================
+                       RETRIEVE SAVED VALUES
+                    ========================================== */
+
                     const minimumDate =
                         displayInput.dataset.minDate || '';
 
@@ -670,25 +1045,61 @@
                     const initialDate =
                         displayInput.dataset.initialDate || '';
 
+                    const savedDate =
+                        draftForm.dataset.savedDate || '';
+
+                    const savedNotes =
+                        normalizeNotes(
+                            draftForm.dataset.savedNotes
+                        );
+
+                    const backendReady =
+                        issueForm.dataset.poReady === 'true';
+
+
+                    let picker = null;
+                    let requestInProgress = false;
+
 
                     /* ==========================================
-                       UPDATE DELIVERY SCHEDULE WARNING
+                       CHECK UNSAVED DRAFT CHANGES
+                    ========================================== */
+
+                    function hasUnsavedChanges() {
+
+                        const currentDate =
+                            hiddenInput.value || '';
+
+                        const currentNotes =
+                            normalizeNotes(notesInput.value);
+
+                        return (
+                            currentDate !== savedDate ||
+
+                            currentNotes !== savedNotes
+                        );
+
+                    }
+
+
+                    /* ==========================================
+                       UPDATE DELIVERY DATE INDICATORS
                     ========================================== */
 
                     function updateDeliveryWarning() {
 
-                        // Always compare ISO dates.
-                        const deliveryDate = hiddenInput.value;
+                        const deliveryDate =
+                            hiddenInput.value;
 
                         const validDate =
-
-                            /^\d{4}-\d{2}-\d{2}$/.test(deliveryDate) &&
+                            /^\d{4}-\d{2}-\d{2}$/.test(
+                                deliveryDate
+                            ) &&
 
                             (
                                 !minimumDate ||
                                 deliveryDate >= minimumDate
                             );
-
 
                         const isLate = Boolean(
 
@@ -700,7 +1111,6 @@
 
                         );
 
-
                         const isOnTime = Boolean(
 
                             validDate &&
@@ -711,25 +1121,129 @@
 
                         );
 
-
                         if (warning) {
-
                             warning.classList.toggle(
                                 'd-none',
                                 !isLate
                             );
-
                         }
 
-
                         if (validMessage) {
-
                             validMessage.classList.toggle(
                                 'd-none',
                                 !isOnTime
                             );
+                        }
+
+                    }
+
+
+                    /* ==========================================
+                       UPDATE ISSUE BUTTON
+                    ========================================== */
+
+                    function updateIssuanceReadiness() {
+
+                        const unsaved =
+                            hasUnsavedChanges();
+
+                        const acknowledged =
+                            !lateAcknowledgment ||
+
+                            lateAcknowledgment.checked;
+
+                        const ready =
+                            backendReady &&
+
+                            !unsaved &&
+
+                            acknowledged;
+
+
+                        // Issue is permitted only when saved
+                        // values are ready and unchanged.
+                        issueButton.disabled =
+                            !ready || requestInProgress;
+
+
+                        // Display unsaved-change reminder.
+                        if (unsavedWarning) {
+
+                            unsavedWarning.classList.toggle(
+                                'd-none',
+                                !unsaved
+                            );
 
                         }
+
+
+                        // Update readiness badge.
+                        if (readinessBadge) {
+
+                            readinessBadge.classList.remove(
+                                'bg-success',
+                                'bg-secondary',
+                                'bg-warning',
+                                'text-dark'
+                            );
+
+                            if (unsaved) {
+
+                                readinessBadge.classList.add(
+                                    'bg-warning',
+                                    'text-dark'
+                                );
+
+                                readinessBadge.textContent =
+                                    'Unsaved Changes';
+
+                            } else if (
+                                backendReady &&
+                                !acknowledged
+                            ) {
+
+                                readinessBadge.classList.add(
+                                    'bg-warning',
+                                    'text-dark'
+                                );
+
+                                readinessBadge.textContent =
+                                    'Acknowledgment Required';
+
+                            } else if (ready) {
+
+                                readinessBadge.classList.add(
+                                    'bg-success'
+                                );
+
+                                readinessBadge.textContent =
+                                    'Ready to Issue';
+
+                            } else {
+
+                                readinessBadge.classList.add(
+                                    'bg-secondary'
+                                );
+
+                                readinessBadge.textContent =
+                                    'Not Ready';
+
+                            }
+
+                        }
+
+                    }
+
+
+                    /* ==========================================
+                       SYNCHRONIZE DATE AND READINESS
+                    ========================================== */
+
+                    function updateReviewState() {
+
+                        updateDeliveryWarning();
+
+                        updateIssuanceReadiness();
 
                     }
 
@@ -738,50 +1252,46 @@
                        INITIALIZE FLATPICKR
                     ========================================== */
 
-                    let picker = null;
+                    if (
+                        typeof window.flatpickr === 'function'
+                    ) {
 
+                        // Explicitly disable altInput so that
+                        // no second visible input is generated.
+                        picker = window.flatpickr(
+                            displayInput,
+                            {
+                                dateFormat: 'd/m/Y',
 
-                    if (typeof window.flatpickr === 'function') {
+                                altInput: false,
 
-                        picker = window.flatpickr(displayInput, {
+                                disableMobile: true,
 
-                            // Display only DD/MM/YYYY.
-                            dateFormat: 'd/m/Y',
+                                allowInput: false,
 
-                            // Do not generate another input.
-                            altInput: false,
+                                clickOpens: true,
 
-                            disableMobile: true,
+                                onChange: function (
+                                    selectedDates,
+                                    dateStr,
+                                    instance
+                                ) {
 
-                            allowInput: false,
+                                    hiddenInput.value =
+                                        selectedDates.length > 0
 
-                            clickOpens: true,
+                                            ? instance.formatDate(
+                                                selectedDates[0],
+                                                'Y-m-d'
+                                            )
 
+                                            : '';
 
-                            // Synchronize the hidden backend field
-                            // whenever the selected date changes.
-                            onChange: function (
-                                selectedDates,
-                                dateStr,
-                                instance
-                            ) {
+                                    updateReviewState();
 
-                                hiddenInput.value =
-                                    selectedDates.length > 0
-
-                                        ? instance.formatDate(
-                                            selectedDates[0],
-                                            'Y-m-d'
-                                        )
-
-                                        : '';
-
-
-                                updateDeliveryWarning();
-
+                                }
                             }
-
-                        });
+                        );
 
 
                         // Set minimum date using ISO format.
@@ -789,6 +1299,7 @@
 
                             picker.set(
                                 'minDate',
+
                                 picker.parseDate(
                                     minimumDate,
                                     'Y-m-d'
@@ -798,7 +1309,7 @@
                         }
 
 
-                        // Restore the saved delivery date.
+                        // Restore the current form date.
                         if (initialDate) {
 
                             picker.setDate(
@@ -810,7 +1321,7 @@
                         }
 
 
-                        // Synchronize the initial hidden value.
+                        // Synchronize the actual submitted value.
                         hiddenInput.value =
                             picker.selectedDates.length > 0
 
@@ -828,19 +1339,18 @@
                         ====================================== */
 
                         console.warn(
-                            'Flatpickr is unavailable. Using native date input.'
+                            'Flatpickr is unavailable. ' +
+                            'Using native date input.'
                         );
 
                         displayInput.type = 'date';
 
-                        displayInput.value = initialDate;
+                        displayInput.value =
+                            initialDate;
 
                         if (minimumDate) {
-
                             displayInput.min = minimumDate;
-
                         }
-
 
                         displayInput.addEventListener(
                             'input',
@@ -849,7 +1359,7 @@
                                 hiddenInput.value =
                                     displayInput.value;
 
-                                updateDeliveryWarning();
+                                updateReviewState();
 
                             }
                         );
@@ -858,24 +1368,52 @@
 
 
                     /* ==========================================
-                       RESET UNSAVED FORM CHANGES
+                       LISTEN FOR PROCUREMENT NOTES CHANGES
                     ========================================== */
 
-                    form.addEventListener('reset', () => {
+                    notesInput.addEventListener(
+                        'input',
+                        updateIssuanceReadiness
+                    );
 
-                        setTimeout(() => {
 
-                            if (!form.isConnected) {
-                                return;
-                            }
+                    /* ==========================================
+                       LISTEN FOR LATE DELIVERY CONFIRMATION
+                    ========================================== */
+
+                    if (lateAcknowledgment) {
+
+                        lateAcknowledgment.addEventListener(
+                            'change',
+                            updateIssuanceReadiness
+                        );
+
+                    }
+
+
+                    /* ==========================================
+                       RESET UNSAVED CHANGES
+                    ========================================== */
+
+                    draftForm.addEventListener(
+                        'reset',
+                        event => {
+
+                            // Reset to values actually saved
+                            // in the database, including after
+                            // a failed validation request.
+                            event.preventDefault();
+
+                            notesInput.value =
+                                draftForm.dataset.savedNotes || '';
 
 
                             if (picker) {
 
-                                if (initialDate) {
+                                if (savedDate) {
 
                                     picker.setDate(
-                                        initialDate,
+                                        savedDate,
                                         false,
                                         'Y-m-d'
                                     );
@@ -885,7 +1423,6 @@
                                     picker.clear(false);
 
                                 }
-
 
                                 hiddenInput.value =
                                     picker.selectedDates.length > 0
@@ -899,22 +1436,108 @@
 
                             } else {
 
-                                displayInput.value = initialDate;
+                                displayInput.value =
+                                    savedDate;
 
-                                hiddenInput.value = initialDate;
+                                hiddenInput.value =
+                                    savedDate;
 
                             }
 
 
-                            updateDeliveryWarning();
+                            if (lateAcknowledgment) {
+                                lateAcknowledgment.checked = false;
+                            }
 
-                        }, 0);
+                            updateReviewState();
 
-                    });
+                        }
+                    );
 
 
-                    // Display the correct initial warning.
-                    updateDeliveryWarning();
+                    /* ==========================================
+                       PREVENT INVALID ISSUANCE REQUESTS
+                    ========================================== */
+
+                    issueForm.addEventListener(
+                        'htmx:beforeRequest',
+                        event => {
+
+                            if (
+                                !backendReady ||
+
+                                hasUnsavedChanges() ||
+
+                                (
+                                    lateAcknowledgment &&
+                                    !lateAcknowledgment.checked
+                                )
+                            ) {
+
+                                event.preventDefault();
+
+                                updateIssuanceReadiness();
+
+                                return;
+
+                            }
+
+                            requestInProgress = true;
+
+                            updateIssuanceReadiness();
+
+                        }
+                    );
+
+
+                    /* ==========================================
+                       DISABLE ISSUANCE DURING SAVE DRAFT
+                    ========================================== */
+
+                    draftForm.addEventListener(
+                        'htmx:beforeRequest',
+                        () => {
+
+                            requestInProgress = true;
+
+                            updateIssuanceReadiness();
+
+                        }
+                    );
+
+
+                    /* ==========================================
+                       RESTORE BUTTONS AFTER FAILED REQUESTS
+                    ========================================== */
+
+                    function finishRequest() {
+
+                        requestInProgress = false;
+
+                        if (
+                            draftForm.isConnected &&
+                            issueForm.isConnected
+                        ) {
+
+                            updateReviewState();
+
+                        }
+
+                    }
+
+                    draftForm.addEventListener(
+                        'htmx:afterRequest',
+                        finishRequest
+                    );
+
+                    issueForm.addEventListener(
+                        'htmx:afterRequest',
+                        finishRequest
+                    );
+
+
+                    // Initialize readiness and warnings.
+                    updateReviewState();
 
                 });
 
@@ -922,41 +1545,49 @@
 
 
         /* ==========================================
-           HTMX INITIALIZATION AND CLEANUP
+           INITIALIZE AFTER HTMX CONTENT REFRESH
         ========================================== */
 
-        // Register global event handlers only once.
+        // Register document-level event handlers only once.
         if (
-            document.body.dataset.poDateHandlersInstalled !== 'true'
+            document.body.dataset.poReviewHandlersInstalled !==
+            'true'
         ) {
 
-            document.body.dataset.poDateHandlersInstalled = 'true';
+            document.body.dataset.poReviewHandlersInstalled =
+                'true';
 
-
-            // Initialize newly rendered date pickers
-            // after HTMX has finished settling the DOM.
             document.body.addEventListener(
                 'htmx:afterSettle',
-                initializePODraftDates
+                initializePODraftReview
             );
 
 
-            // Destroy old Flatpickr instances
-            // before HTMX removes their inputs.
+            /* ==========================================
+               CLEAN UP OLD FLATPICKR INSTANCES
+            ========================================== */
+
             document.body.addEventListener(
                 'htmx:beforeCleanupElement',
                 event => {
 
                     const element = event.detail?.elt;
 
-                    if (!element || !element.matches) {
+                    if (
+                        !element ||
+                        !element.matches
+                    ) {
                         return;
                     }
 
-
                     if (
-                        element.matches('[data-po-display-date]') &&
+
+                        element.matches(
+                            '[data-po-display-date]'
+                        ) &&
+
                         element._flatpickr
+
                     ) {
 
                         element._flatpickr.destroy();
@@ -969,8 +1600,8 @@
         }
 
 
-        // Initialize any currently available Draft forms.
-        initializePODraftDates();
+        // Initialize currently rendered forms.
+        initializePODraftReview();
 
     })();
 
@@ -985,33 +1616,31 @@
 
     (() => {
 
-        // Retrieve the computer's configured timezone.
         const localTimezone =
-            Intl.DateTimeFormat().resolvedOptions().timeZone;
+            Intl.DateTimeFormat()
+                .resolvedOptions()
+                .timeZone;
 
 
-        // Preserve DD/MM/YYYY date format.
-        const dateFormatter = new Intl.DateTimeFormat('en-GB', {
-
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric'
-
-        });
-
-
-        // Preserve 24-hour time format.
-        const timeFormatter = new Intl.DateTimeFormat('en-GB', {
-
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hourCycle: 'h23'
-
-        });
+        // DD/MM/YYYY date format.
+        const dateFormatter =
+            new Intl.DateTimeFormat('en-GB', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
 
 
-        // Convert all currently loaded PO history sections.
+        // 24-hour time format.
+        const timeFormatter =
+            new Intl.DateTimeFormat('en-GB', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hourCycle: 'h23'
+            });
+
+
         document.querySelectorAll('[data-po-history]')
             .forEach(section => {
 
@@ -1021,7 +1650,6 @@
 
                 let allConverted = true;
 
-
                 rows.forEach(row => {
 
                     const utcDate =
@@ -1030,22 +1658,20 @@
                     const utcTime =
                         row.dataset.poUtcTime;
 
-
-                    // Convert DD/MM/YYYY into ISO date format.
                     const [day, month, year] =
                         utcDate.split('/');
 
 
-                    // Z identifies the original timestamp as UTC.
+                    // Z identifies the stored time as UTC.
                     const utcTimestamp = new Date(
-
                         `${year}-${month}-${day}T${utcTime}Z`
-
                     );
 
-
-                    // Prevent invalid timestamps from displaying.
-                    if (Number.isNaN(utcTimestamp.getTime())) {
+                    if (
+                        Number.isNaN(
+                            utcTimestamp.getTime()
+                        )
+                    ) {
 
                         allConverted = false;
 
@@ -1054,35 +1680,48 @@
                     }
 
 
-                    // Convert to computer local time.
-                    row.querySelector(
+                    const dateCell = row.querySelector(
                         '[data-po-local-date]'
-                    ).textContent =
-                        dateFormatter.format(utcTimestamp);
+                    );
 
-
-                    row.querySelector(
+                    const timeCell = row.querySelector(
                         '[data-po-local-time]'
-                    ).textContent =
-                        timeFormatter.format(utcTimestamp);
+                    );
+
+                    if (dateCell) {
+
+                        dateCell.textContent =
+                            dateFormatter.format(
+                                utcTimestamp
+                            );
+
+                    }
+
+                    if (timeCell) {
+
+                        timeCell.textContent =
+                            timeFormatter.format(
+                                utcTimestamp
+                            );
+
+                    }
 
                 });
 
 
-                // Display the user's local timezone.
                 const timezoneLabel =
                     section.querySelector(
                         '[data-po-timezone-label]'
                     );
 
-
                 if (timezoneLabel) {
 
-                    timezoneLabel.textContent = allConverted
+                    timezoneLabel.textContent =
+                        allConverted
 
-                        ? `Local time (${localTimezone || 'Browser timezone'})`
+                            ? `Local time (${localTimezone || 'Browser timezone'})`
 
-                        : 'Local time (unconverted timestamps may be UTC)';
+                            : 'Local time (unconverted timestamps may be UTC)';
 
                 }
 

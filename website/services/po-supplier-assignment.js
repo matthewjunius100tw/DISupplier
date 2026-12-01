@@ -1,43 +1,40 @@
 /* ==========================================
-   B4.3.3 — PURCHASE ORDER SUPPLIER ASSIGNMENT
-   B4.3.3b — NAVIGATION PERSISTENCE
+   B4.3 — PURCHASE ORDER SUPPLIER ASSIGNMENT
+
+   B4.4 REVISION:
+   Allow supplier reselection at the current
+   Marketplace price while Draft.
+
+   Issued and Confirmed Purchase Orders
+   cannot change supplier or agreed price.
 ========================================== */
 
 const poNav = require('./po-workspace-navigation');
 
 
-// Escape dynamic values used in HTML responses
-function escapeHtml(value) {
+/* ==========================================
+   VALIDATION HELPERS
+========================================== */
 
+function escapeHtml(value) {
     return String(value ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
-
 }
 
-
-// Create a business validation error
 function businessError(message) {
-
     const error = new Error(message);
-
     error.isBusinessError = true;
-
     return error;
-
 }
 
-
-// Validate UUID identifiers
 function isValidUUID(value) {
-
     return poNav.isUUID(
         String(value || '')
     );
-
 }
 
 
@@ -46,13 +43,11 @@ function isValidUUID(value) {
 ========================================== */
 
 function renderNotification(message, type = 'success') {
-
     const alertClass = {
         success: 'alert-success',
         warning: 'alert-warning',
         danger: 'alert-danger'
     }[type] || 'alert-secondary';
-
 
     const iconClass = {
         success: 'bi-check-circle',
@@ -60,14 +55,11 @@ function renderNotification(message, type = 'success') {
         danger: 'bi-exclamation-circle'
     }[type] || 'bi-info-circle';
 
-
     return `
         <div
             class="alert ${alertClass} d-flex align-items-center py-2"
             role="status"
-            hx-on:load="
-                setTimeout(() => this.remove(), 5000);
-            ">
+            hx-on:load="setTimeout(() => this.remove(), 5000);">
 
             <i class="bi ${iconClass} me-2"></i>
 
@@ -75,8 +67,7 @@ function renderNotification(message, type = 'success') {
                 ${escapeHtml(message)}
             </span>
 
-            <button
-                type="button"
+            <button type="button"
                 class="btn-close ms-3 flex-shrink-0"
                 data-bs-dismiss="alert"
                 aria-label="Close">
@@ -84,7 +75,6 @@ function renderNotification(message, type = 'success') {
 
         </div>
     `;
-
 }
 
 
@@ -93,46 +83,35 @@ function renderNotification(message, type = 'success') {
 ========================================== */
 
 function renderSelectionError(
-
     message,
     projectId,
     poId,
     poNumber,
     type = 'warning',
     options = poNav.selectionOptions()
-
 ) {
 
-    // Preserve the previous supplier comparison state
+    // Preserve supplier comparison navigation.
     const selectionUrl = escapeHtml(
-
         poNav.selectionUrl(
             projectId,
             poId,
             options
         )
-
     );
 
-
-    // Return to Purchase Orders and clear supplier navigation
+    // Return to Purchase Orders and reset navigation.
     const backUrl = escapeHtml(
-
         poNav.listUrl(
             projectId,
             poNumber,
             true
         )
-
     );
 
-
     const alertClass = type === 'danger'
-
         ? 'alert-danger'
-
         : 'alert-warning';
-
 
     return `
         <div class="py-3">
@@ -147,8 +126,7 @@ function renderSelectionError(
 
             <div class="d-flex flex-wrap gap-2">
 
-                <button
-                    type="button"
+                <button type="button"
                     class="btn btn-primary btn-sm"
                     hx-get="${selectionUrl}"
                     hx-target="#project-po-content"
@@ -161,8 +139,7 @@ function renderSelectionError(
 
                 </button>
 
-                <button
-                    type="button"
+                <button type="button"
                     class="btn btn-outline-secondary btn-sm"
                     hx-get="${backUrl}"
                     hx-target="#project-po-content"
@@ -179,7 +156,6 @@ function renderSelectionError(
 
         </div>
     `;
-
 }
 
 
@@ -188,67 +164,55 @@ function renderSelectionError(
 ========================================== */
 
 module.exports = function registerSupplierAssignment({
-
     router,
     draftPool,
     findPurchaseOrders
-
 }) {
 
     /* ==========================================
-       POST — ASSIGN SUPPLIER TO DRAFT PO
+       POST — SELECT OR RESELECT SUPPLIER
 
        /project-purchase-orders/:projectId/:poId/supplier
     ========================================== */
 
     router.post(
-
         '/:projectId/:poId/supplier',
 
         async (req, res) => {
-
-            /* ==========================================
-               RETRIEVE REQUEST INFORMATION
-            ========================================== */
 
             const projectId = String(
                 req.params.projectId || ''
             ).trim();
 
-
             const poId = String(
                 req.params.poId || ''
             ).trim();
-
 
             const supplierMaterialId = String(
                 req.body?.supplier_material_id || ''
             ).trim();
 
-
             const displayedUnitPrice = String(
                 req.body?.listed_unit_price ?? ''
             ).trim();
 
-
-            // Preserve supplier comparison navigation
-            // if the assignment fails.
+            // Preserve supplier comparison options.
             const options = poNav.selectionOptions(
                 req.body || {}
             );
 
-
             let connection;
 
             let transactionStarted = false;
-
+            let commitAttempted = false;
             let committed = false;
 
             let poNumber = '';
-
             let selectedSupplierName = '';
 
             let alreadySelected = false;
+            let sameSupplier = false;
+            let priceUpdated = false;
 
 
             try {
@@ -258,410 +222,344 @@ module.exports = function registerSupplierAssignment({
                 ========================================== */
 
                 if (
-
                     !isValidUUID(projectId) ||
-
                     !isValidUUID(poId) ||
-
                     !isValidUUID(supplierMaterialId)
-
                 ) {
-
                     throw businessError(
                         'Invalid Purchase Order or supplier information.'
                     );
-
                 }
 
-
                 // DECIMAL(15,2):
-                // Maximum 13 integer digits and 2 decimal digits.
+                // 13 integer digits and 2 decimal digits.
                 //
-                // This price detects Marketplace price changes.
+                // The submitted price identifies the
+                // Marketplace price reviewed by Procurement.
+                //
                 // The actual saved price comes from MySQL.
-
                 if (
-
                     !/^\d{1,13}(?:\.\d{1,2})?$/
                         .test(displayedUnitPrice)
-
                 ) {
-
                     throw businessError(
-                        'Invalid listed unit price. Refresh the supplier comparison.'
+                        'Invalid listed unit price. ' +
+                        'Refresh the supplier comparison.'
                     );
-
                 }
 
 
                 /* ==========================================
-                   STEP 2 — BEGIN DATABASE TRANSACTION
+                   STEP 2 — BEGIN TRANSACTION
                 ========================================== */
 
                 connection =
                     await draftPool.getConnection();
 
-
                 await connection.beginTransaction();
-
 
                 transactionStarted = true;
 
 
                 /* ==========================================
-                   STEP 3 — RETRIEVE AND LOCK PURCHASE ORDER
+                   STEP 3 — LOCK PURCHASE ORDER
                 ========================================== */
 
-                const [orders] = await connection.execute(`
+                const [orders] =
+                    await connection.execute(`
+                        SELECT
+                            po.purchase_order_id,
+                            po.project_id,
+                            po.po_number,
+                            po.supplier_id,
+                            po.status_id,
 
-                    SELECT
-                        po.purchase_order_id,
-                        po.project_id,
-                        po.po_number,
-                        po.supplier_id,
-                        po.status_id,
+                            st.status_name,
+                            st.status_type
 
-                        st.status_name,
-                        st.status_type
+                        FROM purchase_orders po
 
-                    FROM purchase_orders po
+                        INNER JOIN statuses st
+                            ON po.status_id = st.status_id
 
-                    INNER JOIN statuses st
-                        ON po.status_id =
-                           st.status_id
+                        WHERE po.purchase_order_id = ?
+                          AND po.project_id = ?
 
-                    WHERE po.purchase_order_id = ?
-                      AND po.project_id = ?
+                        FOR UPDATE
+                    `, [
+                        poId,
+                        projectId
+                    ]);
 
-                    FOR UPDATE
-
-                `, [
-
-                    poId,
-
-                    projectId
-
-                ]);
-
-
-                // Validate Purchase Order existence
-                if (!orders.length) {
-
+                if (orders.length !== 1) {
                     throw businessError(
                         'Purchase Order not found in this project.'
                     );
-
                 }
-
 
                 const order = orders[0];
 
-
-                poNumber =
-                    order.po_number;
+                poNumber = order.po_number;
 
 
-                // Supplier selection is restricted to Draft POs
+                /* ==========================================
+                   COMMERCIAL TERMS PROTECTION
+                ========================================== */
+
+                // Supplier and agreed unit price can
+                // only be changed while the PO is Draft.
+                //
+                // Issued, Confirmed, Completed and
+                // Cancelled POs are protected.
                 if (
-
                     order.status_type !== 'Purchase Order' ||
-
                     order.status_name !== 'Draft'
-
                 ) {
-
                     throw businessError(
-                        'Suppliers can only be selected or changed while the Purchase Order is Draft.'
+                        'The supplier and agreed price cannot be changed ' +
+                        'because this Purchase Order is no longer Draft.'
                     );
-
                 }
 
 
                 /* ==========================================
-                   STEP 4 — RETRIEVE AND LOCK PO ITEM
+                   STEP 4 — LOCK PURCHASE ORDER ITEM
                 ========================================== */
 
-                const [items] = await connection.execute(`
+                const [items] =
+                    await connection.execute(`
+                        SELECT
+                            poi.po_item_id,
+                            poi.purchase_order_id,
+                            poi.requirement_id,
+                            poi.supplier_material_id,
+                            poi.ordered_quantity,
+                            poi.agreed_unit_price,
 
-                    SELECT
-                        poi.po_item_id,
-                        poi.purchase_order_id,
-                        poi.requirement_id,
-                        poi.supplier_material_id,
-                        poi.ordered_quantity,
-                        poi.agreed_unit_price,
+                            pmr.material_id,
+                            pmr.required_quantity,
 
-                        pmr.material_id,
-                        pmr.required_quantity,
+                            (
+                                pa.project_id = ?
+                            ) AS requirement_in_project,
 
-                        (
+                            (
+                                poi.ordered_quantity =
+                                pmr.required_quantity
 
-                            pa.project_id = ?
+                                AND poi.ordered_quantity > 0
 
-                        ) AS requirement_in_project,
+                            ) AS valid_quantity
 
-                        (
+                        FROM purchase_order_items poi
 
-                            poi.ordered_quantity =
-                            pmr.required_quantity
+                        LEFT JOIN project_materials_requirements pmr
+                            ON poi.requirement_id =
+                               pmr.requirement_id
 
-                            AND poi.ordered_quantity > 0
+                        LEFT JOIN project_activities pa
+                            ON pmr.activity_id =
+                               pa.activity_id
 
-                        ) AS valid_quantity
+                        WHERE poi.purchase_order_id = ?
 
-                    FROM purchase_order_items poi
+                        FOR UPDATE
+                    `, [
+                        projectId,
+                        poId
+                    ]);
 
-                    LEFT JOIN project_materials_requirements pmr
-                        ON poi.requirement_id =
-                           pmr.requirement_id
-
-                    LEFT JOIN project_activities pa
-                        ON pmr.activity_id =
-                           pa.activity_id
-
-                    WHERE poi.purchase_order_id = ?
-
-                    FOR UPDATE
-
-                `, [
-
-                    projectId,
-
-                    poId
-
-                ]);
-
-
-                // Current procurement design:
-                // One requirement and one material per PO
-
+                // One requirement per PO.
                 if (items.length !== 1) {
-
                     throw businessError(
-                        'This Purchase Order must contain exactly one material requirement.'
+                        'This Purchase Order must contain exactly ' +
+                        'one material requirement.'
                     );
-
                 }
-
 
                 const item = items[0];
 
-
-                // Validate material requirement ownership
+                // Validate material requirement ownership.
                 if (
-
                     !item.requirement_id ||
-
                     !item.material_id ||
-
                     Number(item.requirement_in_project) !== 1
-
                 ) {
-
                     throw businessError(
                         'The material requirement does not belong to this project.'
                     );
-
                 }
 
-
-                // Validate inherited required quantity
+                // Validate ordered quantity.
                 if (Number(item.valid_quantity) !== 1) {
-
                     throw businessError(
-                        'The Purchase Order quantity is invalid or does not match the original requirement.'
+                        'The ordered quantity does not match ' +
+                        'the original material requirement.'
                     );
-
                 }
 
 
                 /* ==========================================
-                   STEP 5 — VALIDATE AND LOCK SUPPLIER LISTING
+                   STEP 5 — LOCK SUPPLIER LISTING
                 ========================================== */
 
-                const [listings] = await connection.execute(`
+                const [listings] =
+                    await connection.execute(`
+                        SELECT
+                            sm.supplier_material_id,
+                            sm.supplier_id,
+                            sm.material_id,
+                            sm.unit_price,
+                            sm.available_quantity,
+                            sm.is_available,
 
-                    SELECT
-                        sm.supplier_material_id,
-                        sm.supplier_id,
-                        sm.material_id,
-                        sm.unit_price,
-                        sm.available_quantity,
-                        sm.is_available,
+                            s.supplier_name,
 
-                        s.supplier_name,
+                            s.is_active
+                                AS supplier_is_active,
 
-                        s.is_active
-                            AS supplier_is_active,
+                            m.is_active
+                                AS material_is_active,
 
-                        m.is_active
-                            AS material_is_active,
+                            CASE
+                                WHEN sm.available_quantity >=
+                                    CAST(? AS DECIMAL(15,3))
 
-                        CASE
+                                THEN 1
+                                ELSE 0
 
-                            WHEN sm.available_quantity >=
-                                CAST(? AS DECIMAL(15,3))
+                            END AS sufficient_stock,
 
-                            THEN 1
+                            CASE
+                                WHEN sm.unit_price =
+                                    CAST(? AS DECIMAL(15,2))
 
-                            ELSE 0
+                                THEN 1
+                                ELSE 0
 
-                        END AS sufficient_stock,
+                            END AS displayed_price_matches,
 
-                        CASE
+                            CASE
+                                WHEN sm.unit_price =
+                                    CAST(? AS DECIMAL(15,2))
 
-                            WHEN sm.unit_price =
-                                CAST(? AS DECIMAL(15,2))
+                                THEN 1
+                                ELSE 0
 
-                            THEN 1
+                            END AS agreed_price_matches
 
-                            ELSE 0
+                        FROM supplier_materials sm
 
-                        END AS price_matches
+                        INNER JOIN suppliers s
+                            ON sm.supplier_id =
+                               s.supplier_id
 
-                    FROM supplier_materials sm
+                        INNER JOIN materials m
+                            ON sm.material_id =
+                               m.material_id
 
-                    INNER JOIN suppliers s
-                        ON sm.supplier_id =
-                           s.supplier_id
+                        WHERE sm.supplier_material_id = ?
+                          AND sm.material_id = ?
 
-                    INNER JOIN materials m
-                        ON sm.material_id =
-                           m.material_id
+                        FOR UPDATE
+                    `, [
+                        String(item.ordered_quantity),
 
-                    WHERE sm.supplier_material_id = ?
-                      AND sm.material_id = ?
+                        displayedUnitPrice,
 
-                    FOR UPDATE
+                        item.agreed_unit_price === null
+                            ? null
+                            : String(item.agreed_unit_price),
 
-                `, [
+                        supplierMaterialId,
 
-                    String(item.ordered_quantity),
+                        item.material_id
+                    ]);
 
-                    displayedUnitPrice,
-
-                    supplierMaterialId,
-
-                    item.material_id
-
-                ]);
-
-
-                // Validate supplier-material relationship
-                if (!listings.length) {
-
+                if (listings.length !== 1) {
                     throw businessError(
                         'The selected supplier does not offer the required material.'
                     );
-
                 }
 
-
                 const listing = listings[0];
-
 
                 selectedSupplierName =
                     listing.supplier_name;
 
 
                 /* ==========================================
-                   SUPPLIER ELIGIBILITY VALIDATION
+                   STEP 6 — VALIDATE SUPPLIER ELIGIBILITY
                 ========================================== */
 
-                // Validate active supplier
+                // Supplier must be active.
                 if (
-
                     Number(listing.supplier_is_active) !== 1
-
                 ) {
-
                     throw businessError(
                         'The selected supplier is no longer active.'
                     );
-
                 }
 
-
-                // Validate active material
+                // Material must be active.
                 if (
-
                     Number(listing.material_is_active) !== 1
-
                 ) {
-
                     throw businessError(
                         'The required material is no longer active.'
                     );
-
                 }
 
-
-                // Validate Marketplace availability
-                if (
-
-                    Number(listing.is_available) !== 1
-
-                ) {
-
+                // Listing must be available.
+                if (Number(listing.is_available) !== 1) {
                     throw businessError(
-                        'The selected supplier listing is currently unavailable.'
+                        'The selected supplier listing is unavailable.'
                     );
-
                 }
 
-
-                // Validate available quantity
+                // Full ordered quantity must be available.
                 if (
-
                     listing.available_quantity === null ||
-
                     Number(listing.sufficient_stock) !== 1
-
                 ) {
-
                     throw businessError(
-                        'The selected supplier does not have sufficient stock to fulfill this Purchase Order.'
+                        'The selected supplier does not have sufficient stock.'
                     );
-
                 }
 
-
-                // Validate listed price
+                // Validate Marketplace price.
                 if (
-
                     listing.unit_price === null ||
-
+                    !Number.isFinite(Number(listing.unit_price)) ||
                     Number(listing.unit_price) < 0
-
                 ) {
-
                     throw businessError(
                         'The selected supplier does not have a valid listed price.'
                     );
-
                 }
 
-
-                // Protect against price changes between
-                // comparison and supplier selection.
+                // Reject outdated Marketplace views.
+                //
+                // Procurement must explicitly select the
+                // currently displayed supplier price.
                 if (
-
-                    Number(listing.price_matches) !== 1
-
+                    Number(listing.displayed_price_matches) !== 1
                 ) {
-
                     throw businessError(
-                        'The supplier price has changed. Please review the updated Marketplace price before selecting this supplier.'
+                        'The supplier price has changed. ' +
+                        'Please review the latest Marketplace price ' +
+                        'before selecting this supplier.'
                     );
-
                 }
 
 
                 /* ==========================================
-                   STEP 6 — CHECK EXISTING ASSIGNMENT
+                   STEP 7 — IDENTIFY SELECTION TYPE
                 ========================================== */
 
-                alreadySelected =
+                // Check whether the same supplier and
+                // supplier-material listing are assigned.
+                sameSupplier =
 
                     order.supplier_id ===
                     listing.supplier_id
@@ -669,471 +567,347 @@ module.exports = function registerSupplierAssignment({
                     &&
 
                     item.supplier_material_id ===
-                    listing.supplier_material_id
+                    listing.supplier_material_id;
 
-                    &&
 
-                    item.agreed_unit_price !== null;
+                // Identify whether the existing agreed
+                // price still matches the current price.
+                const samePrice =
+                    item.agreed_unit_price !== null &&
 
+                    Number(
+                        listing.agreed_price_matches
+                    ) === 1;
+
+
+                // No changes are required when both
+                // supplier and price are unchanged.
+                alreadySelected =
+                    sameSupplier && samePrice;
+
+
+                // Same supplier, but a different price.
+                //
+                // This is allowed only because the PO
+                // has already been validated as Draft.
+                priceUpdated =
+                    sameSupplier && !samePrice;
+
+
+                /* ==========================================
+                   STEP 8 — SAVE SUPPLIER ASSIGNMENT
+                ========================================== */
 
                 if (!alreadySelected) {
 
-                    /* ==========================================
-                       STEP 7 — UPDATE PURCHASE ORDER SUPPLIER
-                    ========================================== */
+                    // Update supplier when selecting a
+                    // different supplier or listing.
+                    if (!sameSupplier) {
 
-                    await connection.execute(`
+                        await connection.execute(`
+                            UPDATE purchase_orders
 
-                        UPDATE purchase_orders
+                            SET supplier_id = ?
 
-                        SET supplier_id = ?
+                            WHERE purchase_order_id = ?
+                              AND project_id = ?
+                              AND status_id = ?
+                        `, [
+                            listing.supplier_id,
+                            poId,
+                            projectId,
+                            order.status_id
+                        ]);
 
-                        WHERE purchase_order_id = ?
-                          AND project_id = ?
-
-                    `, [
-
-                        listing.supplier_id,
-
-                        poId,
-
-                        projectId
-
-                    ]);
+                    }
 
 
                     /* ==========================================
-                       STEP 8 — UPDATE PURCHASE ORDER ITEM
+                       SAVE AGREED UNIT PRICE
+
+                       Only Draft Purchase Orders can
+                       reach this operation.
+
+                       Never update a price automatically
+                       from Marketplace changes.
+
+                       Procurement must explicitly select
+                       or reselect the supplier.
                     ========================================== */
 
-                    // Save the actual Marketplace price
-                    // retrieved from the locked database row.
+                    const [updateResult] =
+                        await connection.execute(`
+                            UPDATE purchase_order_items
+
+                            SET
+                                supplier_material_id = ?,
+                                agreed_unit_price = ?
+
+                            WHERE po_item_id = ?
+                              AND purchase_order_id = ?
+                        `, [
+                            listing.supplier_material_id,
+                            listing.unit_price,
+                            item.po_item_id,
+                            poId
+                        ]);
+
+                    if (updateResult.affectedRows !== 1) {
+                        throw new Error(
+                            'Unable to update the Purchase Order item.'
+                        );
+                    }
+
+
+                    // Important:
                     //
-                    // Do not deduct available stock.
-                    // Do not change Purchase Order status.
-                    // Do not create additional status history.
-
-                    await connection.execute(`
-
-                        UPDATE purchase_order_items
-
-                        SET
-
-                            supplier_material_id = ?,
-
-                            agreed_unit_price = ?
-
-                        WHERE po_item_id = ?
-                          AND purchase_order_id = ?
-
-                    `, [
-
-                        listing.supplier_material_id,
-
-                        listing.unit_price,
-
-                        item.po_item_id,
-
-                        poId
-
-                    ]);
+                    // No inventory deduction.
+                    // No Purchase Order status change.
+                    // No additional status history.
+                    // No Purchase Order renumbering.
+                    //
+                    // The PO remains Draft.
 
                 }
 
 
                 /* ==========================================
-                   STEP 9 — COMMIT DATABASE TRANSACTION
+                   STEP 9 — COMMIT TRANSACTION
                 ========================================== */
+
+                commitAttempted = true;
 
                 await connection.commit();
 
-
                 transactionStarted = false;
-
 
                 committed = true;
 
 
             } catch (error) {
 
-
                 /* ==========================================
                    ROLLBACK INCOMPLETE TRANSACTION
                 ========================================== */
 
                 if (
-
                     transactionStarted &&
-
                     connection
-
                 ) {
-
                     try {
-
                         await connection.rollback();
 
                     } catch (rollbackError) {
 
                         console.error(
-
                             'Supplier assignment rollback failed:',
-
                             rollbackError
-
                         );
-
 
                         connection.destroy();
 
-
                         connection = null;
-
                     }
-
                 }
 
 
                 /* ==========================================
-                   PREPARE ERROR MESSAGE
+                   ERROR NOTIFICATION
                 ========================================== */
 
                 let message =
-
-                    'Unable to assign the supplier. Check the server terminal.';
-
+                    'Unable to assign the supplier. ' +
+                    'Check the server terminal.';
 
                 let type = 'danger';
 
-
                 if (error.isBusinessError) {
 
-                    message =
-                        error.message;
-
-
-                    type =
-                        'warning';
-
+                    message = error.message;
+                    type = 'warning';
 
                 } else {
 
                     console.error(
-
                         'Purchase Order supplier assignment failed:',
-
                         error
-
                     );
 
-
-                    // Concurrent database transaction
                     if (
-
                         error.code === 'ER_LOCK_DEADLOCK' ||
-
                         error.code === 'ER_LOCK_WAIT_TIMEOUT'
-
                     ) {
-
                         message =
-
-                            'Another procurement operation is currently in progress. Please try again.';
-
+                            'Another procurement operation is currently in progress. ' +
+                            'Please try again.';
 
                         type = 'warning';
-
                     }
 
                 }
 
 
-                /* ==========================================
-                   DISPLAY SUPPLIER SELECTION ERROR
-                ========================================== */
+                // Handle uncertain commit outcomes.
+                if (commitAttempted && !committed) {
 
-                // Preserve the previous filter,
-                // sorting, page size and page number.
+                    message =
+                        'The transaction outcome could not be confirmed. ' +
+                        'Please return to Purchase Orders and verify the supplier assignment.';
 
+                    type = 'warning';
+
+                }
+
+
+                // Keep the previous comparison options.
                 return res.send(
-
                     renderSelectionError(
-
                         message,
-
                         projectId,
-
                         poId,
-
                         poNumber,
-
                         type,
-
                         options
-
                     )
-
                 );
 
 
             } finally {
-
 
                 /* ==========================================
                    RELEASE DATABASE CONNECTION
                 ========================================== */
 
                 if (connection) {
-
                     connection.release();
-
                 }
 
             }
 
 
             /* ==========================================
-               STEP 10 — REFRESH PURCHASE ORDERS
+               STEP 10 — PREPARE SUCCESS MESSAGE
             ========================================== */
 
-            // The transaction has already been committed.
-            //
-            // A rendering failure must not be reported
-            // as a failed database assignment.
+            let message;
+
+            if (alreadySelected) {
+
+                message =
+                    selectedSupplierName +
+                    ' is already assigned to this Purchase Order.';
+
+            } else if (priceUpdated) {
+
+                message =
+                    selectedSupplierName +
+                    ' has been reselected at the current Marketplace price. ' +
+                    'The Purchase Order remains Draft.';
+
+            } else {
+
+                message =
+                    selectedSupplierName +
+                    ' has been successfully assigned to ' +
+                    poNumber +
+                    '. The Purchase Order remains Draft.';
+
+            }
+
+
+            /* ==========================================
+               STEP 11 — RESET WORKSPACE NAVIGATION
+            ========================================== */
+
+            // Preserve the affected PO search and
+            // remove supplier comparison URL parameters.
+            res.set(
+                'HX-Replace-Url',
+
+                poNav.workspaceUrl(
+                    projectId,
+                    '',
+                    null,
+                    poNumber
+                )
+            );
+
+
+            /* ==========================================
+               STEP 12 — REFRESH PURCHASE ORDERS
+            ========================================== */
 
             try {
 
-                // Retrieve the updated PO list
                 const data = await findPurchaseOrders({
-
                     project_id: projectId,
-
                     q: poNumber
-
                 });
 
+                const html = await new Promise(
+                    (resolve, reject) => {
 
-                /* ==========================================
-                   PREPARE SUCCESS NOTIFICATION
-                ========================================== */
+                        res.render(
+                            'project-purchase-orders/index',
+                            {
+                                layout: false,
+                                ...data
+                            },
 
-                const message = alreadySelected
+                            (renderError, renderedHtml) => {
 
-                    ? selectedSupplierName +
+                                if (renderError) {
+                                    return reject(renderError);
+                                }
 
-                    ' is already assigned to this Purchase Order.'
+                                return resolve(renderedHtml);
 
-                    : selectedSupplierName +
-
-                    ' has been successfully assigned to ' +
-
-                    poNumber +
-
-                    '. The Purchase Order remains Draft.';
-
-
-                /* ==========================================
-                   STEP 11 — RENDER UPDATED PO LIST
-                ========================================== */
-
-                return res.render(
-
-                    'project-purchase-orders/index',
-
-                    {
-
-                        layout: false,
-
-                        ...data
-
-                    },
-
-                    (renderError, html) => {
-
-                        if (renderError) {
-
-                            console.error(
-
-                                'Purchase Order refresh failed:',
-
-                                renderError
-
-                            );
-
-
-                            // The supplier has already been saved.
-                            // Clear the comparison navigation state.
-
-                            res.set(
-
-                                'HX-Replace-Url',
-
-                                poNav.workspaceUrl(
-
-                                    projectId,
-
-                                    '',
-
-                                    null,
-
-                                    poNumber
-
-                                )
-
-                            );
-
-
-                            return res.send(
-
-                                renderSelectionError(
-
-                                    'The supplier was saved successfully, but the Purchase Orders page could not be refreshed. Return to Purchase Orders to view the saved assignment.',
-
-                                    projectId,
-
-                                    poId,
-
-                                    poNumber
-
-                                )
-
-                            );
-
-                        }
-
-
-                        /* ==========================================
-                           STEP 12 — RESET WORKSPACE NAVIGATION
-                        ========================================== */
-
-                        // Return to the normal Purchase Orders tab.
-                        //
-                        // Remove supplier_po, supplier_status,
-                        // supplier_sort, supplier_page_size
-                        // and supplier_page from the browser URL.
-                        //
-                        // Preserve the affected PO search.
-
-                        res.set(
-
-                            'HX-Replace-Url',
-
-                            poNav.workspaceUrl(
-
-                                projectId,
-
-                                '',
-
-                                null,
-
-                                poNumber
-
-                            )
-
-                        );
-
-
-                        /* ==========================================
-                           STEP 13 — DISPLAY UPDATED PO INTERFACE
-                        ========================================== */
-
-                        // Display the existing Purchase Orders
-                        // interface and success notification.
-
-                        return res.send(
-
-                            renderNotification(
-
-                                message,
-
-                                'success'
-
-                            )
-
-                            +
-
-                            html
-
+                            }
                         );
 
                     }
+                );
 
+                return res.send(
+                    renderNotification(
+                        message,
+                        'success'
+                    ) +
+                    html
                 );
 
 
             } catch (error) {
 
-
                 /* ==========================================
-                   HANDLE POST-COMMIT REFRESH ERROR
+                   POST-COMMIT REFRESH FAILURE
+
+                   The supplier assignment has already
+                   been successfully committed.
                 ========================================== */
 
                 console.error(
-
                     'Purchase Order refresh failed:',
-
                     error
-
                 );
 
-
-                // The database assignment has already
-                // succeeded. Return to the PO workspace.
-
-                if (committed) {
-
-                    res.set(
-
-                        'HX-Replace-Url',
-
-                        poNav.workspaceUrl(
-
-                            projectId,
-
-                            '',
-
-                            null,
-
-                            poNumber
-
-                        )
-
-                    );
-
-                }
-
-
-                const message = committed
-
-                    ? 'The supplier was saved successfully, but the Purchase Orders page could not be refreshed.'
-
-                    : 'Unable to refresh Purchase Orders.';
-
-
                 return res.send(
-
                     renderSelectionError(
-
-                        message,
+                        'The supplier assignment was saved successfully, ' +
+                        'but the Purchase Orders page could not be refreshed. ' +
+                        'Return to Purchase Orders to view the saved information.',
 
                         projectId,
-
                         poId,
-
                         poNumber,
-
                         'warning',
-
                         options
-
                     )
-
                 );
 
             }
 
         }
-
     );
 
 };
