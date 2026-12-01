@@ -19,14 +19,20 @@ app.engine('hbs', engine({
 app.set('view engine', 'hbs');
 app.set('views', './views');
 
+
 // DISupplier MySQL Database Connection
 const connection = mysql.createConnection(config.db);
 
 connection.connect((err) => {
     if (err) {
-        console.error('Error connecting to DISupplier database:', err.message);
+        console.error(
+            'Error connecting to DISupplier database:',
+            err.message
+        );
     } else {
-        console.log('Successfully connected to DISupplier database!');
+        console.log(
+            'Successfully connected to DISupplier database!'
+        );
     }
 });
 
@@ -36,28 +42,35 @@ app.use(express.urlencoded({
     extended: true
 }));
 
+
 // Serve static files and frontend libraries
 app.use(express.static('public'));
 app.use(express.static('node_modules/htmx.org/dist'));
 app.use(express.static('node_modules/bootstrap/dist/css'));
 app.use(express.static('node_modules/bootstrap/dist/js'));
 app.use(express.static('node_modules/bootstrap-icons/font'));
+
 // Serve Flatpickr calendar library
 app.use(express.static('node_modules/flatpickr/dist'));
+
 
 // Homepage route
 app.get('/', (req, res) => {
     if (req.get('HX-Request')) {
         res.send(`
             <section class="home-content">
+
                 <h2>Welcome to DISupplier</h2>
+
                 <p>
                     Streamlining construction procurement,
                     material management, and supplier collaboration.
                 </p>
+
                 <i class="bi bi-buildings"
                    style="font-size: 70px; color: var(--di-blue);">
                 </i>
+
             </section>
         `);
     } else {
@@ -67,6 +80,8 @@ app.get('/', (req, res) => {
     }
 });
 
+
+// Main workspace navigation
 app.get(/.*/, (req, res, next) => {
     if (req.get('HX-Request')) {
         next();
@@ -78,6 +93,8 @@ app.get(/.*/, (req, res, next) => {
     }
 });
 
+
+// Material Categories Management
 const materialCategories = require('./routes/material_categories');
 
 // Share the database connection with the router
@@ -86,6 +103,8 @@ materialCategories.connection = connection;
 // Register Material Categories routes
 app.use('/material-categories', materialCategories);
 
+
+// Material Management
 const materials = require('./routes/materials');
 
 // Share the database connection with the router
@@ -93,6 +112,7 @@ materials.connection = connection;
 
 // Register Material List routes
 app.use('/materials', materials);
+
 
 // Company Management
 const companies = require('./routes/companies');
@@ -103,10 +123,13 @@ companies.connection = connection;
 // Register Company Management routes
 app.use('/companies', companies);
 
+
+// Project Management
 const projects = require('./routes/projects');
 
 // Share the database connection with the router
 projects.connection = connection;
+
 
 // Project Activities Management
 const projectActivities = require('./routes/project-activities');
@@ -117,6 +140,7 @@ projectActivities.connection = connection;
 // Register Project Activities routes
 app.use('/projects/:projectId/activities', projectActivities);
 
+
 // Project Members Management
 const projectMembers = require('./routes/project-members');
 
@@ -125,6 +149,7 @@ projectMembers.connection = connection;
 
 // Register project-specific member routes
 app.use('/projects/:projectId/members', projectMembers);
+
 
 // Project Material Requirements Management
 const projectMaterialRequirements = require(
@@ -140,9 +165,12 @@ app.use(
     projectMaterialRequirements
 );
 
+
 // Register Projects routes
 app.use('/projects', projects);
 
+
+// Supplier Management
 const suppliers = require('./routes/suppliers');
 
 // Share the database connection with the supplier router
@@ -150,6 +178,7 @@ suppliers.connection = connection;
 
 // Register Supplier Management routes
 app.use('/suppliers', suppliers);
+
 
 // Marketplace Management
 const marketplace = require('./routes/marketplace');
@@ -160,6 +189,7 @@ marketplace.connection = connection;
 // Register Marketplace routes
 app.use('/marketplace', marketplace);
 
+
 // Project Purchase Orders
 const projectPurchaseOrders =
     require('./routes/project-purchase-orders');
@@ -169,6 +199,21 @@ projectPurchaseOrders.connection = connection;
 
 // Register Purchase Order routes
 app.use('/project-purchase-orders', projectPurchaseOrders);
+
+
+/* ==========================================
+   PHASE C — CENTRALIZED PROCUREMENT
+========================================== */
+
+// Centralized Procurement Management
+const procurement = require('./routes/procurement');
+
+// Share the database connection with the procurement router
+procurement.connection = connection;
+
+// Register Centralized Procurement routes
+app.use('/procurement', procurement);
+
 
 // Start web server
 app.listen(80, () => {
