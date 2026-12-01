@@ -1,3 +1,4 @@
+
 const express = require('express');
 const mysql = require('mysql2');
 const config = require('./config');
@@ -122,6 +123,16 @@ companies.connection = connection;
 
 // Register Company Management routes
 app.use('/companies', companies);
+
+
+// User Management
+const users = require('./routes/users');
+
+// Share the database connection with the user router
+users.connection = connection;
+
+// Register User Management routes
+app.use('/users', users);
 
 
 // Project Management

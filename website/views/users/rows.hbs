@@ -1,0 +1,11 @@
+{{#each data}}
+{{> users/row}}
+{{else}}
+<tbody>
+    <tr>
+        <td colspan="7" class="text-center text-muted py-4">
+            No users found.
+        </td>
+    </tr>
+</tbody>
+{{/each}}
