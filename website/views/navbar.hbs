@@ -31,7 +31,8 @@
 
                 </li>
 
-                <!-- Users -->
+                <!-- User Management: Administrators only -->
+                {{#if currentUser.is_admin}}
                 <li class="nav-item">
 
                     <a class="nav-link" href="/users">
@@ -41,6 +42,7 @@
                     </a>
 
                 </li>
+                {{/if}}
 
                 <!-- Projects -->
                 <li class="nav-item">
@@ -150,6 +152,41 @@
                 </li>
 
             </ul>
+
+            <!-- Signed-in User: name, role and Logout -->
+            {{#if currentUser}}
+            <ul class="navbar-nav">
+                <li class="nav-item dropdown">
+
+                    <a class="nav-link dropdown-toggle text-nowrap" href="#" role="button" data-bs-toggle="dropdown"
+                        aria-expanded="false">
+                        <i class="bi bi-person-circle me-1"></i>{{currentUser.first_name}}
+                    </a>
+
+                    <ul class="dropdown-menu dropdown-menu-end">
+
+                        <li class="px-3 py-2">
+                            <div class="fw-semibold">{{currentUser.full_name}}</div>
+                            <div class="small text-muted">{{currentUser.email}}</div>
+                            <span class="badge bg-secondary mt-1">{{currentUser.role_name}}</span>
+                        </li>
+
+                        <li><hr class="dropdown-divider"></li>
+
+                        <li>
+                            <!-- hx-boost="false": a normal form post, so the whole page goes to /login -->
+                            <form method="post" action="/logout" hx-boost="false" class="m-0">
+                                <button type="submit" class="dropdown-item">
+                                    <i class="bi bi-box-arrow-right me-2"></i>Logout
+                                </button>
+                            </form>
+                        </li>
+
+                    </ul>
+
+                </li>
+            </ul>
+            {{/if}}
 
         </div>
 
