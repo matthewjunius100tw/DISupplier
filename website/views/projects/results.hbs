@@ -1,6 +1,9 @@
 <div id="project-results" hx-get="/projects/list" hx-trigger="project-changed from:body"
-    hx-include="#project-company-filter, #project-status-filter, #project-search, #project-page-size" hx-target="this"
-    hx-swap="outerHTML">
+    hx-include="#project-company-filter, #project-status-filter, #project-search, #project-page-size, #project-current-page"
+    hx-target="this" hx-swap="outerHTML">
+
+    <!-- Preserve Current Page After CRUD Operations -->
+    <input type="hidden" id="project-current-page" name="page" value="{{page}}">
 
     <!-- Page Size and Total Results -->
     <div class="d-flex justify-content-between align-items-center mb-3">
@@ -8,7 +11,9 @@
         <div class="d-flex align-items-center gap-2">
 
             <label for="project-page-size" class="form-label mb-0">
+
                 Show
+
             </label>
 
             <select id="project-page-size" name="page_size" class="form-select form-select-sm" style="width: 90px;"
@@ -16,9 +21,13 @@
                 hx-include="#project-company-filter, #project-status-filter, #project-search">
 
                 {{#each pageSizeOptions}}
+
                 <option value="{{value}}" {{#if selected}}selected{{/if}}>
+
                     {{value}}
+
                 </option>
+
                 {{/each}}
 
             </select>
@@ -40,14 +49,35 @@
             style="table-layout: fixed; width: 100%; min-width: 1100px;">
 
             <thead class="table-light">
+
                 <tr>
-                    <th style="width: 23%;">Project</th>
-                    <th style="width: 21%;">Company</th>
-                    <th style="width: 17%;">Location</th>
-                    <th style="width: 17%;">Period</th>
-                    <th style="width: 9%;" class="text-center">Status</th>
-                    <th style="width: 13%;" class="text-center">Actions</th>
+
+                    <th style="width: 23%;">
+                        Project
+                    </th>
+
+                    <th style="width: 21%;">
+                        Company
+                    </th>
+
+                    <th style="width: 17%;">
+                        Location
+                    </th>
+
+                    <th style="width: 17%;">
+                        Period
+                    </th>
+
+                    <th style="width: 9%;" class="text-center">
+                        Status
+                    </th>
+
+                    <th style="width: 13%;" class="text-center">
+                        Actions
+                    </th>
+
                 </tr>
+
             </thead>
 
             {{> projects/rows}}
@@ -61,7 +91,10 @@
 
         <!-- Results Information -->
         <div class="text-end text-muted small mb-3">
-            Showing {{startRecord}}–{{endRecord}} of {{total}} projects
+
+            Showing {{startRecord}}–{{endRecord}}
+            of {{total}} projects
+
         </div>
 
         <!-- Centered Pagination -->
@@ -74,7 +107,9 @@
                     hasPrevious}}disabled{{/unless}} hx-get="/projects/list?page={{firstPage}}"
                     hx-include="#project-company-filter, #project-status-filter, #project-search, #project-page-size"
                     hx-target="#project-results" hx-swap="outerHTML">
+
                     <i class="bi bi-chevron-double-left"></i>
+
                 </button>
 
                 <!-- Previous Page -->
@@ -82,17 +117,21 @@
                     hasPrevious}}disabled{{/unless}} hx-get="/projects/list?page={{previousPage}}"
                     hx-include="#project-company-filter, #project-status-filter, #project-search, #project-page-size"
                     hx-target="#project-results" hx-swap="outerHTML">
+
                     <i class="bi bi-chevron-left"></i>
+
                 </button>
 
-                <!-- Up to Five Consecutive Pages -->
+                <!-- Five Consecutive Page Numbers -->
                 {{#each pages}}
 
                 <button type="button" class="btn btn-sm {{#if active}}btn-primary{{else}}btn-outline-secondary{{/if}}"
                     style="min-width: 36px;" {{#if active}}disabled{{/if}} hx-get="/projects/list?page={{number}}"
                     hx-include="#project-company-filter, #project-status-filter, #project-search, #project-page-size"
                     hx-target="#project-results" hx-swap="outerHTML">
+
                     {{number}}
+
                 </button>
 
                 {{/each}}
@@ -102,7 +141,9 @@
                     hasNext}}disabled{{/unless}} hx-get="/projects/list?page={{nextPage}}"
                     hx-include="#project-company-filter, #project-status-filter, #project-search, #project-page-size"
                     hx-target="#project-results" hx-swap="outerHTML">
+
                     <i class="bi bi-chevron-right"></i>
+
                 </button>
 
                 <!-- Last Page -->
@@ -110,10 +151,13 @@
                     hasNext}}disabled{{/unless}} hx-get="/projects/list?page={{lastPage}}"
                     hx-include="#project-company-filter, #project-status-filter, #project-search, #project-page-size"
                     hx-target="#project-results" hx-swap="outerHTML">
+
                     <i class="bi bi-chevron-double-right"></i>
+
                 </button>
 
             </div>
+
         </nav>
 
     </div>
