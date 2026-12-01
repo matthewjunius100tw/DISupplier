@@ -1,16 +1,65 @@
-<div class="mt-4 mb-5">
+<div class="mt-4 mb-5" {{#if procurementReturnUrl}} data-procurement-return="{{procurementReturnUrl}}"
+    data-project-path="/projects/{{project_id}}/details" hx-on::after-settle="
 
-    <!-- Back to Projects -->
-    <button type="button" class="btn btn-outline-secondary btn-sm mb-4" hx-get="/projects" hx-target="#main"
-        hx-swap="innerHTML" hx-push-url="true">
+        const current = new URL(window.location.href);
 
-        <i class="bi bi-arrow-left me-1"></i>
-        Back to Projects
+        if (
+            current.pathname === this.dataset.projectPath &&
+            current.searchParams.get('return_to') !==
+                this.dataset.procurementReturn
+        ) {
 
-    </button>
+            current.searchParams.set(
+                'return_to',
+                this.dataset.procurementReturn
+            );
 
+            window.history.replaceState(
+                window.history.state,
+                '',
+                current
+            );
+        }
 
-    <!-- Project Header -->
+    " {{/if}}>
+
+    <!-- ==========================================
+         PROJECT WORKSPACE NAVIGATION
+    =========================================== -->
+
+    <div class="d-flex align-items-center
+                flex-wrap gap-2 mb-4">
+
+        <!-- Back to Projects -->
+        <button type="button" class="btn btn-outline-secondary btn-sm" hx-get="/projects" hx-target="#main"
+            hx-swap="innerHTML" hx-push-url="true">
+
+            <i class="bi bi-arrow-left me-1"></i>
+
+            Back to Projects
+
+        </button>
+
+        <!-- Back to Procurement -->
+        {{#if procurementReturnUrl}}
+
+        <button type="button" class="btn btn-outline-primary btn-sm" hx-get="{{procurementReturnUrl}}" hx-target="#main"
+            hx-swap="innerHTML" hx-push-url="true">
+
+            <i class="bi bi-arrow-left me-1"></i>
+
+            Back to Procurement
+
+        </button>
+
+        {{/if}}
+
+    </div>
+
+    <!-- ==========================================
+         PROJECT HEADER
+    =========================================== -->
+
     <div class="mb-4">
 
         <div class="d-flex justify-content-between
@@ -21,10 +70,10 @@
                 <h2 class="mb-2">
 
                     <i class="bi bi-kanban me-2"></i>
+
                     {{project_name}}
 
                 </h2>
-
 
                 <div class="d-flex flex-wrap gap-3 text-muted">
 
@@ -41,7 +90,6 @@
 
                     </span>
 
-
                     <!-- Company -->
                     <span>
 
@@ -50,7 +98,6 @@
                         {{company_name}}
 
                     </span>
-
 
                     <!-- Location -->
                     <span>
@@ -73,7 +120,6 @@
 
             </div>
 
-
             <!-- Project Status -->
             <span class="badge {{status_badge}} fs-6">
 
@@ -85,23 +131,15 @@
 
     </div>
 
+    <!-- ==========================================
+         PROJECT WORKSPACE
+    =========================================== -->
 
-    <!-- Project Workspace -->
     <div class="card">
 
         <div class="card-header bg-white pt-3 pb-0">
 
-
             <!-- Project Navigation Tabs -->
-            <!--
-                B4.3.3b — Navigation Persistence
-
-                Preserve the active project tab.
-
-                Clear supplier comparison parameters
-                when navigating to another project tab.
-            -->
-
             <ul class="nav nav-tabs card-header-tabs" id="project-detail-tabs" role="tablist" hx-on:shown.bs.tab="
 
                     const tab = event.target.id
@@ -145,11 +183,9 @@
                             '',
                             url
                         );
-
                     }
 
                 ">
-
 
                 <!-- Overview -->
                 <li class="nav-item" role="presentation">
@@ -165,7 +201,6 @@
                     </button>
 
                 </li>
-
 
                 <!-- Activities -->
                 <li class="nav-item" role="presentation">
@@ -185,7 +220,6 @@
 
                 </li>
 
-
                 <!-- Members -->
                 <li class="nav-item" role="presentation">
 
@@ -202,7 +236,6 @@
                     </button>
 
                 </li>
-
 
                 <!-- Materials -->
                 <li class="nav-item" role="presentation">
@@ -221,17 +254,8 @@
 
                 </li>
 
-
                 <!-- Purchase Orders -->
                 <li class="nav-item" role="presentation">
-
-                    <!--
-                        Explicitly opening the Purchase Orders tab
-                        resets the supplier comparison navigation.
-
-                        The workspace_nav parameter instructs
-                        the PO route to update the browser URL.
-                    -->
 
                     <button class="nav-link {{#if tab_orders}}active{{/if}}" id="project-orders-tab"
                         data-bs-toggle="tab" data-bs-target="#project-orders" type="button" role="tab"
@@ -251,12 +275,13 @@
 
         </div>
 
+        <!-- ==========================================
+             PROJECT WORKSPACE CONTENT
+        =========================================== -->
 
-        <!-- Project Workspace Content -->
         <div class="card-body p-4">
 
             <div class="tab-content" id="project-detail-content">
-
 
                 <!-- ==========================================
                      OVERVIEW
@@ -271,10 +296,8 @@
 
                     </h5>
 
-
                     <!-- Summary Cards -->
                     <div class="row g-3 mb-4">
-
 
                         <!-- Project Activities -->
                         <div class="col-md-3">
@@ -305,7 +328,6 @@
 
                         </div>
 
-
                         <!-- Project Members -->
                         <div class="col-md-3">
 
@@ -335,7 +357,6 @@
 
                         </div>
 
-
                         <!-- Purchase Orders -->
                         <div class="col-md-3">
 
@@ -362,7 +383,6 @@
                             </div>
 
                         </div>
-
 
                         <!-- Material Requirements -->
                         <div class="col-md-3">
@@ -395,7 +415,6 @@
 
                     </div>
 
-
                     <!-- General Information -->
                     <h5 class="mb-3">
 
@@ -403,9 +422,7 @@
 
                     </h5>
 
-
                     <div class="row g-4">
-
 
                         <!-- Project Name -->
                         <div class="col-md-6">
@@ -424,7 +441,6 @@
 
                         </div>
 
-
                         <!-- Company Name -->
                         <div class="col-md-6">
 
@@ -441,7 +457,6 @@
                             </div>
 
                         </div>
-
 
                         <!-- Company Code -->
                         <div class="col-md-6">
@@ -460,7 +475,6 @@
 
                         </div>
 
-
                         <!-- Project Code -->
                         <div class="col-md-6">
 
@@ -477,7 +491,6 @@
                             </code>
 
                         </div>
-
 
                         <!-- Start Date -->
                         <div class="col-md-6">
@@ -504,7 +517,6 @@
 
                         </div>
 
-
                         <!-- End Date -->
                         <div class="col-md-6">
 
@@ -530,7 +542,6 @@
 
                         </div>
 
-
                         <!-- Location -->
                         <div class="col-12">
 
@@ -540,18 +551,24 @@
 
                             </div>
 
-                            <div style="white-space: pre-line; overflow-wrap: anywhere;">
+                            <div style="
+                                white-space: pre-line;
+                                overflow-wrap: anywhere;
+                            ">
 
                                 {{#if location}}
+
                                 {{location}}
+
                                 {{else}}
+
                                 -
+
                                 {{/if}}
 
                             </div>
 
                         </div>
-
 
                         <!-- Description -->
                         <div class="col-12">
@@ -571,7 +588,6 @@
                     </div>
 
                 </div>
-
 
                 <!-- ==========================================
                      ACTIVITIES
@@ -594,7 +610,6 @@
                     </div>
 
                 </div>
-
 
                 <!-- ==========================================
                      MEMBERS
@@ -619,7 +634,6 @@
 
                 </div>
 
-
                 <!-- ==========================================
                      MATERIALS
                 =========================================== -->
@@ -643,33 +657,12 @@
 
                 </div>
 
-
                 <!-- ==========================================
                      PURCHASE ORDERS
-
-                     B4.3.3b — NAVIGATION PERSISTENCE
                 =========================================== -->
 
                 <div class="tab-pane fade {{#if tab_orders}}show active{{/if}}" id="project-orders" role="tabpanel"
                     aria-labelledby="project-orders-tab">
-
-
-                    <!--
-                        The initial content URL is provided
-                        by the Project Details route.
-
-                        Normal navigation:
-                        Load the Purchase Orders list.
-
-                        Refresh during supplier selection:
-                        Restore the contextual Marketplace
-                        supplier comparison with its previous
-                        filtering, sorting and pagination.
-
-                        Refresh after supplier assignment:
-                        Restore the Purchase Orders list
-                        with the affected PO search.
-                    -->
 
                     <div id="project-po-content" hx-get="{{poInitialUrl}}" hx-trigger="load" hx-target="this"
                         hx-swap="innerHTML">
