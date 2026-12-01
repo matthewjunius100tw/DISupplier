@@ -1,81 +1,223 @@
-<div class="mt-4 mb-5">
+<div class="mt-4 mb-5" {{#if procurementReturnUrl}} data-procurement-return="{{procurementReturnUrl}}"
+    data-project-path="/projects/{{project_id}}/details" hx-on::after-settle="
 
-    <!-- Back to Projects -->
-    <button type="button" class="btn btn-outline-secondary btn-sm mb-4" hx-get="/projects" hx-target="#main"
-        hx-swap="innerHTML" hx-push-url="true">
+        const current = new URL(window.location.href);
 
-        <i class="bi bi-arrow-left me-1"></i>
-        Back to Projects
-    </button>
+        if (
+            current.pathname === this.dataset.projectPath &&
+            current.searchParams.get('return_to') !==
+                this.dataset.procurementReturn
+        ) {
 
-    <!-- Project Header -->
+            current.searchParams.set(
+                'return_to',
+                this.dataset.procurementReturn
+            );
+
+            window.history.replaceState(
+                window.history.state,
+                '',
+                current
+            );
+        }
+
+    " {{/if}}>
+
+    <!-- ==========================================
+         PROJECT WORKSPACE NAVIGATION
+    =========================================== -->
+
+    <div class="d-flex align-items-center
+                flex-wrap gap-2 mb-4">
+
+        <!-- Back to Projects -->
+        <button type="button" class="btn btn-outline-secondary btn-sm" hx-get="/projects" hx-target="#main"
+            hx-swap="innerHTML" hx-push-url="true">
+
+            <i class="bi bi-arrow-left me-1"></i>
+
+            Back to Projects
+
+        </button>
+
+        <!-- Back to Procurement -->
+        {{#if procurementReturnUrl}}
+
+        <button type="button" class="btn btn-outline-primary btn-sm" hx-get="{{procurementReturnUrl}}" hx-target="#main"
+            hx-swap="innerHTML" hx-push-url="true">
+
+            <i class="bi bi-arrow-left me-1"></i>
+
+            Back to Procurement
+
+        </button>
+
+        {{/if}}
+
+    </div>
+
+    <!-- ==========================================
+         PROJECT HEADER
+    =========================================== -->
+
     <div class="mb-4">
 
-        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+        <div class="d-flex justify-content-between
+                    align-items-start flex-wrap gap-2">
 
             <div>
+
                 <h2 class="mb-2">
+
                     <i class="bi bi-kanban me-2"></i>
+
                     {{project_name}}
+
                 </h2>
 
                 <div class="d-flex flex-wrap gap-3 text-muted">
 
+                    <!-- Project Reference -->
                     <span>
-                        <i class="bi bi-building me-1"></i>
-                        {{company_name}}
+
+                        <i class="bi bi-hash me-1"></i>
+
+                        <code class="fw-semibold">
+
+                            {{project_reference}}
+
+                        </code>
+
                     </span>
 
+                    <!-- Company -->
                     <span>
+
+                        <i class="bi bi-building me-1"></i>
+
+                        {{company_name}}
+
+                    </span>
+
+                    <!-- Location -->
+                    <span>
+
                         <i class="bi bi-geo-alt me-1"></i>
+
                         {{#if location}}
+
                         {{location}}
+
                         {{else}}
+
                         Location not provided
+
                         {{/if}}
+
                     </span>
 
                 </div>
+
             </div>
 
+            <!-- Project Status -->
             <span class="badge {{status_badge}} fs-6">
+
                 {{status_name}}
+
             </span>
 
         </div>
 
     </div>
 
-    <!-- Project Workspace -->
+    <!-- ==========================================
+         PROJECT WORKSPACE
+    =========================================== -->
+
     <div class="card">
 
         <div class="card-header bg-white pt-3 pb-0">
 
             <!-- Project Navigation Tabs -->
-            <ul class="nav nav-tabs card-header-tabs" id="project-detail-tabs" role="tablist">
+            <ul class="nav nav-tabs card-header-tabs" id="project-detail-tabs" role="tablist" hx-on:shown.bs.tab="
 
+                    const tab = event.target.id
+                        .replace('project-', '')
+                        .replace('-tab', '');
+
+                    if (
+                        ![
+                            'overview',
+                            'activities',
+                            'members',
+                            'materials',
+                            'orders'
+                        ].includes(tab)
+                    ) return;
+
+                    if (tab !== 'orders') {
+
+                        const url = new URL(
+                            window.location.href
+                        );
+
+                        url.searchParams.set(
+                            'tab',
+                            tab
+                        );
+
+                        [
+                            'supplier_po',
+                            'supplier_status',
+                            'supplier_sort',
+                            'supplier_page_size',
+                            'supplier_page',
+                            'po_q'
+                        ].forEach(
+                            key => url.searchParams.delete(key)
+                        );
+
+                        window.history.replaceState(
+                            window.history.state,
+                            '',
+                            url
+                        );
+                    }
+
+                ">
 
                 <!-- Overview -->
                 <li class="nav-item" role="presentation">
+
                     <button class="nav-link {{#if tab_overview}}active{{/if}}" id="project-overview-tab"
                         data-bs-toggle="tab" data-bs-target="#project-overview" type="button" role="tab"
                         aria-controls="project-overview" aria-selected="{{#if tab_overview}}true{{else}}false{{/if}}">
+
                         <i class="bi bi-grid me-1"></i>
+
                         Overview
+
                     </button>
+
                 </li>
 
                 <!-- Activities -->
                 <li class="nav-item" role="presentation">
+
                     <button class="nav-link {{#if tab_activities}}active{{/if}}" id="project-activities-tab"
                         data-bs-toggle="tab" data-bs-target="#project-activities" type="button" role="tab"
                         aria-controls="project-activities"
                         aria-selected="{{#if tab_activities}}true{{else}}false{{/if}}"
                         hx-get="/projects/{{project_id}}/activities" hx-target="#project-activities-content"
                         hx-swap="innerHTML" hx-trigger="click">
+
                         <i class="bi bi-list-check me-1"></i>
+
                         Activities
+
                     </button>
+
                 </li>
 
                 <!-- Members -->
@@ -86,61 +228,92 @@
                         aria-controls="project-members" aria-selected="{{#if tab_members}}true{{else}}false{{/if}}"
                         hx-get="/projects/{{project_id}}/members" hx-target="#project-members-content"
                         hx-swap="innerHTML" hx-trigger="click">
+
                         <i class="bi bi-people me-1"></i>
+
                         Members
+
                     </button>
+
                 </li>
 
                 <!-- Materials -->
                 <li class="nav-item" role="presentation">
+
                     <button class="nav-link {{#if tab_materials}}active{{/if}}" id="project-materials-tab"
                         data-bs-toggle="tab" data-bs-target="#project-materials" type="button" role="tab"
                         aria-controls="project-materials" aria-selected="{{#if tab_materials}}true{{else}}false{{/if}}"
                         hx-get="/projects/{{project_id}}/material-requirements" hx-target="#project-materials-content"
                         hx-swap="innerHTML" hx-trigger="click">
+
                         <i class="bi bi-box-seam me-1"></i>
+
                         Materials
+
                     </button>
+
                 </li>
 
                 <!-- Purchase Orders -->
                 <li class="nav-item" role="presentation">
+
                     <button class="nav-link {{#if tab_orders}}active{{/if}}" id="project-orders-tab"
                         data-bs-toggle="tab" data-bs-target="#project-orders" type="button" role="tab"
                         aria-controls="project-orders" aria-selected="{{#if tab_orders}}true{{else}}false{{/if}}"
-                        hx-get="/project-purchase-orders?project_id={{project_id}}" hx-target="#project-po-content"
-                        hx-swap="innerHTML" hx-trigger="click">
+                        hx-get="/project-purchase-orders?project_id={{project_id}}&amp;workspace_nav=1"
+                        hx-target="#project-po-content" hx-swap="innerHTML" hx-trigger="click">
 
                         <i class="bi bi-cart me-1"></i>
+
                         Purchase Orders
 
                     </button>
+
                 </li>
+
             </ul>
 
         </div>
+
+        <!-- ==========================================
+             PROJECT WORKSPACE CONTENT
+        =========================================== -->
 
         <div class="card-body p-4">
 
             <div class="tab-content" id="project-detail-content">
 
-                <!-- OVERVIEW -->
+                <!-- ==========================================
+                     OVERVIEW
+                =========================================== -->
 
                 <div class="tab-pane fade {{#if tab_overview}}show active{{/if}}" id="project-overview" role="tabpanel"
                     aria-labelledby="project-overview-tab">
 
-                    <h5 class="mb-3">Project Overview</h5>
+                    <h5 class="mb-3">
+
+                        Project Overview
+
+                    </h5>
 
                     <!-- Summary Cards -->
                     <div class="row g-3 mb-4">
 
+                        <!-- Project Activities -->
                         <div class="col-md-3">
+
                             <div class="card h-100">
+
                                 <div class="card-body">
+
                                     <div class="text-muted small mb-2">
+
                                         <i class="bi bi-list-check me-1"></i>
+
                                         Project Activities
+
                                     </div>
+
                                     <h3 class="mb-0" id="project-activities-count"
                                         hx-get="/projects/{{project_id}}/activities/count"
                                         hx-trigger="activity-changed from:body" hx-swap="innerHTML">
@@ -148,42 +321,70 @@
                                         {{activities_count}}
 
                                     </h3>
+
                                 </div>
+
                             </div>
+
                         </div>
 
+                        <!-- Project Members -->
                         <div class="col-md-3">
+
                             <div class="card h-100">
+
                                 <div class="card-body">
+
                                     <div class="text-muted small mb-2">
+
                                         <i class="bi bi-people me-1"></i>
+
                                         Project Members
+
                                     </div>
 
                                     <h3 class="mb-0" id="project-members-count"
                                         hx-get="/projects/{{project_id}}/members/count"
                                         hx-trigger="member-changed from:body" hx-swap="innerHTML">
+
                                         {{members_count}}
+
                                     </h3>
 
                                 </div>
+
                             </div>
+
                         </div>
 
+                        <!-- Purchase Orders -->
                         <div class="col-md-3">
+
                             <div class="card h-100">
+
                                 <div class="card-body">
+
                                     <div class="text-muted small mb-2">
+
                                         <i class="bi bi-cart me-1"></i>
+
                                         Purchase Orders
+
                                     </div>
-                                    <h3 class="mb-0">{{orders_count}}</h3>
+
+                                    <h3 class="mb-0">
+
+                                        {{orders_count}}
+
+                                    </h3>
+
                                 </div>
+
                             </div>
+
                         </div>
 
-
-                        <!-- Material Requirements Summary -->
+                        <!-- Material Requirements -->
                         <div class="col-md-3">
 
                             <div class="card h-100">
@@ -191,14 +392,19 @@
                                 <div class="card-body">
 
                                     <div class="text-muted small mb-2">
+
                                         <i class="bi bi-box-seam me-1"></i>
+
                                         Material Requirements
+
                                     </div>
 
                                     <h3 class="mb-0" id="project-requirements-count"
                                         hx-get="/projects/{{project_id}}/material-requirements/count"
                                         hx-trigger="load, requirement-changed from:body" hx-swap="innerHTML">
+
                                         —
+
                                     </h3>
 
                                 </div>
@@ -210,82 +416,182 @@
                     </div>
 
                     <!-- General Information -->
-                    <h5 class="mb-3">General Information</h5>
+                    <h5 class="mb-3">
+
+                        General Information
+
+                    </h5>
 
                     <div class="row g-4">
 
+                        <!-- Project Name -->
                         <div class="col-md-6">
+
                             <div class="text-muted small mb-1">
+
                                 Project Name
+
                             </div>
-                            <div>{{project_name}}</div>
+
+                            <div>
+
+                                {{project_name}}
+
+                            </div>
+
                         </div>
 
+                        <!-- Company Name -->
                         <div class="col-md-6">
+
                             <div class="text-muted small mb-1">
+
                                 Company
+
                             </div>
-                            <div>{{company_name}}</div>
+
+                            <div>
+
+                                {{company_name}}
+
+                            </div>
+
                         </div>
 
+                        <!-- Company Code -->
                         <div class="col-md-6">
+
                             <div class="text-muted small mb-1">
+
+                                Company Code
+
+                            </div>
+
+                            <code>
+
+                                {{company_code}}
+
+                            </code>
+
+                        </div>
+
+                        <!-- Project Code -->
+                        <div class="col-md-6">
+
+                            <div class="text-muted small mb-1">
+
+                                Project Code
+
+                            </div>
+
+                            <code>
+
+                                {{project_code}}
+
+                            </code>
+
+                        </div>
+
+                        <!-- Start Date -->
+                        <div class="col-md-6">
+
+                            <div class="text-muted small mb-1">
+
                                 Start Date
+
                             </div>
+
                             <div>
+
                                 {{#if start_date_display}}
+
                                 {{start_date_display}}
+
                                 {{else}}
+
                                 TBD
+
                                 {{/if}}
+
                             </div>
+
                         </div>
 
+                        <!-- End Date -->
                         <div class="col-md-6">
+
                             <div class="text-muted small mb-1">
+
                                 End Date
+
                             </div>
+
                             <div>
+
                                 {{#if end_date_display}}
+
                                 {{end_date_display}}
+
                                 {{else}}
+
                                 TBD
+
                                 {{/if}}
+
                             </div>
+
                         </div>
 
+                        <!-- Location -->
                         <div class="col-12">
+
                             <div class="text-muted small mb-1">
+
                                 Location
+
                             </div>
-                            <div style="white-space: pre-line; overflow-wrap: anywhere;">
+
+                            <div style="
+                                white-space: pre-line;
+                                overflow-wrap: anywhere;
+                            ">
+
                                 {{#if location}}
+
                                 {{location}}
+
                                 {{else}}
+
                                 -
+
                                 {{/if}}
+
                             </div>
+
                         </div>
 
+                        <!-- Description -->
                         <div class="col-12">
+
                             <div class="text-muted small mb-1">
+
                                 Description
+
                             </div>
-                            <div style="white-space: pre-line; overflow-wrap: anywhere;">
-                                {{#if description}}
-                                {{description}}
-                                {{else}}
-                                <span class="text-muted">Not provided</span>
-                                {{/if}}
+
+                            <div style="white-space: pre-line; overflow-wrap: anywhere;">{{#if
+                                description}}{{description}}{{else}}<span class="text-muted">Not provided</span>{{/if}}
                             </div>
+
                         </div>
 
                     </div>
 
                 </div>
 
-
-                <!-- ACTIVITIES -->
+                <!-- ==========================================
+                     ACTIVITIES
+                =========================================== -->
 
                 <div class="tab-pane fade {{#if tab_activities}}show active{{/if}}" id="project-activities"
                     role="tabpanel" aria-labelledby="project-activities-tab">
@@ -294,17 +600,21 @@
                         hx-get="/projects/{{project_id}}/activities" hx-trigger="load" hx-swap="innerHTML" {{/if}}>
 
                         <div class="text-center text-muted py-4">
+
                             <i class="bi bi-arrow-repeat me-2"></i>
+
                             Select Activities to load project activities.
+
                         </div>
 
                     </div>
 
                 </div>
 
+                <!-- ==========================================
+                     MEMBERS
+                =========================================== -->
 
-
-                <!-- MEMBERS -->
                 <div class="tab-pane fade {{#if tab_members}}show active{{/if}}" id="project-members" role="tabpanel"
                     aria-labelledby="project-members-tab">
 
@@ -313,7 +623,8 @@
 
                         <div class="text-center text-muted py-4">
 
-                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                            <span class="spinner-border spinner-border-sm me-2" role="status">
+                            </span>
 
                             Loading project members...
 
@@ -323,7 +634,10 @@
 
                 </div>
 
-                <!-- MATERIALS -->
+                <!-- ==========================================
+                     MATERIALS
+                =========================================== -->
+
                 <div class="tab-pane fade {{#if tab_materials}}show active{{/if}}" id="project-materials"
                     role="tabpanel" aria-labelledby="project-materials-tab">
 
@@ -332,7 +646,8 @@
 
                         <div class="text-center text-muted py-4">
 
-                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                            <span class="spinner-border spinner-border-sm me-2" role="status">
+                            </span>
 
                             Loading material requirements...
 
@@ -342,16 +657,20 @@
 
                 </div>
 
-                <!-- PURCHASE ORDERS -->
+                <!-- ==========================================
+                     PURCHASE ORDERS
+                =========================================== -->
+
                 <div class="tab-pane fade {{#if tab_orders}}show active{{/if}}" id="project-orders" role="tabpanel"
                     aria-labelledby="project-orders-tab">
 
-                    <div id="project-po-content" hx-get="/project-purchase-orders?project_id={{project_id}}"
-                        hx-trigger="load" hx-target="this" hx-swap="innerHTML">
+                    <div id="project-po-content" hx-get="{{poInitialUrl}}" hx-trigger="load" hx-target="this"
+                        hx-swap="innerHTML">
 
                         <div class="text-center text-muted py-4">
 
-                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                            <span class="spinner-border spinner-border-sm me-2" role="status">
+                            </span>
 
                             Loading project purchase orders...
 

@@ -5,7 +5,7 @@
     <!-- Column Headers -->
     <div class="row g-0 align-items-center bg-light border-bottom py-2 px-3 d-none d-lg-flex">
 
-        <div class="col-lg-2 fw-semibold small">
+        <div class="col-lg-3 fw-semibold small">
             PO Number
         </div>
 
@@ -18,11 +18,7 @@
         </div>
 
         <div class="col-lg-1 text-center fw-semibold small">
-            Order Date
-        </div>
-
-        <div class="col-lg-1 text-center fw-semibold small">
-            Expected Delivery Date
+            Required Date
         </div>
 
         <div class="col-lg-1 text-center fw-semibold small">
@@ -41,25 +37,29 @@
 
     <div class="border-bottom px-3 py-3">
 
-        <div class="row g-2 align-items-center">
+        <div class="row g-0 align-items-center">
+
 
             <!-- PO Number and Expand/Collapse Button -->
-            <div class="col-12 col-lg-2">
+            <div class="col-12 col-lg-3 pe-lg-3 mb-2 mb-lg-0">
 
                 <div class="d-flex align-items-center gap-2">
 
-                    <button type="button" class="btn btn-sm btn-outline-secondary detail-expand-btn"
+                    <button type="button" class="btn btn-sm btn-outline-secondary detail-expand-btn flex-shrink-0"
                         data-bs-toggle="collapse" data-bs-target="#{{collapseId}}" aria-expanded="false"
                         aria-controls="{{collapseId}}" aria-label="Toggle purchase order details"
                         title="Show Purchase Order Details" hx-get="{{detailsUrl}}" hx-trigger="click once"
                         hx-target="#{{contentId}}" hx-swap="innerHTML">
 
-                        <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                        <i class="bi bi-chevron-down" aria-hidden="true">
+                        </i>
 
                     </button>
 
-                    <div class="fw-semibold" style="overflow-wrap: anywhere;">
+                    <div class="fw-semibold" style="min-width: 0; overflow-wrap: anywhere;">
+
                         {{poNumber}}
+
                     </div>
 
                 </div>
@@ -68,70 +68,64 @@
 
 
             <!-- Material -->
-            <div class="col-12 col-lg-3">
+            <div class="col-12 col-lg-3 pe-lg-3 mb-2 mb-lg-0">
 
                 <span class="d-lg-none text-muted small d-block">
                     Material
                 </span>
 
                 <div style="overflow-wrap: anywhere;">
+
                     {{materials}}
+
                 </div>
 
             </div>
 
 
             <!-- Supplier -->
-            <div class="col-12 col-lg-2">
+            <div class="col-12 col-lg-2 pe-lg-2 mb-2 mb-lg-0">
 
                 <span class="d-lg-none text-muted small d-block">
                     Supplier
                 </span>
 
                 <div style="overflow-wrap: anywhere;">
+
                     {{supplier}}
+
                 </div>
 
             </div>
 
 
-            <!-- Order Date -->
-            <div class="col-6 col-lg-1 text-lg-center">
+            <!-- Required Date -->
+            <div class="col-6 col-lg-1 text-lg-center mb-2 mb-lg-0">
 
                 <span class="d-lg-none text-muted small d-block">
-                    Order Date
+                    Required Date
                 </span>
 
-                <span class="text-nowrap">
-                    {{orderDate}}
-                </span>
+                <span class="text-nowrap small">
 
-            </div>
+                    {{requiredDate}}
 
-
-            <!-- Expected Delivery Date -->
-            <div class="col-6 col-lg-1 text-lg-center">
-
-                <span class="d-lg-none text-muted small d-block">
-                    Expected Delivery Date
-                </span>
-
-                <span class="text-nowrap">
-                    {{expectedDeliveryDate}}
                 </span>
 
             </div>
 
 
             <!-- Purchase Order Status -->
-            <div class="col-6 col-lg-1 text-lg-center">
+            <div class="col-6 col-lg-1 text-lg-center mb-2 mb-lg-0">
 
                 <span class="d-lg-none text-muted small d-block">
                     Status
                 </span>
 
                 <span class="badge {{statusBadge}}">
+
                     {{status}}
+
                 </span>
 
             </div>
@@ -145,10 +139,13 @@
                 </span>
 
                 <span class="text-nowrap">
+
                     {{totalAmount}}
+
                 </span>
 
             </div>
+
 
         </div>
 
@@ -171,20 +168,25 @@
 
         </div>
 
+
     </div>
 
 
     {{else}}
 
+
     <!-- No Purchase Orders -->
     <div class="text-center text-muted py-4">
 
         <i class="bi bi-inbox me-2"></i>
+
         No purchase orders found.
 
     </div>
 
+
     {{/each}}
+
 
 </div>
 
@@ -198,6 +200,7 @@
 
         <ul class="pagination pagination-sm mb-0 flex-wrap justify-content-center">
 
+
             <!-- First -->
             <li class="page-item {{#unless hasPrevious}}disabled{{/unless}}">
 
@@ -205,7 +208,9 @@
 
                 <button type="button" class="page-link" hx-get="{{firstUrl}}" hx-target="#po-results"
                     hx-swap="innerHTML">
+
                     First
+
                 </button>
 
                 {{else}}
@@ -224,7 +229,9 @@
 
                 <button type="button" class="page-link" hx-get="{{previousUrl}}" hx-target="#po-results"
                     hx-swap="innerHTML">
+
                     Previous
+
                 </button>
 
                 {{else}}
@@ -244,13 +251,17 @@
                 {{#if active}}
 
                 <span class="page-link" aria-current="page">
+
                     {{number}}
+
                 </span>
 
                 {{else}}
 
                 <button type="button" class="page-link" hx-get="{{url}}" hx-target="#po-results" hx-swap="innerHTML">
+
                     {{number}}
+
                 </button>
 
                 {{/if}}
@@ -267,7 +278,9 @@
 
                 <button type="button" class="page-link" hx-get="{{nextUrl}}" hx-target="#po-results"
                     hx-swap="innerHTML">
+
                     Next
+
                 </button>
 
                 {{else}}
@@ -286,7 +299,9 @@
 
                 <button type="button" class="page-link" hx-get="{{lastUrl}}" hx-target="#po-results"
                     hx-swap="innerHTML">
+
                     Last
+
                 </button>
 
                 {{else}}
@@ -296,6 +311,7 @@
                 {{/if}}
 
             </li>
+
 
         </ul>
 
