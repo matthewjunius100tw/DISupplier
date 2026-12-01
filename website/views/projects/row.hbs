@@ -8,7 +8,6 @@
 
             <div class="d-flex align-items-center gap-2">
 
-
                 <!-- Expand / Collapse Project Information -->
                 <button type="button" class="btn btn-sm btn-outline-secondary detail-expand-btn"
                     data-bs-toggle="collapse" data-bs-target="#project-details-{{project_id}}" aria-expanded="false"
@@ -19,8 +18,9 @@
 
                 </button>
 
-
-                <span class="fw-semibold">{{project_name}}</span>
+                <span class="fw-semibold">
+                    {{project_name}}
+                </span>
 
             </div>
 
@@ -33,42 +33,50 @@
 
         <!-- Location -->
         <td style="overflow-wrap: anywhere;">
+
             {{#if location}}
             {{location}}
             {{else}}
             -
             {{/if}}
+
         </td>
 
         <!-- Period -->
         <td class="small">
 
             <div class="text-nowrap">
+
                 {{#if start_date_display}}
                 {{start_date_display}}
                 {{else}}
                 TBD
                 {{/if}}
+
             </div>
 
             <div class="text-nowrap text-muted">
+
                 to
+
                 {{#if end_date_display}}
                 {{end_date_display}}
                 {{else}}
                 TBD
                 {{/if}}
+
             </div>
 
         </td>
 
         <!-- Status -->
         <td class="text-center">
+
             <span class="badge {{status_badge}}">
                 {{status_name}}
             </span>
-        </td>
 
+        </td>
 
         <!-- Actions -->
         <td class="text-center">
@@ -84,6 +92,7 @@
 
                         <i class="bi bi-pencil-square me-1"></i>
                         Edit
+
                     </button>
 
                     <!-- Delete Project -->
@@ -94,16 +103,18 @@
 
                         <i class="bi bi-lock me-1"></i>
                         Delete
+
                     </button>
 
                     {{else}}
 
                     <button type="button" class="btn btn-danger btn-sm text-nowrap" hx-delete="/projects/{{project_id}}"
-                        hx-target="closest tbody" hx-swap="outerHTML"
+                        hx-target="#project-message" hx-swap="innerHTML" hx-disable="this"
                         hx-confirm="This project has no linked records. Are you sure you want to permanently delete it?">
 
                         <i class="bi bi-trash3 me-1"></i>
                         Delete
+
                     </button>
 
                     {{/if}}
@@ -116,30 +127,67 @@
 
                     <i class="bi bi-folder2-open me-1"></i>
                     Project Details
+
                 </button>
 
             </div>
 
         </td>
 
-
     </tr>
 
     <!-- Expandable Project Information -->
     <tr>
+
         <td colspan="6" class="p-0 border-0">
 
             <div class="collapse" id="project-details-{{project_id}}">
 
                 <div class="border rounded p-3 bg-light m-2">
 
-
                     <h6 class="mb-3">
+
                         <i class="bi bi-info-circle me-2"></i>
                         Project Information
+
                     </h6>
 
                     <div class="row g-3">
+
+                        <!-- Company Code -->
+                        <div class="col-md-4">
+
+                            <div class="small text-muted mb-1">
+                                Company Code
+                            </div>
+
+                            <code>{{company_code}}</code>
+
+                        </div>
+
+                        <!-- Project Code -->
+                        <div class="col-md-4">
+
+                            <div class="small text-muted mb-1">
+                                Project Code
+                            </div>
+
+                            <code>{{project_code}}</code>
+
+                        </div>
+
+                        <!-- Project Reference -->
+                        <div class="col-md-4">
+
+                            <div class="small text-muted mb-1">
+                                Project Reference
+                            </div>
+
+                            <code class="fw-semibold">
+                                {{project_reference}}
+                            </code>
+
+                        </div>
 
                         <!-- Project Description -->
                         <div class="col-12">
@@ -148,42 +196,47 @@
                                 Description
                             </div>
 
-                            <div style="white-space: pre-line; overflow-wrap: anywhere;">
-                                {{#if description}}
-                                {{description}}
-                                {{else}}
-                                <span class="text-muted">Not provided</span>
-                                {{/if}}
+                            <div style="white-space: pre-line; overflow-wrap: anywhere;">{{#if
+                                description}}{{description}}{{else}}<span class="text-muted">Not provided</span>{{/if}}
                             </div>
 
                         </div>
-
                         <!-- Start Date -->
                         <div class="col-md-6">
+
                             <div class="small text-muted mb-1">
                                 Start Date
                             </div>
+
                             <div>
+
                                 {{#if start_date_display}}
                                 {{start_date_display}}
                                 {{else}}
                                 TBD
                                 {{/if}}
+
                             </div>
+
                         </div>
 
                         <!-- End Date -->
                         <div class="col-md-6">
+
                             <div class="small text-muted mb-1">
                                 End Date
                             </div>
+
                             <div>
+
                                 {{#if end_date_display}}
                                 {{end_date_display}}
                                 {{else}}
                                 TBD
                                 {{/if}}
+
                             </div>
+
                         </div>
 
                         <!-- Relationship Summary -->
@@ -193,31 +246,43 @@
 
                             <div class="row g-3">
 
+                                <!-- Members -->
                                 <div class="col-md-4">
+
                                     <div class="small text-muted mb-1">
                                         Members
                                     </div>
+
                                     <span class="badge bg-secondary">
                                         {{members_count}}
                                     </span>
+
                                 </div>
 
+                                <!-- Activities -->
                                 <div class="col-md-4">
+
                                     <div class="small text-muted mb-1">
                                         Activities
                                     </div>
+
                                     <span class="badge bg-secondary">
                                         {{activities_count}}
                                     </span>
+
                                 </div>
 
+                                <!-- Purchase Orders -->
                                 <div class="col-md-4">
+
                                     <div class="small text-muted mb-1">
                                         Purchase Orders
                                     </div>
+
                                     <span class="badge bg-secondary">
                                         {{orders_count}}
                                     </span>
+
                                 </div>
 
                             </div>
@@ -225,7 +290,6 @@
                         </div>
 
                     </div>
-
 
                 </div>
 
