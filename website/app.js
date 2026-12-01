@@ -215,6 +215,20 @@ procurement.connection = connection;
 app.use('/procurement', procurement);
 
 
+/* ==========================================
+   PHASE D — CENTRALIZED DELIVERY MANAGEMENT
+========================================== */
+
+// Centralized Delivery Management
+const deliveries = require('./routes/deliveries');
+
+// Share the database connection with the deliveries router
+deliveries.connection = connection;
+
+// Register Centralized Delivery routes
+app.use('/deliveries', deliveries);
+
+
 // Start web server
 app.listen(80, () => {
     console.log('DISupplier web server listening on port 80!');
