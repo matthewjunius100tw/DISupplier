@@ -120,6 +120,9 @@ async function queryOrders(extraSQL, params, user) {
             row.quality_score = formatScore(row.quality_score);
             row.delivery_score = formatScore(row.delivery_score);
             row.service_score = formatScore(row.service_score);
+
+            // Only the person who evaluated, or an Administrator, may change it
+            row.can_change = user.is_admin || row.evaluated_by === user.user_id;
         }
     });
 
@@ -404,12 +407,12 @@ router.get('/report', async (req, res) => {
 });
 
 
-// READ: One purchase order as a row, or as the evaluation form
+// READ: One purchase order as a row, or as the evaluation form (new / edit)
 router.get('/orders/:id/:view', async (req, res) => {
 
     const view = req.params.view;
 
-    if (!['row', 'new'].includes(view)) {
+    if (!['row', 'new', 'edit'].includes(view)) {
         return res.status(404).send('Page not found.');
     }
 
@@ -426,6 +429,10 @@ router.get('/orders/:id/:view', async (req, res) => {
 
         if (view === 'new' && order.evaluation_id) {
             return sendError(res, 409, 'This purchase order has already been evaluated.');
+        }
+
+        if (view === 'edit' && (!order.evaluation_id || !order.can_change)) {
+            return sendError(res, 403, 'Only the evaluator or an Administrator can edit this evaluation.');
         }
 
         res.render('evaluations/form', order);
@@ -480,6 +487,69 @@ router.post('/', async (req, res) => {
 
         console.error('Error saving evaluation:', err);
         sendError(res, 500, 'Unable to save the evaluation.');
+    }
+});
+
+
+// Helper: find an evaluation and check whether the signed-in user may change it
+async function findEditableEvaluation(evaluation_id, user) {
+
+    const [rows] = await router.connection.promise().execute(`
+        SELECT e.evaluation_id, e.evaluated_by, po.po_number
+        FROM supplier_evaluations e
+        JOIN purchase_orders po ON e.purchase_order_id = po.purchase_order_id
+        WHERE e.evaluation_id = ?
+    `, [evaluation_id]);
+
+    if (rows.length === 0) {
+        return { error: [404, 'Evaluation not found.'] };
+    }
+
+    if (!user.is_admin && rows[0].evaluated_by !== user.user_id) {
+        return { error: [403, 'Only the evaluator or an Administrator can change this evaluation.'] };
+    }
+
+    return { evaluation: rows[0] };
+}
+
+
+// UPDATE: Change the scores or comments of an evaluation
+router.put('/:id', async (req, res) => {
+
+    const evaluation = readEvaluationForm(req.body);
+
+    const error = validateEvaluation(evaluation);
+    if (error) {
+        return sendError(res, 400, error);
+    }
+
+    try {
+        const found = await findEditableEvaluation(req.params.id, req.user);
+
+        if (found.error) {
+            return sendError(res, found.error[0], found.error[1]);
+        }
+
+        await router.connection.promise().execute(`
+            UPDATE supplier_evaluations
+            SET quality_score = ?,
+                delivery_score = ?,
+                service_score = ?,
+                comments = ?
+            WHERE evaluation_id = ?
+        `, [
+            evaluation.quality_score,
+            evaluation.delivery_score,
+            evaluation.service_score,
+            evaluation.comments || null,
+            req.params.id
+        ]);
+
+        sendSuccess(res, 'Evaluation for ' + found.evaluation.po_number + ' updated!');
+
+    } catch (err) {
+        console.error('Error updating evaluation:', err);
+        sendError(res, 500, 'Unable to update the evaluation.');
     }
 });
 
