@@ -46,7 +46,11 @@ const SELECT_ORDERS = `
         s.status_name,
         p.project_name,
         CONCAT(c.company_code, '-', p.project_code) AS project_reference,
-        sp.supplier_name
+        sp.supplier_name,
+        EXISTS (
+            SELECT 1 FROM supplier_evaluations e
+            WHERE e.purchase_order_id = po.purchase_order_id
+        ) AS is_evaluated
 
     FROM purchase_orders po
     JOIN statuses s
@@ -107,7 +111,7 @@ function sendSuccess(res, message) {
 
 // Helper: items (with quantities received so far) and delivery history
 // for the purchase orders shown on the page
-async function addDetails(orders) {
+async function addDetails(orders, user) {
 
     if (orders.length === 0) {
         return orders;
@@ -145,6 +149,7 @@ async function addDetails(orders) {
             d.delivery_id,
             d.purchase_order_id,
             d.delivery_number,
+            d.received_by,
             DATE_FORMAT(COALESCE(d.actual_arrival_at, d.received_at, d.scheduled_date), '%Y-%m-%d') AS arrival_date,
             ds.status_name,
             CONCAT(u.first_name, ' ', u.last_name) AS received_by_name,
@@ -159,7 +164,7 @@ async function addDetails(orders) {
         LEFT JOIN delivery_items di
             ON di.delivery_id = d.delivery_id
         WHERE d.purchase_order_id IN (${placeholders})
-        GROUP BY d.delivery_id, d.purchase_order_id, d.delivery_number, arrival_date,
+        GROUP BY d.delivery_id, d.purchase_order_id, d.delivery_number, d.received_by, arrival_date,
             ds.status_name, received_by_name, d.notes, d.created_at
         ORDER BY d.created_at, d.delivery_number
     `, ids);
@@ -190,9 +195,11 @@ async function addDetails(orders) {
                 };
             });
 
-        order.deliveries = deliveries
-            .filter((delivery) => delivery.purchase_order_id === order.purchase_order_id)
-            .map((delivery) => ({
+        const orderDeliveries = deliveries
+            .filter((delivery) => delivery.purchase_order_id === order.purchase_order_id);
+
+        order.deliveries = orderDeliveries
+            .map((delivery, index) => ({
                 delivery_id: delivery.delivery_id,
                 delivery_number: delivery.delivery_number,
                 arrival_date: delivery.arrival_date,
@@ -201,7 +208,16 @@ async function addDetails(orders) {
                 notes: delivery.notes,
                 accepted_text: formatQuantity(delivery.accepted_quantity),
                 rejected_text: formatQuantity(delivery.rejected_quantity),
-                has_rejected: Number(delivery.rejected_quantity) > 0
+                has_rejected: Number(delivery.rejected_quantity) > 0,
+
+                // Only the latest delivery can be undone, by the person who recorded it or an
+                // Administrator, and not after the supplier has been evaluated.
+                // Historical deliveries (no "received by") cannot be undone.
+                can_undo: index === orderDeliveries.length - 1 &&
+                    Boolean(delivery.received_by) &&
+                    !order.is_evaluated &&
+                    Boolean(user) &&
+                    (user.is_admin || delivery.received_by === user.user_id)
             }));
 
         // Progress = accepted quantity / ordered quantity (all items)
@@ -222,14 +238,14 @@ async function addDetails(orders) {
 
 
 // Helper: one purchase order with its items and deliveries
-async function findOrder(purchase_order_id) {
+async function findOrder(purchase_order_id, user) {
 
     const [rows] = await router.connection.promise().execute(
         SELECT_ORDERS + ' WHERE po.purchase_order_id = ?',
         [purchase_order_id]
     );
 
-    await addDetails(rows);
+    await addDetails(rows, user);
 
     return rows[0] || null;
 }
@@ -294,7 +310,7 @@ async function loadCounts() {
 
 
 // Helper: search, filter and paginate purchase orders
-async function findOrders(query) {
+async function findOrders(query, user) {
 
     const text = (value) =>
         typeof value === 'string' ? value.trim() : '';
@@ -360,7 +376,7 @@ async function findOrders(query) {
         params
     );
 
-    await addDetails(rows);
+    await addDetails(rows, user);
 
     // Display up to five consecutive page numbers
     const visibleCount = Math.min(5, totalPages);
@@ -409,7 +425,7 @@ async function findOrders(query) {
 router.get('/', async (req, res) => {
 
     try {
-        const result = await findOrders(req.query);
+        const result = await findOrders(req.query, req.user);
 
         result.counts = await loadCounts();
         result.projects = await loadProjects();
@@ -431,7 +447,7 @@ router.get('/', async (req, res) => {
 router.get('/list', async (req, res) => {
 
     try {
-        res.render('receiving/results', await findOrders(req.query));
+        res.render('receiving/results', await findOrders(req.query, req.user));
 
     } catch (err) {
         console.error('Error loading purchase orders for receiving:', err);
@@ -510,7 +526,7 @@ router.get('/:id/:view', async (req, res) => {
     }
 
     try {
-        const order = await findOrder(req.params.id);
+        const order = await findOrder(req.params.id, req.user);
 
         if (!order) {
             return sendError(res, 404, 'Purchase order not found.');
@@ -736,6 +752,114 @@ router.post('/:id/deliveries', async (req, res) => {
         }
         console.error('Error recording delivery:', err);
         sendError(res, 500, 'Unable to record the delivery.', formMessage);
+
+    } finally {
+        if (connection) {
+            connection.release();
+        }
+    }
+});
+
+
+// DELETE: Undo the latest delivery of a purchase order (e.g. recorded by mistake).
+// A Completed purchase order goes back to Confirmed.
+router.delete('/deliveries/:deliveryId', async (req, res) => {
+
+    let connection;
+
+    try {
+        connection = await receivingPool.getConnection();
+        await connection.beginTransaction();
+
+        // 1. The delivery and its purchase order (locked)
+        const [rows] = await connection.execute(`
+            SELECT
+                d.delivery_id,
+                d.purchase_order_id,
+                d.delivery_number,
+                d.received_by,
+                po.po_number,
+                s.status_name,
+                EXISTS (
+                    SELECT 1 FROM supplier_evaluations e
+                    WHERE e.purchase_order_id = po.purchase_order_id
+                ) AS is_evaluated
+            FROM deliveries d
+            JOIN purchase_orders po ON d.purchase_order_id = po.purchase_order_id
+            JOIN statuses s ON po.status_id = s.status_id
+            WHERE d.delivery_id = ?
+            FOR UPDATE
+        `, [req.params.deliveryId]);
+
+        if (rows.length === 0) {
+            await connection.rollback();
+            return sendError(res, 404, 'Delivery not found. Please refresh the page.');
+        }
+
+        const delivery = rows[0];
+
+        // 2. Check the rules (the same rules that show the Undo button)
+        if (!delivery.received_by) {
+            await connection.rollback();
+            return sendError(res, 409, 'Historical deliveries cannot be undone.');
+        }
+
+        if (!req.user.is_admin && delivery.received_by !== req.user.user_id) {
+            await connection.rollback();
+            return sendError(res, 403,
+                'Only the person who recorded this delivery, or an Administrator, can undo it.');
+        }
+
+        if (delivery.is_evaluated) {
+            await connection.rollback();
+            return sendError(res, 409,
+                'The supplier of this purchase order has already been evaluated. ' +
+                'Delete the evaluation first if the delivery must be undone.');
+        }
+
+        const [latest] = await connection.execute(`
+            SELECT delivery_id
+            FROM deliveries
+            WHERE purchase_order_id = ?
+            ORDER BY created_at DESC, delivery_number DESC
+            LIMIT 1
+        `, [delivery.purchase_order_id]);
+
+        if (latest[0].delivery_id !== delivery.delivery_id) {
+            await connection.rollback();
+            return sendError(res, 409, 'Only the latest delivery of a purchase order can be undone.');
+        }
+
+        // 3. Remove the delivery and its quantities
+        await connection.execute('DELETE FROM delivery_items WHERE delivery_id = ?', [delivery.delivery_id]);
+        await connection.execute('DELETE FROM deliveries WHERE delivery_id = ?', [delivery.delivery_id]);
+
+        // 4. Not everything is received any more: Completed -> Confirmed
+        //    (the status history is recorded by the database trigger)
+        if (delivery.status_name === 'Completed') {
+            await connection.execute(`
+                UPDATE purchase_orders
+                SET status_id = (
+                    SELECT status_id FROM statuses
+                    WHERE status_type = 'Purchase Order' AND status_name = 'Confirmed'
+                )
+                WHERE purchase_order_id = ?
+            `, [delivery.purchase_order_id]);
+        }
+
+        await connection.commit();
+
+        sendSuccess(res, `Delivery ${delivery.delivery_number} has been undone.` +
+            (delivery.status_name === 'Completed'
+                ? ` ${delivery.po_number} is back to Confirmed.`
+                : ''));
+
+    } catch (err) {
+        if (connection) {
+            await connection.rollback().catch(() => {});
+        }
+        console.error('Error undoing delivery:', err);
+        sendError(res, 500, 'Unable to undo the delivery.');
 
     } finally {
         if (connection) {

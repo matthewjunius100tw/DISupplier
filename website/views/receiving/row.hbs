@@ -172,6 +172,19 @@
                                         <td>
                                             <code class="small">{{delivery_number}}</code>
                                             <div class="small text-muted">{{status_name}}</div>
+
+                                            {{#if can_undo}}
+                                            {{#if @root.can.receiving.manage}}
+                                            <!-- Undo: remove this delivery (recorded by mistake) -->
+                                            <button type="button" class="btn btn-outline-danger btn-sm mt-1"
+                                                hx-delete="/receiving/deliveries/{{delivery_id}}" hx-target="#receiving-message"
+                                                hx-swap="innerHTML" hx-disable="this"
+                                                hx-confirm="Undo delivery {{delivery_number}}? Its quantities will be removed{{#if ../is_completed}} and the purchase order will go back to Confirmed{{/if}}.">
+                                                <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                                Undo
+                                            </button>
+                                            {{/if}}
+                                            {{/if}}
                                         </td>
                                         <td class="text-nowrap">{{arrival_date}}</td>
                                         <td>{{received_by_name}}</td>
