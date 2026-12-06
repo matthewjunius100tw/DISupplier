@@ -55,7 +55,24 @@
             <div class="d-flex flex-column align-items-center gap-1">
 
                 {{#if is_issued}}
+
+                {{#if @root.can.purchaseOrders.manage}}
+
+                <!-- Confirm Order: the supplier accepted the purchase order -->
+                <button type="button" class="btn btn-primary btn-sm" style="min-width: 130px;"
+                    hx-put="/receiving/{{purchase_order_id}}/confirm" hx-target="#receiving-message"
+                    hx-swap="innerHTML" hx-disable="this"
+                    hx-confirm="Has the supplier confirmed {{po_number}}?">
+                    <i class="bi bi-check2-square me-1"></i>
+                    Confirm Order
+                </button>
+
+                {{else}}
+
                 <span class="small text-muted">Waiting for supplier</span>
+
+                {{/if}}
+
                 {{/if}}
 
                 {{#if is_confirmed}}

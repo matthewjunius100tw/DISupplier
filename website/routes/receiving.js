@@ -1,4 +1,5 @@
 const express = require('express');
+const auth = require('../utils/auth');
 
 const router = express.Router();
 
@@ -64,6 +65,27 @@ function sendError(res, status, message) {
         <div class="alert alert-danger d-flex align-items-center py-2" role="alert"
             hx-on:load="setTimeout(() => this.remove(), 5000);">
             <i class="bi bi-exclamation-triangle me-2"></i>
+            <span class="flex-grow-1">${message}</span>
+            <button type="button" class="btn-close ms-3 flex-shrink-0"
+                data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    `);
+}
+
+
+// Helper: show a success message and refresh the summary and the order table
+function sendSuccess(res, message) {
+
+    res.set('HX-Retarget', '#receiving-message');
+    res.set('HX-Reswap', 'innerHTML');
+
+    // Tells #receiving-summary and #receiving-results to reload themselves
+    res.set('HX-Trigger', 'receiving-changed');
+
+    return res.send(`
+        <div class="alert alert-success d-flex align-items-center py-2" role="status"
+            hx-on:load="setTimeout(() => this.remove(), 5000);">
+            <i class="bi bi-check-circle me-2"></i>
             <span class="flex-grow-1">${message}</span>
             <button type="button" class="btn-close ms-3 flex-shrink-0"
                 data-bs-dismiss="alert" aria-label="Close"></button>
@@ -364,6 +386,66 @@ router.get('/list', async (req, res) => {
     } catch (err) {
         console.error('Error loading purchase orders for receiving:', err);
         sendError(res, 500, 'Unable to retrieve purchase orders.');
+    }
+});
+
+
+// READ: Summary cards (reloaded after every change)
+router.get('/summary', async (req, res) => {
+
+    try {
+        res.render('receiving/summary', { counts: await loadCounts() });
+
+    } catch (err) {
+        console.error('Error loading receiving summary:', err);
+        sendError(res, 500, 'Unable to retrieve the summary.');
+    }
+});
+
+
+// UPDATE: The supplier confirmed the order (Issued -> Confirmed)
+router.put('/:id/confirm', async (req, res) => {
+
+    // Recording the supplier's confirmation is a purchase order change,
+    // so only roles that manage purchase orders may do it
+    if (!res.locals.can.purchaseOrders.manage) {
+        return auth.deny(req, res,
+            'Only Administrators and Procurement Officers can confirm purchase orders.');
+    }
+
+    try {
+        const db = router.connection.promise();
+
+        // Only an Issued purchase order can be confirmed
+        // (the status history is recorded by the database trigger)
+        const [result] = await db.execute(`
+            UPDATE purchase_orders po
+            JOIN statuses current_status
+                ON po.status_id = current_status.status_id
+            JOIN statuses confirmed
+                ON confirmed.status_type = 'Purchase Order'
+               AND confirmed.status_name = 'Confirmed'
+            SET po.status_id = confirmed.status_id
+            WHERE po.purchase_order_id = ?
+              AND current_status.status_name = 'Issued'
+        `, [req.params.id]);
+
+        if (result.affectedRows === 0) {
+            return sendError(res, 409,
+                'This purchase order is no longer waiting for confirmation. Please refresh the page.');
+        }
+
+        const [rows] = await db.execute(
+            'SELECT po_number FROM purchase_orders WHERE purchase_order_id = ?',
+            [req.params.id]
+        );
+
+        sendSuccess(res,
+            `${rows[0].po_number} has been confirmed by the supplier and is ready to receive.`);
+
+    } catch (err) {
+        console.error('Error confirming purchase order:', err);
+        sendError(res, 500, 'Unable to confirm the purchase order.');
     }
 });
 
