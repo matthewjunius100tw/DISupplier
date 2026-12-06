@@ -8,6 +8,8 @@
     <!-- Server messages -->
     <div id="supplier-message"></div>
 
+    <!-- Only roles that can manage this page see the Add form (utils/permissions.js) -->
+    {{#if can.suppliers.manage}}
     <!-- Add Supplier -->
     <div class="card mb-4">
 
@@ -94,6 +96,7 @@
 
         </div>
     </div>
+    {{/if}}
 
     <!-- Search -->
     <div class="row g-2 mb-3">

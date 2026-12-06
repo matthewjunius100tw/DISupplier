@@ -26,7 +26,7 @@
     <!-- Status -->
     <td class="text-center text-nowrap">
 
-        <button type="button" class="btn btn-sm {{#if is_active}}btn-primary{{else}}btn-secondary{{/if}}"
+        <button type="button" class="btn btn-sm {{#if is_active}}btn-primary{{else}}btn-secondary{{/if}}" {{#unless @root.can.materialCategories.manage}}disabled{{/unless}}
             hx-put="/material-categories/{{category_id}}/status" hx-target="closest tr" hx-swap="outerHTML"
             hx-confirm="Are you sure you want to change this category's status?">
 
@@ -46,6 +46,8 @@
     <td class="text-center">
 
         <div class="d-flex flex-column align-items-center gap-2">
+
+            {{#if @root.can.materialCategories.manage}}
 
             <!-- Edit Category -->
             <button type="button" class="btn btn-primary btn-sm" style="width: 90px;"
@@ -74,6 +76,12 @@
                 <i class="bi bi-trash3 me-1"></i>
                 Delete
             </button>
+
+            {{/if}}
+
+            {{else}}
+
+            <span class="small text-muted"><i class="bi bi-eye me-1"></i>View only</span>
 
             {{/if}}
 
