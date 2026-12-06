@@ -76,11 +76,34 @@
                 {{/if}}
 
                 {{#if is_confirmed}}
+
+                {{#if @root.can.receiving.manage}}
+
+                <!-- Record Delivery: opens the delivery form in this row -->
+                <button type="button" class="btn btn-success btn-sm" style="min-width: 130px;"
+                    hx-get="/receiving/{{purchase_order_id}}/new" hx-target="closest tbody" hx-swap="outerHTML">
+                    <i class="bi bi-box-arrow-in-down me-1"></i>
+                    Record Delivery
+                </button>
+
+                {{else}}
+
                 <span class="small text-muted">Waiting for delivery</span>
+
+                {{/if}}
+
                 {{/if}}
 
                 {{#if is_completed}}
+
                 <span class="small text-success"><i class="bi bi-check-circle me-1"></i>Fully received</span>
+
+                <!-- Next step of the story: evaluate the supplier of this order -->
+                <a href="/evaluations?q={{po_number}}" hx-get="/evaluations?q={{po_number}}" hx-target="#main"
+                    hx-swap="innerHTML" hx-push-url="true" class="small">
+                    Supplier Evaluation
+                </a>
+
                 {{/if}}
 
             </div>

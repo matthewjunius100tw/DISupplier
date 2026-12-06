@@ -1,7 +1,18 @@
 const express = require('express');
+const { randomUUID } = require('node:crypto');
+const mysqlPromise = require('mysql2/promise');
+const config = require('../config');
 const auth = require('../utils/auth');
 
 const router = express.Router();
+
+// Dedicated database connections for the delivery transaction
+// (the same approach as the purchase order routes)
+const receivingPool = mysqlPromise.createPool({
+    ...config.db,
+    waitForConnections: true,
+    connectionLimit: 3
+});
 
 // Purchase order pagination settings
 const PAGE_SIZE_OPTIONS = [25, 50, 100];
@@ -55,10 +66,10 @@ function formatQuantity(value) {
 }
 
 
-// Helper: display an error message above the table
-function sendError(res, status, message) {
+// Helper: display an error message above the table (or inside a form)
+function sendError(res, status, message, target = '#receiving-message') {
 
-    res.set('HX-Retarget', '#receiving-message');
+    res.set('HX-Retarget', target);
     res.set('HX-Reswap', 'innerHTML');
 
     return res.status(status).send(`
@@ -173,6 +184,8 @@ async function addDetails(orders) {
                     accepted_text: formatQuantity(accepted),
                     rejected_text: formatQuantity(item.rejected_quantity),
                     remaining_text: formatQuantity(Math.max(ordered - accepted, 0)),
+                    remaining_input: String(Number(Math.max(ordered - accepted, 0).toFixed(3))),
+                    is_open: ordered - accepted > 0,
                     has_rejected: Number(item.rejected_quantity) > 0
                 };
             });
@@ -205,6 +218,43 @@ async function addDetails(orders) {
     });
 
     return orders;
+}
+
+
+// Helper: one purchase order with its items and deliveries
+async function findOrder(purchase_order_id) {
+
+    const [rows] = await router.connection.promise().execute(
+        SELECT_ORDERS + ' WHERE po.purchase_order_id = ?',
+        [purchase_order_id]
+    );
+
+    await addDetails(rows);
+
+    return rows[0] || null;
+}
+
+
+// Helper: today's date as YYYY-MM-DD (server time)
+function today() {
+    return new Date().toLocaleDateString('en-CA');
+}
+
+
+// Helper: read a quantity from the form ("" -> 0, invalid -> NaN)
+function readQuantity(value) {
+
+    const textValue = typeof value === 'string' ? value.trim() : '';
+
+    if (textValue === '') {
+        return 0;
+    }
+
+    if (!/^\d+(\.\d{1,3})?$/.test(textValue)) {
+        return NaN;
+    }
+
+    return Number(textValue);
 }
 
 
@@ -446,6 +496,251 @@ router.put('/:id/confirm', async (req, res) => {
     } catch (err) {
         console.error('Error confirming purchase order:', err);
         sendError(res, 500, 'Unable to confirm the purchase order.');
+    }
+});
+
+
+// READ: One purchase order as a table row, or with the delivery form (new)
+router.get('/:id/:view', async (req, res) => {
+
+    const view = req.params.view;
+
+    if (!['row', 'new'].includes(view)) {
+        return res.status(404).send('Page not found.');
+    }
+
+    try {
+        const order = await findOrder(req.params.id);
+
+        if (!order) {
+            return sendError(res, 404, 'Purchase order not found.');
+        }
+
+        if (view === 'new' && !order.is_confirmed) {
+            return sendError(res, 409, 'Only confirmed purchase orders can be received.');
+        }
+
+        order.today = today();
+
+        res.render(view === 'row' ? 'receiving/row' : 'receiving/form', order);
+
+    } catch (err) {
+        console.error('Error loading purchase order:', err);
+        sendError(res, 500, 'Unable to retrieve the purchase order.');
+    }
+});
+
+
+// CREATE: Record a delivery for a confirmed purchase order.
+// When every item has been fully accepted, the purchase order becomes Completed.
+router.post('/:id/deliveries', async (req, res) => {
+
+    const purchase_order_id = req.params.id;
+    const formMessage = '#receiving-form-message-' + purchase_order_id;
+
+    const body = req.body || {};
+    const arrival_date = typeof body.arrival_date === 'string' ? body.arrival_date.trim() : '';
+    const notes = typeof body.notes === 'string' ? body.notes.trim() : '';
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(arrival_date) || Number.isNaN(Date.parse(arrival_date))) {
+        return sendError(res, 400, 'Please enter a valid arrival date.', formMessage);
+    }
+
+    if (arrival_date > today()) {
+        return sendError(res, 400, 'The arrival date cannot be in the future.', formMessage);
+    }
+
+    if (notes.length > 1000) {
+        return sendError(res, 400, 'Notes can be at most 1000 characters.', formMessage);
+    }
+
+    let connection;
+
+    try {
+        connection = await receivingPool.getConnection();
+        await connection.beginTransaction();
+
+        // 1. Lock the purchase order so two people cannot receive it at the same time
+        const [orders] = await connection.execute(`
+            SELECT
+                po.po_number,
+                DATE_FORMAT(po.order_date, '%Y-%m-%d') AS order_date,
+                DATE_FORMAT(COALESCE(po.expected_delivery_date, po.order_date), '%Y-%m-%d') AS scheduled_date,
+                s.status_name
+            FROM purchase_orders po
+            JOIN statuses s ON po.status_id = s.status_id
+            WHERE po.purchase_order_id = ?
+            FOR UPDATE
+        `, [purchase_order_id]);
+
+        if (orders.length === 0) {
+            await connection.rollback();
+            return sendError(res, 404, 'Purchase order not found.', formMessage);
+        }
+
+        const order = orders[0];
+
+        if (order.status_name !== 'Confirmed') {
+            await connection.rollback();
+            return sendError(res, 409,
+                'Only confirmed purchase orders can be received. Please refresh the page.', formMessage);
+        }
+
+        if (arrival_date < order.order_date) {
+            await connection.rollback();
+            return sendError(res, 400,
+                'The arrival date cannot be before the order date (' + order.order_date + ').', formMessage);
+        }
+
+        // 2. Items, and the quantity accepted so far
+        const [items] = await connection.execute(`
+            SELECT
+                i.po_item_id,
+                i.ordered_quantity,
+                m.material_name,
+                COALESCE(SUM(di.accepted_quantity), 0) AS accepted_quantity
+            FROM purchase_order_items i
+            JOIN project_materials_requirements r ON i.requirement_id = r.requirement_id
+            JOIN materials m ON r.material_id = m.material_id
+            LEFT JOIN delivery_items di ON di.po_item_id = i.po_item_id
+            WHERE i.purchase_order_id = ?
+            GROUP BY i.po_item_id, i.ordered_quantity, m.material_name
+        `, [purchase_order_id]);
+
+        // 3. Read and check the quantities entered for each item
+        //    delivered = accepted + rejected, and accepted cannot exceed what is still missing
+        const lines = [];
+        let fullyReceived = true;
+
+        for (const item of items) {
+
+            const remaining = Number(item.ordered_quantity) - Number(item.accepted_quantity);
+
+            if (remaining <= 0) {
+                continue;
+            }
+
+            const delivered = readQuantity(body['delivered_' + item.po_item_id]);
+            const rejected = readQuantity(body['rejected_' + item.po_item_id]);
+
+            if (Number.isNaN(delivered) || Number.isNaN(rejected)) {
+                await connection.rollback();
+                return sendError(res, 400,
+                    item.material_name + ': quantities must be numbers with at most 3 decimals.', formMessage);
+            }
+
+            if (rejected > delivered) {
+                await connection.rollback();
+                return sendError(res, 400,
+                    item.material_name + ': the rejected quantity cannot be more than the delivered quantity.', formMessage);
+            }
+
+            const accepted = delivered - rejected;
+
+            if (accepted > remaining + 0.0005) {
+                await connection.rollback();
+                return sendError(res, 400,
+                    item.material_name + ': only ' + formatQuantity(remaining) +
+                    ' can still be accepted.', formMessage);
+            }
+
+            if (delivered > 0) {
+                lines.push({ po_item_id: item.po_item_id, delivered, accepted, rejected });
+            }
+
+            if (remaining - accepted > 0.0005) {
+                fullyReceived = false;
+            }
+        }
+
+        if (lines.length === 0) {
+            await connection.rollback();
+            return sendError(res, 400,
+                'Enter the delivered quantity for at least one item.', formMessage);
+        }
+
+        // 4. Delivery number: DL-<PO number without "PO-">, then -02, -03 ... for later deliveries
+        const base = 'DL-' + order.po_number.replace(/^PO-/, '');
+
+        const [existing] = await connection.execute(
+            'SELECT delivery_number FROM deliveries WHERE purchase_order_id = ? OR delivery_number LIKE ?',
+            [purchase_order_id, base + '%']
+        );
+
+        const used = new Set(existing.map((row) => row.delivery_number));
+        let sequence = 1;
+        let delivery_number = base;
+
+        while (used.has(delivery_number)) {
+            sequence++;
+            delivery_number = base + '-' + String(sequence).padStart(2, '0');
+        }
+
+        // 5. Save the delivery and its items
+        const delivery_id = randomUUID();
+
+        await connection.execute(`
+            INSERT INTO deliveries (
+                delivery_id, purchase_order_id, status_id, received_by, delivery_number,
+                scheduled_date, actual_arrival_at, received_at, notes
+            )
+            VALUES (
+                ?, ?,
+                (SELECT status_id FROM statuses WHERE status_type = 'Delivery' AND status_name = ?),
+                ?, ?, ?, ?, NOW(), ?
+            )
+        `, [
+            delivery_id,
+            purchase_order_id,
+            fullyReceived ? 'Delivered' : 'Partially Delivered',
+            req.user.user_id,
+            delivery_number,
+            order.scheduled_date,
+            arrival_date,
+            notes || null
+        ]);
+
+        for (const line of lines) {
+            await connection.execute(`
+                INSERT INTO delivery_items (
+                    delivery_item_id, delivery_id, po_item_id,
+                    delivered_quantity, accepted_quantity, rejected_quantity
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
+            `, [randomUUID(), delivery_id, line.po_item_id, line.delivered, line.accepted, line.rejected]);
+        }
+
+        // 6. Everything received: the purchase order is Completed
+        //    (the status history is recorded by the database trigger)
+        if (fullyReceived) {
+            await connection.execute(`
+                UPDATE purchase_orders
+                SET status_id = (
+                    SELECT status_id FROM statuses
+                    WHERE status_type = 'Purchase Order' AND status_name = 'Completed'
+                )
+                WHERE purchase_order_id = ?
+            `, [purchase_order_id]);
+        }
+
+        await connection.commit();
+
+        sendSuccess(res, fullyReceived
+            ? `Delivery ${delivery_number} recorded. ${order.po_number} is fully received and now Completed &mdash; ` +
+              'the supplier can be evaluated in Supplier Evaluation.'
+            : `Delivery ${delivery_number} recorded for ${order.po_number}. The remaining quantity is still expected.`);
+
+    } catch (err) {
+        if (connection) {
+            await connection.rollback().catch(() => {});
+        }
+        console.error('Error recording delivery:', err);
+        sendError(res, 500, 'Unable to record the delivery.', formMessage);
+
+    } finally {
+        if (connection) {
+            connection.release();
+        }
     }
 });
 
