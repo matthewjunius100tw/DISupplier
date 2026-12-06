@@ -1,0 +1,784 @@
+<div class="marketplace-page po-supplier-selection-page py-2">
+
+    {{#if errorMessage}}
+
+    <!-- Supplier Selection Error -->
+    <div class="alert alert-warning">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        {{errorMessage}}
+    </div>
+
+    <button type="button" class="btn btn-outline-secondary btn-sm" hx-get="{{backUrl}}" hx-target="#project-po-content"
+        hx-swap="innerHTML" hx-push-url="false">
+
+        <i class="bi bi-arrow-left me-1"></i>
+        Back to Purchase Orders
+    </button>
+
+    {{else}}
+
+    <!-- Marketplace Supplier Selection Banner -->
+    <div class="marketplace-banner mb-4">
+        <div class="marketplace-banner-content">
+
+            <h2 class="fw-bold mb-2">
+                <i class="bi bi-shop me-2"></i>
+                Select Purchase Order Supplier
+            </h2>
+
+            <p class="mb-0">
+                Compare supplier prices, available stock,
+                and estimated purchase amounts for
+                the required material.
+            </p>
+
+        </div>
+    </div>
+
+
+    <!-- Back Navigation -->
+    <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-2 mb-3">
+
+        <div class="marketplace-breadcrumb">
+            <span>Purchase Orders</span>
+            <i class="bi bi-chevron-right mx-2"></i>
+            <span>Supplier Selection</span>
+        </div>
+
+        <button type="button" class="btn btn-outline-secondary btn-sm" hx-get="{{backUrl}}"
+            hx-target="#project-po-content" hx-swap="innerHTML" hx-push-url="false">
+
+            <i class="bi bi-arrow-left me-1"></i>
+            Back to Purchase Orders
+        </button>
+
+    </div>
+
+
+    <!-- Purchase Order Information -->
+    <div class="marketplace-detail-card
+                po-supplier-information-card mb-4">
+
+        <div class="d-flex justify-content-between
+                    align-items-center flex-wrap gap-2 mb-3">
+
+            <h5 class="fw-bold mb-0">
+                <i class="bi bi-receipt me-2"></i>
+                Purchase Order Information
+            </h5>
+
+            <span class="badge bg-secondary">
+                {{purchaseOrder.status}}
+            </span>
+
+        </div>
+
+        <div class="row g-3">
+
+            <!-- Purchase Order Number -->
+            <div class="col-md-6">
+                <div class="text-muted small mb-1">
+                    Purchase Order Number
+                </div>
+
+                <div class="fw-semibold po-supplier-wrap">
+                    {{purchaseOrder.poNumber}}
+                </div>
+            </div>
+
+            <!-- Required Date -->
+            <div class="col-md-3">
+                <div class="text-muted small mb-1">
+                    Required Date
+                </div>
+
+                <div class="fw-semibold">
+                    {{purchaseOrder.requiredDate}}
+                </div>
+            </div>
+
+            <!-- Required Quantity -->
+            <div class="col-md-3">
+                <div class="text-muted small mb-1">
+                    Required Quantity
+                </div>
+
+                <div class="fw-semibold">
+                    {{purchaseOrder.quantity}}
+                    {{material.unit}}
+                </div>
+            </div>
+
+        </div>
+
+        <hr class="my-3">
+
+
+        <!-- Required Material -->
+        <div class="d-flex align-items-start gap-3">
+
+            <div class="marketplace-material-icon">
+                <i class="bi bi-box-seam"></i>
+            </div>
+
+            <div class="flex-grow-1 po-supplier-material-details">
+
+                <div class="d-flex justify-content-between
+                            align-items-center flex-wrap gap-2 mb-1">
+
+                    <div class="text-muted small">
+                        Required Material
+                    </div>
+
+                    <span class="marketplace-category-badge">
+                        {{material.category_name}}
+                    </span>
+
+                </div>
+
+                <h5 class="po-supplier-material-name mb-1">
+                    {{material.material_name}}
+                </h5>
+
+                <div class="d-flex flex-wrap gap-3
+                            text-muted small mb-1">
+
+                    <span>
+                        Material ID: {{material.material_id}}
+                    </span>
+
+                    <span>
+                        <i class="bi bi-rulers me-1"></i>
+                        Unit: {{material.unit}}
+                    </span>
+
+                </div>
+
+                <div class="text-muted small po-supplier-wrap">
+                    {{material.specification}}
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Supplier Summary Cards -->
+    <!-- Independent of the selected status filter -->
+    <div class="row g-3 mb-4">
+
+        <!-- Total Suppliers -->
+        <div class="col-md-4">
+
+            <div class="marketplace-comparison-stat">
+
+                <div class="marketplace-comparison-stat-icon">
+                    <i class="bi bi-shop"></i>
+                </div>
+
+                <div class="marketplace-comparison-stat-value">
+                    {{totalSuppliersDisplay}}
+                </div>
+
+                <div class="marketplace-comparison-stat-label">
+                    Total Suppliers
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Eligible Suppliers -->
+        <div class="col-md-4">
+
+            <div class="marketplace-comparison-stat">
+
+                <div class="marketplace-comparison-stat-icon">
+                    <i class="bi bi-check-circle"></i>
+                </div>
+
+                <div class="marketplace-comparison-stat-value">
+                    {{eligibleSuppliersDisplay}}
+                </div>
+
+                <div class="marketplace-comparison-stat-label">
+                    Eligible Suppliers
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Lowest Eligible Price -->
+        <div class="col-md-4">
+
+            <div class="marketplace-comparison-stat">
+
+                <div class="marketplace-comparison-stat-icon">
+                    <i class="bi bi-cash-coin"></i>
+                </div>
+
+                <div class="marketplace-comparison-stat-value">
+                    {{lowestPriceDisplay}}
+                </div>
+
+                <div class="marketplace-comparison-stat-label">
+                    Lowest Eligible Price
+                    (per {{material.unit}})
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Supplier Availability Warning -->
+    {{#unless hasEligibleSuppliers}}
+
+    <div class="alert alert-warning small">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+
+        No supplier currently meets all requirements for
+        this Purchase Order. Review the available stock
+        quantities and listing statuses below.
+    </div>
+
+    {{/unless}}
+
+
+    <!-- Supplier Comparison Heading -->
+    <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-2 mb-3">
+
+        <h5 class="fw-bold mb-0">
+            <i class="bi bi-table me-2"></i>
+            Compare Suppliers
+        </h5>
+
+    </div>
+
+
+    <!-- Sorting, Status Filter and Page Size -->
+    <div class="marketplace-list-toolbar mb-3">
+
+        <form id="po-supplier-filter-form" hx-get="{{baseUrl}}" hx-target="#project-po-content" hx-swap="innerHTML"
+            hx-push-url="false" class="d-flex flex-wrap align-items-center gap-2">
+
+            <!-- Sort By -->
+            <label for="poSupplierSort">
+                Sort By
+            </label>
+
+            <select id="poSupplierSort" name="sort" class="form-select form-select-sm po-supplier-sort"
+                onchange="this.form.requestSubmit()">
+
+                {{#each sortOptions}}
+
+                <option value="{{value}}" {{#if selected}}selected{{/if}}>
+                    {{label}}
+                </option>
+
+                {{/each}}
+
+            </select>
+
+
+            <!-- Supplier Status Filter -->
+            <label for="poSupplierStatus" class="ms-2">
+                Status
+            </label>
+
+            <select id="poSupplierStatus" name="supplier_status" class="form-select form-select-sm po-supplier-sort"
+                onchange="this.form.requestSubmit()">
+
+                {{#each supplierStatusOptions}}
+
+                <option value="{{value}}" {{#if selected}}selected{{/if}}>
+                    {{label}}
+                </option>
+
+                {{/each}}
+
+            </select>
+
+
+            <!-- Page Size -->
+            <label for="poSupplierPageSize" class="ms-2">
+                Show
+            </label>
+
+            <select id="poSupplierPageSize" name="pageSize" class="form-select form-select-sm marketplace-pagesize"
+                onchange="this.form.requestSubmit()">
+
+                {{#each pageSizes}}
+
+                <option value="{{value}}" {{#if selected}}selected{{/if}}>
+                    {{value}}
+                </option>
+
+                {{/each}}
+
+            </select>
+
+            <span>per page</span>
+
+            <!-- Reset pagination when filters change -->
+            <input type="hidden" name="page" value="1">
+
+        </form>
+
+        <span class="marketplace-record-range">
+            Showing {{startRecord}}–{{endRecord}}
+            of {{totalRecordsDisplay}} suppliers
+        </span>
+
+    </div>
+
+
+    <!-- Supplier Comparison Table -->
+    {{#if hasSuppliers}}
+
+    <div class="marketplace-table-container mb-3">
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle
+                          po-supplier-comparison-table mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Supplier</th>
+                        <th class="text-center">Unit Price</th>
+                        <th class="text-center">Available Quantity</th>
+                        <th class="text-center">Estimated Total</th>
+                        <th class="text-center">Status</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {{#each suppliers}}
+
+                    <tr>
+
+                        <!-- Supplier Name and Expand Button -->
+                        <td>
+
+                            <div class="d-flex align-items-center gap-2">
+
+                                <button type="button" class="btn btn-sm btn-outline-secondary
+                                           detail-expand-btn flex-shrink-0" data-bs-toggle="collapse"
+                                    data-bs-target="#po-supplier-{{supplier_material_id}}" aria-expanded="false"
+                                    aria-controls="po-supplier-{{supplier_material_id}}"
+                                    aria-label="Toggle supplier details" title="Show Supplier Details">
+
+                                    <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                                </button>
+
+                                <div class="flex-grow-1
+                                            po-supplier-material-details">
+
+                                    <div class="marketplace-supplier-name">
+                                        {{supplier_name}}
+                                    </div>
+
+                                    <div class="marketplace-supplier-id">
+                                        ID: {{supplier_id}}
+                                    </div>
+
+                                    {{#if isCurrentSupplier}}
+
+                                    <span class="badge bg-primary mt-1">
+                                        Currently Selected
+                                    </span>
+
+                                    {{/if}}
+
+                                </div>
+
+                            </div>
+
+                        </td>
+
+
+                        <!-- Current Marketplace Unit Price -->
+                        <td class="text-center">
+
+                            <span class="marketplace-table-price">
+                                {{unit_price_display}}
+                            </span>
+
+                            <div class="marketplace-table-unit">
+                                per {{../material.unit}}
+                            </div>
+
+                            <!-- Draft Price Change Warning -->
+                            {{#if hasPriceChanged}}
+
+                            <div class="small text-muted mt-1">
+                                Agreed: {{previousAgreedPriceDisplay}}
+                            </div>
+
+                            <span class="badge bg-warning text-dark mt-1">
+                                Price Changed
+                            </span>
+
+                            {{/if}}
+
+                        </td>
+
+
+                        <!-- Available Quantity -->
+                        <td class="text-center">
+
+                            <span class="marketplace-table-quantity">
+                                {{quantity_display}}
+                            </span>
+
+                            <div class="marketplace-table-unit">
+                                {{../material.unit}}
+                            </div>
+
+                        </td>
+
+
+                        <!-- Estimated Total -->
+                        <td class="text-center">
+
+                            <span class="marketplace-table-price">
+                                {{estimated_total_display}}
+                            </span>
+
+                        </td>
+
+
+                        <!-- Supplier Eligibility -->
+                        <td class="text-center">
+
+                            <span class="badge {{statusClass}}">
+                                {{statusLabel}}
+                            </span>
+
+                        </td>
+
+
+                        <!-- Supplier Selection Actions -->
+                        <td class="text-center">
+
+                            {{#if isSelected}}
+
+                            <!-- Same supplier and unchanged price -->
+                            <button type="button" class="btn btn-success btn-sm w-100" disabled>
+
+                                <i class="bi bi-check-circle me-1"></i>
+                                Selected
+                            </button>
+
+                            {{else}}
+
+                            {{#if isEligible}}
+
+                            <!--
+                                Select a different supplier or
+                                reselect the same supplier at its
+                                current Marketplace price.
+
+                                Both actions use the same endpoint.
+                                Only permitted while the PO is Draft.
+                            -->
+                            <form class="w-100 mb-0"
+                                hx-post="/project-purchase-orders/{{../purchaseOrder.projectId}}/{{../purchaseOrder.purchaseOrderId}}/supplier"
+                                hx-target="#project-po-content" hx-swap="innerHTML" hx-push-url="false"
+                                hx-disabled-elt="find button[type='submit']" hx-confirm="{{selectionConfirmation}}">
+
+                                <!-- Supplier and Reviewed Price -->
+                                <input type="hidden" name="supplier_material_id" value="{{supplier_material_id}}">
+
+                                <input type="hidden" name="listed_unit_price" value="{{unit_price}}">
+
+                                <!-- Preserve Navigation -->
+                                <input type="hidden" name="supplier_status" value="{{../supplierStatus}}">
+
+                                <input type="hidden" name="sort" value="{{../sort}}">
+
+                                <input type="hidden" name="pageSize" value="{{../pageSize}}">
+
+                                <input type="hidden" name="page" value="{{../currentPage}}">
+
+                                <button type="submit" class="btn btn-primary btn-sm w-100">
+
+                                    {{#if canReselect}}
+
+                                    <i class="bi bi-arrow-repeat me-1"></i>
+
+                                    {{else}}
+
+                                    <i class="bi bi-check-lg me-1"></i>
+
+                                    {{/if}}
+
+                                    {{selectionLabel}}
+
+                                </button>
+
+                            </form>
+
+                            {{else}}
+
+                            <!-- Ineligible Supplier -->
+                            <button type="button" class="btn btn-outline-secondary btn-sm w-100" disabled>
+
+                                Select
+                            </button>
+
+                            {{/if}}
+
+                            {{/if}}
+
+                        </td>
+
+                    </tr>
+
+
+                    <!-- Expandable Supplier Details -->
+                    <tr class="marketplace-supplier-detail-row">
+
+                        <td colspan="6" class="p-0">
+
+                            <div class="collapse" id="po-supplier-{{supplier_material_id}}">
+
+                                <div class="marketplace-supplier-detail">
+
+                                    <div class="row g-3">
+
+                                        <div class="col-md-6">
+                                            <strong>Supplier Name</strong>
+                                            <div>{{supplier_name}}</div>
+                                        </div>
+
+                                        <div class="col-md-6">
+                                            <strong>Supplier ID</strong>
+                                            <div>{{supplier_id}}</div>
+                                        </div>
+
+                                        <div class="col-md-6">
+                                            <strong>Email</strong>
+                                            <div>
+                                                {{#if email}}
+                                                {{email}}
+                                                {{else}}
+                                                Not provided
+                                                {{/if}}
+                                            </div>
+                                        </div>
+
+                                        <div class="col-md-6">
+                                            <strong>Phone</strong>
+                                            <div>
+                                                {{#if phone}}
+                                                {{phone}}
+                                                {{else}}
+                                                Not provided
+                                                {{/if}}
+                                            </div>
+                                        </div>
+
+                                        <div class="col-md-6">
+                                            <strong>Address</strong>
+                                            <div>
+                                                {{#if address}}
+                                                {{address}}
+                                                {{else}}
+                                                Not provided
+                                                {{/if}}
+                                            </div>
+                                        </div>
+
+                                        <div class="col-md-6">
+                                            <strong>Website</strong>
+                                            <div>
+                                                {{#if website}}
+                                                {{website}}
+                                                {{else}}
+                                                Not provided
+                                                {{/if}}
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                    {{/each}}
+
+                </tbody>
+
+            </table>
+
+        </div>
+    </div>
+
+    {{else}}
+
+    <!-- No Matching Suppliers -->
+    <div class="marketplace-empty-state">
+        <i class="bi bi-shop"></i>
+        <h5>No Suppliers Found</h5>
+        <p class="mb-0">{{emptyMessage}}</p>
+    </div>
+
+    {{/if}}
+
+
+    <!-- Supplier Comparison Pagination -->
+    {{#if showPagination}}
+
+    <div class="marketplace-pagination-wrapper mt-4">
+
+        <nav aria-label="Supplier selection pagination">
+
+            <ul class="pagination justify-content-center flex-wrap mb-0">
+
+                <!-- First Page -->
+                <li class="page-item
+                    {{#unless hasPrevious}}disabled{{/unless}}">
+
+                    {{#if hasPrevious}}
+
+                    <button type="button" class="page-link" hx-get="{{firstUrl}}" hx-target="#project-po-content"
+                        hx-swap="innerHTML" hx-push-url="false">
+                        First
+                    </button>
+
+                    {{else}}
+
+                    <span class="page-link">First</span>
+
+                    {{/if}}
+
+                </li>
+
+
+                <!-- Previous Page -->
+                <li class="page-item
+                    {{#unless hasPrevious}}disabled{{/unless}}">
+
+                    {{#if hasPrevious}}
+
+                    <button type="button" class="page-link" hx-get="{{previousUrl}}" hx-target="#project-po-content"
+                        hx-swap="innerHTML" hx-push-url="false">
+                        Previous
+                    </button>
+
+                    {{else}}
+
+                    <span class="page-link">Previous</span>
+
+                    {{/if}}
+
+                </li>
+
+
+                <!-- Page Numbers -->
+                {{#each pages}}
+
+                <li class="page-item
+                    {{#if active}}active{{/if}}">
+
+                    {{#if active}}
+
+                    <span class="page-link" aria-current="page">
+                        {{number}}
+                    </span>
+
+                    {{else}}
+
+                    <button type="button" class="page-link" hx-get="{{url}}" hx-target="#project-po-content"
+                        hx-swap="innerHTML" hx-push-url="false">
+                        {{number}}
+                    </button>
+
+                    {{/if}}
+
+                </li>
+
+                {{/each}}
+
+
+                <!-- Next Page -->
+                <li class="page-item
+                    {{#unless hasNext}}disabled{{/unless}}">
+
+                    {{#if hasNext}}
+
+                    <button type="button" class="page-link" hx-get="{{nextUrl}}" hx-target="#project-po-content"
+                        hx-swap="innerHTML" hx-push-url="false">
+                        Next
+                    </button>
+
+                    {{else}}
+
+                    <span class="page-link">Next</span>
+
+                    {{/if}}
+
+                </li>
+
+
+                <!-- Last Page -->
+                <li class="page-item
+                    {{#unless hasNext}}disabled{{/unless}}">
+
+                    {{#if hasNext}}
+
+                    <button type="button" class="page-link" hx-get="{{lastUrl}}" hx-target="#project-po-content"
+                        hx-swap="innerHTML" hx-push-url="false">
+                        Last
+                    </button>
+
+                    {{else}}
+
+                    <span class="page-link">Last</span>
+
+                    {{/if}}
+
+                </li>
+
+            </ul>
+
+        </nav>
+
+    </div>
+
+    {{/if}}
+
+
+    <!-- Procurement Information -->
+    <div class="text-muted small mt-3">
+
+        <i class="bi bi-info-circle me-1"></i>
+
+        Selecting or reselecting a supplier records the
+        current listed unit price in the Draft Purchase Order.
+
+        Inventory is reserved and commercial terms are
+        locked only when the Purchase Order is formally issued.
+
+    </div>
+
+    {{/if}}
+
+</div>

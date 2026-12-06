@@ -1,3 +1,4 @@
+
 const express = require('express');
 const mysql = require('mysql2');
 const config = require('./config');
@@ -19,14 +20,20 @@ app.engine('hbs', engine({
 app.set('view engine', 'hbs');
 app.set('views', './views');
 
+
 // DISupplier MySQL Database Connection
 const connection = mysql.createConnection(config.db);
 
 connection.connect((err) => {
     if (err) {
-        console.error('Error connecting to DISupplier database:', err.message);
+        console.error(
+            'Error connecting to DISupplier database:',
+            err.message
+        );
     } else {
-        console.log('Successfully connected to DISupplier database!');
+        console.log(
+            'Successfully connected to DISupplier database!'
+        );
     }
 });
 
@@ -36,14 +43,17 @@ app.use(express.urlencoded({
     extended: true
 }));
 
+
 // Serve static files and frontend libraries
 app.use(express.static('public'));
 app.use(express.static('node_modules/htmx.org/dist'));
 app.use(express.static('node_modules/bootstrap/dist/css'));
 app.use(express.static('node_modules/bootstrap/dist/js'));
 app.use(express.static('node_modules/bootstrap-icons/font'));
+
 // Serve Flatpickr calendar library
 app.use(express.static('node_modules/flatpickr/dist'));
+
 
 // Login: read signed cookies and find the signed-in user (lab 3)
 const cookieParser = require('cookie-parser');
@@ -88,6 +98,8 @@ app.get('/', (req, res, next) => {
     }
 });
 
+
+// Main workspace navigation
 app.get(/.*/, (req, res, next) => {
     if (req.get('HX-Request')) {
         next();
@@ -99,6 +111,8 @@ app.get(/.*/, (req, res, next) => {
     }
 });
 
+
+// Material Categories Management
 const materialCategories = require('./routes/material_categories');
 
 // Share the database connection with the router
@@ -107,6 +121,8 @@ materialCategories.connection = connection;
 // Register Material Categories routes
 app.use('/material-categories', auth.allow('materialCategories'), materialCategories);
 
+
+// Material Management
 const materials = require('./routes/materials');
 
 // Share the database connection with the router
@@ -114,6 +130,7 @@ materials.connection = connection;
 
 // Register Material List routes
 app.use('/materials', auth.allow('materials'), materials);
+
 
 // Company Management
 const companies = require('./routes/companies');
@@ -124,6 +141,7 @@ companies.connection = connection;
 // Register Company Management routes
 app.use('/companies', auth.allow('companies'), companies);
 
+
 // User Management
 const users = require('./routes/users');
 
@@ -133,10 +151,13 @@ users.connection = connection;
 // Register User Management routes (Administrators only)
 app.use('/users', auth.allow('users'), users);
 
+
+// Project Management
 const projects = require('./routes/projects');
 
 // Share the database connection with the router
 projects.connection = connection;
+
 
 // Project Activities Management
 const projectActivities = require('./routes/project-activities');
@@ -147,6 +168,7 @@ projectActivities.connection = connection;
 // Register Project Activities routes
 app.use('/projects/:projectId/activities', auth.allow('projectActivities'), projectActivities);
 
+
 // Project Members Management
 const projectMembers = require('./routes/project-members');
 
@@ -155,6 +177,7 @@ projectMembers.connection = connection;
 
 // Register project-specific member routes
 app.use('/projects/:projectId/members', auth.allow('projectMembers'), projectMembers);
+
 
 // Project Material Requirements Management
 const projectMaterialRequirements = require(
@@ -171,9 +194,12 @@ app.use(
     projectMaterialRequirements
 );
 
+
 // Register Projects routes
 app.use('/projects', auth.allow('projects'), projects);
 
+
+// Supplier Management
 const suppliers = require('./routes/suppliers');
 
 // Share the database connection with the supplier router
@@ -181,6 +207,7 @@ suppliers.connection = connection;
 
 // Register Supplier Management routes
 app.use('/suppliers', auth.allow('suppliers'), suppliers);
+
 
 // Supplier Evaluation
 const evaluations = require('./routes/evaluations');
@@ -191,6 +218,7 @@ evaluations.connection = connection;
 // Register Supplier Evaluation routes
 app.use('/evaluations', auth.allow('evaluations'), evaluations);
 
+
 // Marketplace Management
 const marketplace = require('./routes/marketplace');
 
@@ -199,6 +227,7 @@ marketplace.connection = connection;
 
 // Register Marketplace routes
 app.use('/marketplace', auth.allow('marketplace'), marketplace);
+
 
 // Project Purchase Orders
 const projectPurchaseOrders =
@@ -209,6 +238,35 @@ projectPurchaseOrders.connection = connection;
 
 // Register Purchase Order routes
 app.use('/project-purchase-orders', auth.allow('purchaseOrders'), projectPurchaseOrders);
+
+
+/* ==========================================
+   PHASE C — CENTRALIZED PROCUREMENT
+========================================== */
+
+// Centralized Procurement Management
+const procurement = require('./routes/procurement');
+
+// Share the database connection with the procurement router
+procurement.connection = connection;
+
+// Register Centralized Procurement routes
+app.use('/procurement', procurement);
+
+
+/* ==========================================
+   PHASE D — CENTRALIZED DELIVERY MANAGEMENT
+========================================== */
+
+// Centralized Delivery Management
+const deliveries = require('./routes/deliveries');
+
+// Share the database connection with the deliveries router
+deliveries.connection = connection;
+
+// Register Centralized Delivery routes
+app.use('/deliveries', deliveries);
+
 
 // Start web server
 app.listen(80, () => {

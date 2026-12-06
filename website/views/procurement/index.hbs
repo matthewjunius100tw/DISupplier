@@ -1,0 +1,551 @@
+<div class="mt-4 mb-5" id="procurement-workspace">
+
+    <!-- Procurement Header -->
+    <div class="mb-4">
+
+        <div class="d-flex justify-content-between
+                    align-items-start flex-wrap gap-3">
+
+            <div>
+
+                <h2 class="mb-2">
+                    <i class="bi bi-cart-check me-2"></i>
+                    Procurement Management
+                </h2>
+
+                <p class="text-muted mb-0">
+                    Centralized monitoring and management of
+                    material requirements and purchase orders
+                    across companies and projects.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Procurement Workspace -->
+    <div class="card">
+
+        <!-- Navigation Tabs -->
+        <div class="card-header bg-white pt-3 pb-0">
+
+            <ul class="nav nav-tabs card-header-tabs" aria-label="Procurement navigation">
+
+                {{#each tabs}}
+
+                <li class="nav-item">
+
+                    <a class="nav-link {{#if active}}active{{/if}}" href="{{url}}" hx-get="{{url}}" hx-target="#main"
+                        hx-swap="innerHTML" hx-push-url="true" {{#if active}}aria-current="page" {{/if}}>
+
+                        <i class="bi {{icon}} me-1"></i>
+                        {{label}}
+
+                    </a>
+
+                </li>
+
+                {{/each}}
+
+            </ul>
+
+        </div>
+
+        <div class="card-body p-4">
+
+            <!-- ==========================================
+                 PROCUREMENT FILTERS
+            =========================================== -->
+
+            <div class="border rounded bg-light p-3 mb-4">
+
+                <form id="procurement-scope-filter" action="/procurement" method="get" hx-get="/procurement"
+                    hx-target="#main" hx-swap="innerHTML" hx-push-url="true" hx-sync="this:replace">
+
+                    <input type="hidden" name="tab" value="{{activeTab}}">
+
+                    <input type="hidden" name="page" value="1">
+
+                    <div class="row g-3 align-items-end">
+
+                        <!-- Company Filter -->
+                        <div class="col-lg-5 col-md-6">
+
+                            <label for="procurement-company-filter" class="form-label small fw-semibold">
+
+                                <i class="bi bi-building me-1"></i>
+                                Company
+
+                            </label>
+
+                            <select id="procurement-company-filter" name="company_id" class="form-select form-select-sm"
+                                onchange="
+                                    this.form.elements.project_id.value = '';
+                                    this.form.requestSubmit();
+                                ">
+
+                                <option value="">
+                                    All Companies
+                                </option>
+
+                                {{#each companies}}
+
+                                <option value="{{company_id}}" {{#if selected}}selected{{/if}}>
+
+                                    {{company_name}}
+
+                                    {{#if company_code}}
+                                    ({{company_code}})
+                                    {{/if}}
+
+                                    {{#if inactive}}
+                                    — Inactive
+                                    {{/if}}
+
+                                </option>
+
+                                {{/each}}
+
+                            </select>
+
+                        </div>
+
+                        <!-- Project Filter -->
+                        <div class="col-lg-5 col-md-6">
+
+                            <label for="procurement-project-filter" class="form-label small fw-semibold">
+
+                                <i class="bi bi-kanban me-1"></i>
+                                Project
+
+                            </label>
+
+                            <select id="procurement-project-filter" name="project_id" class="form-select form-select-sm"
+                                onchange="this.form.requestSubmit()">
+
+                                <option value="">
+                                    All Projects
+                                </option>
+
+                                {{#each projects}}
+
+                                <option value="{{project_id}}" {{#if selected}}selected{{/if}}>
+
+                                    {{display_name}}
+
+                                    {{#if project_reference}}
+                                    ({{project_reference}})
+                                    {{/if}}
+
+                                </option>
+
+                                {{/each}}
+
+                            </select>
+
+                        </div>
+
+                        <!-- Reset Filters -->
+                        <div class="col-lg-2">
+
+                            <button type="button" class="btn btn-outline-secondary
+                                       btn-sm w-100" hx-get="{{resetUrl}}" hx-target="#main" hx-swap="innerHTML"
+                                hx-push-url="true">
+
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                Reset
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Additional List Filters -->
+                    {{#if isList}}
+
+                    <div class="row g-3 align-items-end mt-1">
+
+                        <!-- Search -->
+                        <div class="col-lg-7 col-md-12">
+
+                            <label for="procurement-search" class="form-label small fw-semibold">
+
+                                <i class="bi bi-search me-1"></i>
+                                Search
+
+                            </label>
+
+                            <div class="input-group input-group-sm">
+
+                                <input type="search" id="procurement-search" name="q" class="form-control" value="{{q}}"
+                                    maxlength="150" {{#if tab_materials}}
+                                    placeholder="Search material, activity, company or project..." {{else}}
+                                    placeholder="Search PO number, material, supplier, company or project..." {{/if}}
+                                    onchange="
+                                        if (!this.value) {
+                                            this.form.requestSubmit();
+                                        }
+                                    ">
+
+                                <button type="submit" class="btn btn-primary">
+
+                                    <i class="bi bi-search me-1"></i>
+                                    Search
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                        <!-- Status Filter -->
+                        <div class="col-lg-3 col-md-8">
+
+                            <label for="procurement-status-filter" class="form-label small fw-semibold">
+
+                                {{#if tab_materials}}
+                                PO Linkage Status
+                                {{else}}
+                                Purchase Order Status
+                                {{/if}}
+
+                            </label>
+
+                            <select id="procurement-status-filter" name="status" class="form-select form-select-sm"
+                                onchange="this.form.requestSubmit()">
+
+                                <option value="">
+                                    All Statuses
+                                </option>
+
+                                {{#each statusOptions}}
+
+                                <option value="{{value}}" {{#if selected}}selected{{/if}}>
+                                    {{label}}
+                                </option>
+
+                                {{/each}}
+
+                            </select>
+
+                        </div>
+
+                        <!-- Page Size -->
+                        <div class="col-lg-2 col-md-4">
+
+                            <label for="procurement-page-size" class="form-label small fw-semibold">
+
+                                Records per Page
+
+                            </label>
+
+                            <select id="procurement-page-size" name="page_size" class="form-select form-select-sm"
+                                onchange="this.form.requestSubmit()">
+
+                                {{#each pageSizeOptions}}
+
+                                <option value="{{value}}" {{#if selected}}selected{{/if}}>
+                                    {{value}}
+                                </option>
+
+                                {{/each}}
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                    {{/if}}
+
+                </form>
+
+            </div>
+
+            <!-- Procurement Notifications -->
+            <div id="procurement-message" aria-live="polite">
+            </div>
+
+            <!-- ==========================================
+                 C1 — PROCUREMENT OVERVIEW
+            =========================================== -->
+
+            {{#if tab_overview}}
+
+            <div id="procurement-overview-content">
+
+                <!-- Material Requirements Summary -->
+                <div class="mb-3">
+
+                    <h5 class="mb-1">
+                        <i class="bi bi-box-seam me-2"></i>
+                        Material Requirements Summary
+                    </h5>
+
+                    <p class="text-muted small mb-0">
+                        Monitor material requirements and their
+                        Purchase Order linkage status.
+                    </p>
+
+                </div>
+
+                <div class="row g-3 mb-4">
+
+                    {{#each overview.requirementCards}}
+
+                    <div class="col-lg-4 col-md-6">
+
+                        <div class="card h-100">
+
+                            <div class="card-body">
+
+                                <div class="d-flex
+                                            justify-content-between
+                                            align-items-start gap-2 mb-3">
+
+                                    <span class="text-muted small">
+                                        {{label}}
+                                    </span>
+
+                                    <i class="bi {{icon}}
+                                              {{valueClass}} fs-4">
+                                    </i>
+
+                                </div>
+
+                                <h3 class="mb-0 {{valueClass}}">
+                                    {{value}}
+                                </h3>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    {{/each}}
+
+                </div>
+
+                <!-- Purchase Orders Summary -->
+                <div class="mb-3">
+
+                    <h5 class="mb-1">
+                        <i class="bi bi-cart me-2"></i>
+                        Purchase Orders Summary
+                    </h5>
+
+                    <p class="text-muted small mb-0">
+                        Monitor Purchase Orders and outstanding
+                        expected deliveries.
+                    </p>
+
+                </div>
+
+                <div class="row g-3 mb-4">
+
+                    {{#each overview.orderCards}}
+
+                    <div class="col-lg-4 col-md-6">
+
+                        <div class="card h-100">
+
+                            <div class="card-body">
+
+                                <div class="d-flex
+                                            justify-content-between
+                                            align-items-start gap-2 mb-3">
+
+                                    <span class="text-muted small">
+                                        {{label}}
+                                    </span>
+
+                                    <i class="bi {{icon}}
+                                              {{valueClass}} fs-4">
+                                    </i>
+
+                                </div>
+
+                                <h3 class="mb-0 {{valueClass}}">
+                                    {{value}}
+                                </h3>
+
+                                {{#if description}}
+
+                                <div class="text-muted small mt-2">
+                                    {{description}}
+                                </div>
+
+                                {{/if}}
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    {{/each}}
+
+                </div>
+
+                <!-- ==========================================
+                     PURCHASE ORDER STATUS SUMMARY
+                =========================================== -->
+
+                <div class="border rounded p-3">
+
+                    <div class="mb-3">
+
+                        <h5 class="mb-1">
+                            <i class="bi bi-bar-chart me-2"></i>
+                            Purchase Order Status Summary
+                        </h5>
+
+                        <p class="text-muted small mb-0">
+                            Distribution and total recorded
+                            Purchase Order values by status.
+                        </p>
+
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="table table-bordered
+                                      align-middle mb-0 small">
+
+                            <thead class="table-light">
+
+                                <tr>
+
+                                    <th>Status</th>
+
+                                    <th class="text-center">
+                                        Total POs
+                                    </th>
+
+                                    <th class="text-center">
+                                        Distribution
+                                    </th>
+
+                                    <th class="text-center">
+                                        Priced POs
+                                    </th>
+
+                                    <th class="text-center">
+                                        Unpriced POs
+                                    </th>
+
+                                    <th class="text-end">
+                                        Total Amount
+                                    </th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                {{#each overview.statusRows}}
+
+                                <tr>
+
+                                    <td>
+
+                                        <span class="badge {{statusBadge}}">
+                                            {{status}}
+                                        </span>
+
+                                    </td>
+
+                                    <td class="text-center fw-semibold">
+                                        {{countDisplay}}
+                                    </td>
+
+                                    <td style="min-width: 150px;">
+
+                                        <div class="d-flex
+                                                    align-items-center gap-2">
+
+                                            <div class="progress flex-grow-1" style="height: 8px;">
+
+                                                <div class="progress-bar {{statusBadge}}" role="progressbar"
+                                                    style="width: {{percentageDisplay}}%;"
+                                                    aria-valuenow="{{percentageDisplay}}" aria-valuemin="0"
+                                                    aria-valuemax="100" aria-label="{{status}} percentage">
+                                                </div>
+
+                                            </div>
+
+                                            <span class="text-muted text-nowrap" style="min-width: 48px;">
+
+                                                {{percentageDisplay}}%
+
+                                            </span>
+
+                                        </div>
+
+                                    </td>
+
+                                    <td class="text-center">
+                                        {{pricedCountDisplay}}
+                                    </td>
+
+                                    <td class="text-center">
+                                        {{unpricedCountDisplay}}
+                                    </td>
+
+                                    <td class="text-end fw-semibold text-nowrap">
+                                        {{totalValueDisplay}}
+                                    </td>
+
+                                </tr>
+
+                                {{/each}}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <div class="text-muted small mt-3">
+
+                        <i class="bi bi-info-circle me-1"></i>
+
+                        Total amounts are calculated from recorded
+                        agreed unit prices and ordered quantities.
+                        Purchase Orders with incomplete pricing
+                        are excluded from the monetary totals.
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            {{/if}}
+
+            <!-- ==========================================
+                 C2/C3 — CENTRALIZED LIST RESULTS
+            =========================================== -->
+
+            {{#if isList}}
+
+            <div id="procurement-results" hx-get="{{results.refreshUrl}}"
+                hx-trigger="{{results.refreshEvent}} from:body" hx-target="this" hx-swap="innerHTML" hx-push-url="false"
+                hx-sync="this:replace">
+
+                {{> procurement/results results}}
+
+            </div>
+
+            {{/if}}
+
+        </div>
+
+    </div>
+
+</div>
