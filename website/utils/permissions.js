@@ -23,6 +23,8 @@ const ACCESS = {
     suppliers:            { view: EVERYONE, manage: [ADMIN, PROCUREMENT] },
     marketplace:          { view: EVERYONE, manage: [ADMIN, PROCUREMENT] },
     purchaseOrders:       { view: EVERYONE, manage: [ADMIN, PROCUREMENT] },
+    procurement:          { view: EVERYONE, manage: [ADMIN, PROCUREMENT] },
+    deliveries:           { view: EVERYONE, manage: [ADMIN, PROCUREMENT, ENGINEER] },
     evaluations:          { view: EVERYONE, manage: [ADMIN, PM, PROCUREMENT] }
 };
 
@@ -39,6 +41,8 @@ const LABELS = {
     suppliers: 'Suppliers',
     marketplace: 'Marketplace',
     purchaseOrders: 'Purchase Orders',
+    procurement: 'Procurement',
+    deliveries: 'Deliveries',
     evaluations: 'Supplier Evaluation'
 };
 

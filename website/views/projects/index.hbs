@@ -8,6 +8,8 @@
     <!-- Server Messages -->
     <div id="project-message" aria-live="polite"></div>
 
+    {{#if @root.can.projects.manage}}
+
     <!-- Add Project -->
     <div class="card mb-4">
 
@@ -161,6 +163,8 @@
         </div>
 
     </div>
+
+    {{/if}}
 
     <!-- Filters and Keyword Search -->
     <div class="row g-2 mb-3">

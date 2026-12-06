@@ -222,6 +222,8 @@
                         <!-- Create Draft Purchase Order -->
                         {{#unless isLinked}}
 
+                        {{#if @root.can.purchaseOrders.manage}}
+
                         <button type="button" class="btn btn-primary btn-sm" hx-post="{{createDraftUrl}}"
                             hx-target="#procurement-message" hx-swap="innerHTML" hx-push-url="false"
                             hx-disabled-elt="this" hx-sync="this:drop"
@@ -232,6 +234,12 @@
                             Proceed to PO
 
                         </button>
+
+                        {{else}}
+
+                        <span class="small text-muted"><i class="bi bi-eye me-1"></i>View only</span>
+
+                        {{/if}}
 
                         {{else}}
 

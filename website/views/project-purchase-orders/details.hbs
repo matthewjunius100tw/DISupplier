@@ -109,6 +109,8 @@
 <!-- Supplier Selection -->
 {{#if canSelectSupplier}}
 
+{{#if @root.can.purchaseOrders.manage}}
+
 <div class="d-flex justify-content-end mb-3">
 
     <button type="button" class="btn btn-primary btn-sm" hx-get="{{supplierSelectionUrl}}"
@@ -120,6 +122,8 @@
     </button>
 
 </div>
+
+{{/if}}
 
 {{/if}}
 
@@ -406,6 +410,8 @@
             <div class="d-flex justify-content-end
                         align-items-center flex-wrap gap-2 mt-3">
 
+                {{#if @root.can.purchaseOrders.manage}}
+
                 <!-- Reset Unsaved Changes -->
                 <button type="reset" class="btn btn-outline-secondary btn-sm">
 
@@ -422,6 +428,12 @@
                     Save Draft
 
                 </button>
+
+                {{else}}
+
+                <span class="small text-muted"><i class="bi bi-eye me-1"></i>View only</span>
+
+                {{/if}}
 
             </div>
 
@@ -756,6 +768,8 @@
             </div>
 
 
+            {{#if @root.can.purchaseOrders.manage}}
+
             <!-- Issue Purchase Order Button -->
             <div class="d-flex justify-content-end">
 
@@ -768,6 +782,12 @@
                 </button>
 
             </div>
+
+            {{else}}
+
+            <div class="text-end"><span class="small text-muted"><i class="bi bi-eye me-1"></i>View only</span></div>
+
+            {{/if}}
 
         </form>
 

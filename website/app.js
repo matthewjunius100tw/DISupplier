@@ -251,7 +251,7 @@ const procurement = require('./routes/procurement');
 procurement.connection = connection;
 
 // Register Centralized Procurement routes
-app.use('/procurement', procurement);
+app.use('/procurement', auth.allow('procurement'), procurement);
 
 
 /* ==========================================
@@ -265,7 +265,7 @@ const deliveries = require('./routes/deliveries');
 deliveries.connection = connection;
 
 // Register Centralized Delivery routes
-app.use('/deliveries', deliveries);
+app.use('/deliveries', auth.allow('deliveries'), deliveries);
 
 
 // Start web server
