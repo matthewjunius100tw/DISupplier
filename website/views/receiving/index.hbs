@@ -1,0 +1,91 @@
+<div class="mt-4" id="receiving-page">
+
+    <h2 class="mb-1">
+        <i class="bi bi-box-arrow-in-down me-2"></i>
+        Goods Receiving
+    </h2>
+    <p class="text-muted mb-3">
+        Follow issued purchase orders until every item has been received on site.
+    </p>
+
+    <!-- Server Messages -->
+    <div id="receiving-message" aria-live="polite"></div>
+
+    <!-- Summary: what is waiting for whom -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small">Waiting for Supplier Confirmation</div>
+                    <div class="fs-3 fw-semibold">{{counts.issued}}</div>
+                    <div class="small text-muted">Issued purchase orders</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small">Ready to Receive</div>
+                    <div class="fs-3 fw-semibold">{{counts.confirmed}}</div>
+                    <div class="small text-muted">Confirmed purchase orders</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small">Late Deliveries</div>
+                    <div class="fs-3 fw-semibold {{#if counts.late}}text-danger{{/if}}">{{counts.late}}</div>
+                    <div class="small text-muted">Past the expected delivery date</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Search and Filters: only the purchase order table is reloaded -->
+    <div class="row g-2 mb-3">
+
+        <!-- Search by PO number, supplier or project -->
+        <div class="col-md-5">
+            <input id="receiving-search" type="search" name="q" class="form-control" value="{{keyword}}"
+                placeholder="Search by PO number, supplier or project..." hx-get="/receiving/list"
+                hx-trigger="input delay:300ms" hx-target="#receiving-results" hx-swap="outerHTML"
+                hx-include="#receiving-project, #receiving-status, #receiving-page-size"
+                hx-sync="#receiving-page:replace">
+        </div>
+
+        <!-- Project Filter -->
+        <div class="col-md-4">
+            <select id="receiving-project" name="project_id" class="form-select" hx-get="/receiving/list"
+                hx-trigger="change" hx-target="#receiving-results" hx-swap="outerHTML"
+                hx-include="#receiving-search, #receiving-status, #receiving-page-size"
+                hx-sync="#receiving-page:replace">
+                <option value="">All Projects</option>
+                {{#each projects}}
+                <option value="{{project_id}}" {{#if selected}}selected{{/if}}>{{project_reference}} - {{project_name}}</option>
+                {{/each}}
+            </select>
+        </div>
+
+        <!-- Status Filter -->
+        <div class="col-md-3">
+            <select id="receiving-status" name="status" class="form-select" hx-get="/receiving/list"
+                hx-trigger="change" hx-target="#receiving-results" hx-swap="outerHTML"
+                hx-include="#receiving-search, #receiving-project, #receiving-page-size"
+                hx-sync="#receiving-page:replace">
+                {{#each statusOptions}}
+                <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+                {{/each}}
+            </select>
+        </div>
+
+    </div>
+
+    <!-- Purchase Order Table and Pagination -->
+    {{> receiving/results}}
+
+</div>
