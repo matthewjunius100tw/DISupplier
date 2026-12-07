@@ -13,12 +13,14 @@
 
         <i class="bi bi-arrow-left me-1"></i>
         Back to Purchase Orders
+
     </button>
 
     {{else}}
 
     <!-- Marketplace Supplier Selection Banner -->
     <div class="marketplace-banner mb-4">
+
         <div class="marketplace-banner-content">
 
             <h2 class="fw-bold mb-2">
@@ -33,8 +35,8 @@
             </p>
 
         </div>
-    </div>
 
+    </div>
 
     <!-- Back Navigation -->
     <div class="d-flex justify-content-between
@@ -51,14 +53,13 @@
 
             <i class="bi bi-arrow-left me-1"></i>
             Back to Purchase Orders
+
         </button>
 
     </div>
 
-
     <!-- Purchase Order Information -->
-    <div class="marketplace-detail-card
-                po-supplier-information-card mb-4">
+    <div class="marketplace-detail-card po-supplier-information-card mb-4">
 
         <div class="d-flex justify-content-between
                     align-items-center flex-wrap gap-2 mb-3">
@@ -78,6 +79,7 @@
 
             <!-- Purchase Order Number -->
             <div class="col-md-6">
+
                 <div class="text-muted small mb-1">
                     Purchase Order Number
                 </div>
@@ -85,10 +87,12 @@
                 <div class="fw-semibold po-supplier-wrap">
                     {{purchaseOrder.poNumber}}
                 </div>
+
             </div>
 
             <!-- Required Date -->
             <div class="col-md-3">
+
                 <div class="text-muted small mb-1">
                     Required Date
                 </div>
@@ -96,10 +100,12 @@
                 <div class="fw-semibold">
                     {{purchaseOrder.requiredDate}}
                 </div>
+
             </div>
 
             <!-- Required Quantity -->
             <div class="col-md-3">
+
                 <div class="text-muted small mb-1">
                     Required Quantity
                 </div>
@@ -108,12 +114,12 @@
                     {{purchaseOrder.quantity}}
                     {{material.unit}}
                 </div>
+
             </div>
 
         </div>
 
         <hr class="my-3">
-
 
         <!-- Required Material -->
         <div class="d-flex align-items-start gap-3">
@@ -141,8 +147,7 @@
                     {{material.material_name}}
                 </h5>
 
-                <div class="d-flex flex-wrap gap-3
-                            text-muted small mb-1">
+                <div class="d-flex flex-wrap gap-3 text-muted small mb-1">
 
                     <span>
                         Material ID: {{material.material_id}}
@@ -164,7 +169,6 @@
         </div>
 
     </div>
-
 
     <!-- Supplier Summary Cards -->
     <!-- Independent of the selected status filter -->
@@ -191,7 +195,6 @@
 
         </div>
 
-
         <!-- Eligible Suppliers -->
         <div class="col-md-4">
 
@@ -212,7 +215,6 @@
             </div>
 
         </div>
-
 
         <!-- Lowest Eligible Price -->
         <div class="col-md-4">
@@ -238,20 +240,20 @@
 
     </div>
 
-
     <!-- Supplier Availability Warning -->
     {{#unless hasEligibleSuppliers}}
 
     <div class="alert alert-warning small">
+
         <i class="bi bi-exclamation-triangle me-2"></i>
 
         No supplier currently meets all requirements for
         this Purchase Order. Review the available stock
         quantities and listing statuses below.
+
     </div>
 
     {{/unless}}
-
 
     <!-- Supplier Comparison Heading -->
     <div class="d-flex justify-content-between
@@ -263,7 +265,6 @@
         </h5>
 
     </div>
-
 
     <!-- Sorting, Status Filter and Page Size -->
     <div class="marketplace-list-toolbar mb-3">
@@ -289,7 +290,6 @@
 
             </select>
 
-
             <!-- Supplier Status Filter -->
             <label for="poSupplierStatus" class="ms-2">
                 Status
@@ -307,7 +307,6 @@
                 {{/each}}
 
             </select>
-
 
             <!-- Page Size -->
             <label for="poSupplierPageSize" class="ms-2">
@@ -341,25 +340,44 @@
 
     </div>
 
-
     <!-- Supplier Comparison Table -->
     {{#if hasSuppliers}}
 
     <div class="marketplace-table-container mb-3">
+
         <div class="table-responsive">
 
             <table class="table table-hover align-middle
                           po-supplier-comparison-table mb-0">
 
                 <thead class="table-light">
+
                     <tr>
+
                         <th>Supplier</th>
-                        <th class="text-center">Unit Price</th>
-                        <th class="text-center">Available Quantity</th>
-                        <th class="text-center">Estimated Total</th>
-                        <th class="text-center">Status</th>
-                        <th class="text-center">Actions</th>
+
+                        <th class="text-center">
+                            Unit Price
+                        </th>
+
+                        <th class="text-center">
+                            Available Quantity
+                        </th>
+
+                        <th class="text-center">
+                            Estimated Total
+                        </th>
+
+                        <th class="text-center">
+                            Status
+                        </th>
+
+                        <th class="text-center">
+                            Actions
+                        </th>
+
                     </tr>
+
                 </thead>
 
                 <tbody>
@@ -373,17 +391,17 @@
 
                             <div class="d-flex align-items-center gap-2">
 
-                                <button type="button" class="btn btn-sm btn-outline-secondary
-                                           detail-expand-btn flex-shrink-0" data-bs-toggle="collapse"
-                                    data-bs-target="#po-supplier-{{supplier_material_id}}" aria-expanded="false"
-                                    aria-controls="po-supplier-{{supplier_material_id}}"
+                                <button type="button"
+                                    class="btn btn-sm btn-outline-secondary detail-expand-btn flex-shrink-0"
+                                    data-bs-toggle="collapse" data-bs-target="#po-supplier-{{supplier_material_id}}"
+                                    aria-expanded="false" aria-controls="po-supplier-{{supplier_material_id}}"
                                     aria-label="Toggle supplier details" title="Show Supplier Details">
 
                                     <i class="bi bi-chevron-down" aria-hidden="true"></i>
+
                                 </button>
 
-                                <div class="flex-grow-1
-                                            po-supplier-material-details">
+                                <div class="flex-grow-1 po-supplier-material-details">
 
                                     <div class="marketplace-supplier-name">
                                         {{supplier_name}}
@@ -406,7 +424,6 @@
                             </div>
 
                         </td>
-
 
                         <!-- Current Marketplace Unit Price -->
                         <td class="text-center">
@@ -434,7 +451,6 @@
 
                         </td>
 
-
                         <!-- Available Quantity -->
                         <td class="text-center">
 
@@ -448,7 +464,6 @@
 
                         </td>
 
-
                         <!-- Estimated Total -->
                         <td class="text-center">
 
@@ -458,7 +473,6 @@
 
                         </td>
 
-
                         <!-- Supplier Eligibility -->
                         <td class="text-center">
 
@@ -467,7 +481,6 @@
                             </span>
 
                         </td>
-
 
                         <!-- Supplier Selection Actions -->
                         <td class="text-center">
@@ -479,6 +492,7 @@
 
                                 <i class="bi bi-check-circle me-1"></i>
                                 Selected
+
                             </button>
 
                             {{else}}
@@ -544,6 +558,7 @@
                             <button type="button" class="btn btn-outline-secondary btn-sm w-100" disabled>
 
                                 Select
+
                             </button>
 
                             {{/if}}
@@ -553,7 +568,6 @@
                         </td>
 
                     </tr>
-
 
                     <!-- Expandable Supplier Details -->
                     <tr class="marketplace-supplier-detail-row">
@@ -567,17 +581,29 @@
                                     <div class="row g-3">
 
                                         <div class="col-md-6">
+
                                             <strong>Supplier Name</strong>
-                                            <div>{{supplier_name}}</div>
+
+                                            <div>
+                                                {{supplier_name}}
+                                            </div>
+
                                         </div>
 
                                         <div class="col-md-6">
+
                                             <strong>Supplier ID</strong>
-                                            <div>{{supplier_id}}</div>
+
+                                            <div>
+                                                {{supplier_id}}
+                                            </div>
+
                                         </div>
 
                                         <div class="col-md-6">
+
                                             <strong>Email</strong>
+
                                             <div>
                                                 {{#if email}}
                                                 {{email}}
@@ -585,10 +611,13 @@
                                                 Not provided
                                                 {{/if}}
                                             </div>
+
                                         </div>
 
                                         <div class="col-md-6">
+
                                             <strong>Phone</strong>
+
                                             <div>
                                                 {{#if phone}}
                                                 {{phone}}
@@ -596,10 +625,13 @@
                                                 Not provided
                                                 {{/if}}
                                             </div>
+
                                         </div>
 
                                         <div class="col-md-6">
+
                                             <strong>Address</strong>
+
                                             <div>
                                                 {{#if address}}
                                                 {{address}}
@@ -607,10 +639,13 @@
                                                 Not provided
                                                 {{/if}}
                                             </div>
+
                                         </div>
 
                                         <div class="col-md-6">
+
                                             <strong>Website</strong>
+
                                             <div>
                                                 {{#if website}}
                                                 {{website}}
@@ -618,6 +653,7 @@
                                                 Not provided
                                                 {{/if}}
                                             </div>
+
                                         </div>
 
                                     </div>
@@ -637,142 +673,40 @@
             </table>
 
         </div>
+
     </div>
 
     {{else}}
 
     <!-- No Matching Suppliers -->
     <div class="marketplace-empty-state">
+
         <i class="bi bi-shop"></i>
+
         <h5>No Suppliers Found</h5>
-        <p class="mb-0">{{emptyMessage}}</p>
+
+        <p class="mb-0">
+            {{emptyMessage}}
+        </p>
+
     </div>
 
     {{/if}}
 
-
-    <!-- Supplier Comparison Pagination -->
+    <!-- Shared Pagination Component -->
     {{#if showPagination}}
 
-    <div class="marketplace-pagination-wrapper mt-4">
+    <div class="mt-4">
 
-        <nav aria-label="Supplier selection pagination">
-
-            <ul class="pagination justify-content-center flex-wrap mb-0">
-
-                <!-- First Page -->
-                <li class="page-item
-                    {{#unless hasPrevious}}disabled{{/unless}}">
-
-                    {{#if hasPrevious}}
-
-                    <button type="button" class="page-link" hx-get="{{firstUrl}}" hx-target="#project-po-content"
-                        hx-swap="innerHTML" hx-push-url="false">
-                        First
-                    </button>
-
-                    {{else}}
-
-                    <span class="page-link">First</span>
-
-                    {{/if}}
-
-                </li>
-
-
-                <!-- Previous Page -->
-                <li class="page-item
-                    {{#unless hasPrevious}}disabled{{/unless}}">
-
-                    {{#if hasPrevious}}
-
-                    <button type="button" class="page-link" hx-get="{{previousUrl}}" hx-target="#project-po-content"
-                        hx-swap="innerHTML" hx-push-url="false">
-                        Previous
-                    </button>
-
-                    {{else}}
-
-                    <span class="page-link">Previous</span>
-
-                    {{/if}}
-
-                </li>
-
-
-                <!-- Page Numbers -->
-                {{#each pages}}
-
-                <li class="page-item
-                    {{#if active}}active{{/if}}">
-
-                    {{#if active}}
-
-                    <span class="page-link" aria-current="page">
-                        {{number}}
-                    </span>
-
-                    {{else}}
-
-                    <button type="button" class="page-link" hx-get="{{url}}" hx-target="#project-po-content"
-                        hx-swap="innerHTML" hx-push-url="false">
-                        {{number}}
-                    </button>
-
-                    {{/if}}
-
-                </li>
-
-                {{/each}}
-
-
-                <!-- Next Page -->
-                <li class="page-item
-                    {{#unless hasNext}}disabled{{/unless}}">
-
-                    {{#if hasNext}}
-
-                    <button type="button" class="page-link" hx-get="{{nextUrl}}" hx-target="#project-po-content"
-                        hx-swap="innerHTML" hx-push-url="false">
-                        Next
-                    </button>
-
-                    {{else}}
-
-                    <span class="page-link">Next</span>
-
-                    {{/if}}
-
-                </li>
-
-
-                <!-- Last Page -->
-                <li class="page-item
-                    {{#unless hasNext}}disabled{{/unless}}">
-
-                    {{#if hasNext}}
-
-                    <button type="button" class="page-link" hx-get="{{lastUrl}}" hx-target="#project-po-content"
-                        hx-swap="innerHTML" hx-push-url="false">
-                        Last
-                    </button>
-
-                    {{else}}
-
-                    <span class="page-link">Last</span>
-
-                    {{/if}}
-
-                </li>
-
-            </ul>
-
-        </nav>
+        {{> partials/pagination
+        target="#project-po-content"
+        swap="innerHTML"
+        pushUrl="false"
+        }}
 
     </div>
 
     {{/if}}
-
 
     <!-- Procurement Information -->
     <div class="text-muted small mt-3">

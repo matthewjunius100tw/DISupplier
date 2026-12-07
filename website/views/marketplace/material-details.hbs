@@ -20,7 +20,6 @@
     </div>
 
     <!-- Breadcrumb -->
-    <!-- Breadcrumb -->
     <div class="marketplace-breadcrumb mb-3">
 
         <a href="/marketplace" hx-get="/marketplace" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">
@@ -56,13 +55,13 @@
         <span>Supplier Comparison</span>
 
     </div>
+
     <!-- Material Information -->
     <div class="marketplace-detail-card mb-4">
 
         <div class="d-flex align-items-start gap-3">
 
-            <div class="marketplace-material-icon
-                        marketplace-detail-icon">
+            <div class="marketplace-material-icon marketplace-detail-icon">
                 <i class="bi bi-box-seam"></i>
             </div>
 
@@ -210,8 +209,8 @@
                 Show
             </label>
 
-            <select id="supplierPageSize" name="pageSize" class="form-select form-select-sm
-                       marketplace-pagesize" onchange="this.form.requestSubmit()">
+            <select id="supplierPageSize" name="pageSize" class="form-select form-select-sm marketplace-pagesize"
+                onchange="this.form.requestSubmit()">
 
                 {{#each pageSizes}}
 
@@ -241,8 +240,7 @@
 
         <div class="table-responsive">
 
-            <table class="table marketplace-comparison-table
-                          align-middle mb-0">
+            <table class="table marketplace-comparison-table align-middle mb-0">
 
                 <thead>
                     <tr>
@@ -312,10 +310,9 @@
                         <!-- Action -->
                         <td>
 
-                            <button class="btn btn-outline-primary
-                                       btn-sm marketplace-detail-button" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#supplier-detail-{{supplier_material_id}}" aria-expanded="false"
-                                aria-controls="supplier-detail-{{supplier_material_id}}">
+                            <button class="btn btn-outline-primary btn-sm marketplace-detail-button" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#supplier-detail-{{supplier_material_id}}"
+                                aria-expanded="false" aria-controls="supplier-detail-{{supplier_material_id}}">
 
                                 <i class="bi bi-chevron-down me-1"></i>
                                 Details
@@ -339,9 +336,7 @@
 
                                         <div class="col-md-6">
 
-                                            <strong>
-                                                Supplier Name
-                                            </strong>
+                                            <strong>Supplier Name</strong>
 
                                             <div>
                                                 {{supplier_name}}
@@ -351,9 +346,7 @@
 
                                         <div class="col-md-6">
 
-                                            <strong>
-                                                Supplier ID
-                                            </strong>
+                                            <strong>Supplier ID</strong>
 
                                             <div>
                                                 {{supplier_id}}
@@ -363,9 +356,7 @@
 
                                         <div class="col-md-6">
 
-                                            <strong>
-                                                Email
-                                            </strong>
+                                            <strong>Email</strong>
 
                                             <div>
                                                 {{#if email}}
@@ -379,9 +370,7 @@
 
                                         <div class="col-md-6">
 
-                                            <strong>
-                                                Phone
-                                            </strong>
+                                            <strong>Phone</strong>
 
                                             <div>
                                                 {{#if phone}}
@@ -395,9 +384,7 @@
 
                                         <div class="col-md-6">
 
-                                            <strong>
-                                                Address
-                                            </strong>
+                                            <strong>Address</strong>
 
                                             <div>
                                                 {{#if address}}
@@ -411,9 +398,7 @@
 
                                         <div class="col-md-6">
 
-                                            <strong>
-                                                Website
-                                            </strong>
+                                            <strong>Website</strong>
 
                                             <div>
                                                 {{#if website}}
@@ -462,69 +447,16 @@
 
     {{/if}}
 
-    <!-- Pagination -->
+    <!-- Shared Pagination Component -->
     {{#if hasSuppliers}}
 
-    <div class="marketplace-pagination-wrapper mt-4">
+    <div class="mt-4">
 
-        <nav aria-label="Supplier comparison pagination">
-
-            <ul class="pagination justify-content-center
-                       flex-wrap mb-0">
-
-                <li class="page-item
-                    {{#unless hasPrevious}}disabled{{/unless}}">
-
-                    <a class="page-link" href="{{firstUrl}}" hx-get="{{firstUrl}}" hx-target="#main" hx-push-url="true">
-                        First
-                    </a>
-
-                </li>
-
-                <li class="page-item
-                    {{#unless hasPrevious}}disabled{{/unless}}">
-
-                    <a class="page-link" href="{{previousUrl}}" hx-get="{{previousUrl}}" hx-target="#main"
-                        hx-push-url="true">
-                        Previous
-                    </a>
-
-                </li>
-
-                {{#each pages}}
-
-                <li class="page-item
-                    {{#if active}}active{{/if}}">
-
-                    <a class="page-link" href="{{url}}" hx-get="{{url}}" hx-target="#main" hx-push-url="true">
-                        {{number}}
-                    </a>
-
-                </li>
-
-                {{/each}}
-
-                <li class="page-item
-                    {{#unless hasNext}}disabled{{/unless}}">
-
-                    <a class="page-link" href="{{nextUrl}}" hx-get="{{nextUrl}}" hx-target="#main" hx-push-url="true">
-                        Next
-                    </a>
-
-                </li>
-
-                <li class="page-item
-                    {{#unless hasNext}}disabled{{/unless}}">
-
-                    <a class="page-link" href="{{lastUrl}}" hx-get="{{lastUrl}}" hx-target="#main" hx-push-url="true">
-                        Last
-                    </a>
-
-                </li>
-
-            </ul>
-
-        </nav>
+        {{> partials/pagination
+        target="#main"
+        swap="innerHTML"
+        pushUrl="true"
+        }}
 
     </div>
 

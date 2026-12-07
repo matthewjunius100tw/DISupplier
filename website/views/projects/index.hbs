@@ -1,3 +1,4 @@
+
 <div class="mt-4" id="project-page">
 
     <h2 class="mb-3">
@@ -166,8 +167,18 @@
 
     {{/if}}
 
-    <!-- Filters and Keyword Search -->
+    <!-- Keyword Search and Filters -->
     <div class="row g-2 mb-3">
+
+        <!-- Project Search -->
+        <div class="col-md-6">
+
+            <input id="project-search" type="search" name="q" class="form-control" value="{{keyword}}"
+                placeholder="Search by project name, location or code..." hx-get="/projects/list"
+                hx-trigger="input delay:300ms" hx-target="#project-results" hx-swap="outerHTML"
+                hx-include="#project-company-filter, #project-status-filter, #project-page-size">
+
+        </div>
 
         <!-- Company Filter -->
         <div class="col-md-3">
@@ -177,15 +188,13 @@
                 hx-include="#project-status-filter, #project-search, #project-page-size">
 
                 <option value="">
-                    All companies
+                    All Companies
                 </option>
 
                 {{#each filterCompanies}}
 
                 <option value="{{company_id}}" {{#if selected}}selected{{/if}}>
-
                     {{company_name}}
-
                 </option>
 
                 {{/each}}
@@ -202,30 +211,18 @@
                 hx-include="#project-company-filter, #project-search, #project-page-size">
 
                 <option value="">
-                    All statuses
+                    All Statuses
                 </option>
 
                 {{#each filterStatuses}}
 
                 <option value="{{status_id}}" {{#if selected}}selected{{/if}}>
-
                     {{status_name}}
-
                 </option>
 
                 {{/each}}
 
             </select>
-
-        </div>
-
-        <!-- Project Search -->
-        <div class="col-md-6">
-
-            <input id="project-search" type="search" name="q" class="form-control" value="{{keyword}}"
-                placeholder="Search by project name, location or code..." hx-get="/projects/list"
-                hx-trigger="input delay:300ms" hx-target="#project-results" hx-swap="outerHTML"
-                hx-include="#project-company-filter, #project-status-filter, #project-page-size">
 
         </div>
 

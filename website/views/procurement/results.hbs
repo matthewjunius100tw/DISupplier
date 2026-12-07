@@ -6,15 +6,10 @@
 
 <div class="table-responsive border rounded mb-3">
 
-    <table class="table table-hover align-middle mb-0" style="
-            width: 100%;
-            min-width: 1150px;
-            table-layout: fixed;
-            font-size: 14px;
-        ">
+    <table class="table table-hover align-middle mb-0"
+        style="width: 100%; min-width: 1150px; table-layout: fixed; font-size: 14px;">
 
         <colgroup>
-
             <col style="width: 13%;">
             <col style="width: 12%;">
             <col style="width: 21%;">
@@ -24,55 +19,22 @@
             <col style="width: 9%;">
             <col style="width: 8%;">
             <col style="width: 12%;">
-
         </colgroup>
-
 
         <!-- Material Requirements Table Headers -->
         <thead class="table-light">
-
             <tr>
-
-                <th class="text-center">
-                    Company
-                </th>
-
-                <th class="text-center">
-                    Project
-                </th>
-
-                <th class="text-center">
-                    Material
-                </th>
-
-                <th class="text-center">
-                    Activity
-                </th>
-
-                <th class="text-center">
-                    Required Quantity
-                </th>
-
-                <th class="text-center">
-                    Unit
-                </th>
-
-                <th class="text-center">
-                    Required Date
-                </th>
-
-                <th class="text-center">
-                    PO Status
-                </th>
-
-                <th class="text-center">
-                    Actions
-                </th>
-
+                <th class="text-center">Company</th>
+                <th class="text-center">Project</th>
+                <th class="text-center">Material</th>
+                <th class="text-center">Activity</th>
+                <th class="text-center">Required Quantity</th>
+                <th class="text-center">Unit</th>
+                <th class="text-center">Required Date</th>
+                <th class="text-center">PO Status</th>
+                <th class="text-center">Actions</th>
             </tr>
-
         </thead>
-
 
         <!-- Material Requirements Records -->
         <tbody>
@@ -81,143 +43,91 @@
 
             <tr>
 
-
                 <!-- Company -->
                 <td style="overflow-wrap: anywhere;">
-
                     <div class="fw-semibold">
-
                         {{company_name}}
-
                     </div>
 
                     {{#if company_code}}
-
                     <div class="text-muted small">
-
                         {{company_code}}
-
                     </div>
-
                     {{/if}}
-
                 </td>
-
 
                 <!-- Project -->
                 <td style="overflow-wrap: anywhere;">
-
                     <div>
-
                         {{project_name}}
-
                     </div>
 
                     {{#if projectReference}}
-
                     <div class="text-muted small">
-
                         {{projectReference}}
-
                     </div>
-
                     {{/if}}
-
                 </td>
-
 
                 <!-- Material -->
                 <td>
-
                     <div class="d-flex align-items-center gap-2">
 
-                        <button type="button" class="btn btn-sm
-                                   btn-outline-secondary
-                                   detail-expand-btn
-                                   flex-shrink-0" data-bs-toggle="collapse" data-bs-target="#{{collapseId}}"
-                            aria-expanded="false" aria-controls="{{collapseId}}"
-                            aria-label="Toggle material requirement details" title="Show Material Details">
+                        <button type="button" class="btn btn-sm btn-outline-secondary detail-expand-btn flex-shrink-0"
+                            data-bs-toggle="collapse" data-bs-target="#{{collapseId}}" aria-expanded="false"
+                            aria-controls="{{collapseId}}" aria-label="Toggle material requirement details"
+                            title="Show Material Details">
 
-                            <i class="bi bi-chevron-down" aria-hidden="true">
-                            </i>
+                            <i class="bi bi-chevron-down" aria-hidden="true"></i>
 
                         </button>
 
-                        <div style="
-                            min-width: 0;
-                            overflow-wrap: anywhere;
-                        ">
-
+                        <div style="min-width: 0; overflow-wrap: anywhere;">
                             {{material_name}}
-
                         </div>
 
                     </div>
-
                 </td>
-
 
                 <!-- Project Activity -->
                 <td style="overflow-wrap: anywhere;">
-
                     {{activity_name}}
-
                 </td>
-
 
                 <!-- Required Quantity -->
                 <td class="text-center">
-
                     {{requiredQuantity}}
-
                 </td>
-
 
                 <!-- Unit -->
                 <td class="text-center" style="overflow-wrap: anywhere;">
-
                     {{unit}}
-
                 </td>
-
 
                 <!-- Required Date -->
                 <td class="text-center text-nowrap">
-
                     {{required_date_display}}
-
                 </td>
-
 
                 <!-- Purchase Order Linkage Status -->
                 <td class="text-center">
 
                     {{#if isLinked}}
-
                     <span class="badge bg-success">
-
                         Linked
-
                     </span>
-
                     {{else}}
-
                     <span class="badge bg-secondary">
-
                         Not Linked
-
                     </span>
-
                     {{/if}}
 
                 </td>
-
 
                 <!-- Procurement Actions -->
                 <td>
 
                     <div class="d-flex flex-column gap-2">
-
 
                         <!-- Create Draft Purchase Order -->
                         {{#unless isLinked}}
@@ -230,7 +140,6 @@
                             hx-confirm="Create a Draft Purchase Order for this material requirement?">
 
                             <i class="bi bi-cart-plus me-1"></i>
-
                             Proceed to PO
 
                         </button>
@@ -247,20 +156,17 @@
                             hx-get="{{projectOrdersUrl}}" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">
 
                             <i class="bi bi-cart-check me-1"></i>
-
                             View POs
 
                         </a>
 
                         {{/unless}}
 
-
                         <!-- Open Project Materials Workspace -->
                         <a href="{{projectUrl}}" class="btn btn-outline-secondary btn-sm" hx-get="{{projectUrl}}"
                             hx-target="#main" hx-swap="innerHTML" hx-push-url="true">
 
                             <i class="bi bi-box-arrow-up-right me-1"></i>
-
                             View Project
 
                         </a>
@@ -270,7 +176,6 @@
                 </td>
 
             </tr>
-
 
             <!-- ==========================================
                  EXPANDABLE MATERIAL INFORMATION
@@ -284,112 +189,81 @@
 
                         <div class="bg-light p-4 border-bottom">
 
-
                             <!-- Details Heading -->
                             <h6 class="mb-3">
-
                                 <i class="bi bi-info-circle me-2"></i>
-
                                 Material Requirement Details
-
                             </h6>
-
 
                             <!-- Material and Requirement Information -->
                             <div class="row g-3">
-
 
                                 <!-- Material ID -->
                                 <div class="col-md-4">
 
                                     <div class="text-muted small mb-1">
-
                                         Material ID
-
                                     </div>
 
                                     <div class="fw-semibold">
-
                                         {{material_id}}
-
                                     </div>
 
                                 </div>
-
 
                                 <!-- Required Quantity -->
                                 <div class="col-md-4">
 
                                     <div class="text-muted small mb-1">
-
                                         Required Quantity
-
                                     </div>
 
                                     <div>
-
                                         {{requiredQuantity}} {{unit}}
-
                                     </div>
 
                                 </div>
-
 
                                 <!-- Required Date -->
                                 <div class="col-md-4">
 
                                     <div class="text-muted small mb-1">
-
                                         Required Date
-
                                     </div>
 
                                     <div>
-
                                         {{required_date_display}}
-
                                     </div>
 
                                 </div>
-
 
                                 <!-- Material Specification -->
                                 <div class="col-md-6">
 
                                     <div class="text-muted small mb-1">
-
                                         Material Specification
-
                                     </div>
 
-                                    <div style="
-                                        white-space: pre-line;
-                                        overflow-wrap: anywhere;
-                                    ">{{#if specification}}{{specification}}{{else}}<span class="text-muted">No
+                                    <div style="white-space: pre-line; overflow-wrap: anywhere;">{{#if
+                                        specification}}{{specification}}{{else}}<span class="text-muted">No
                                             specification</span>{{/if}}</div>
 
                                 </div>
-
 
                                 <!-- Requirement Notes -->
                                 <div class="col-md-6">
 
                                     <div class="text-muted small mb-1">
-
                                         Requirement Notes
-
                                     </div>
 
-                                    <div style="
-                                        white-space: pre-line;
-                                        overflow-wrap: anywhere;
-                                    ">{{#if notes}}{{notes}}{{else}}<span class="text-muted">No notes
+                                    <div style="white-space: pre-line; overflow-wrap: anywhere;">{{#if
+                                        notes}}{{notes}}{{else}}<span class="text-muted">No notes
                                             provided</span>{{/if}}</div>
 
                                 </div>
 
                             </div>
-
 
                             <!-- ==========================================
                                  LINKED PURCHASE ORDERS
@@ -398,11 +272,8 @@
                             <div class="border-top pt-3 mt-3">
 
                                 <h6 class="mb-3">
-
                                     <i class="bi bi-link-45deg me-1"></i>
-
                                     Linked Purchase Orders
-
                                 </h6>
 
                                 {{#if linkedOrders.length}}
@@ -411,28 +282,17 @@
 
                                     {{#each linkedOrders}}
 
-                                    <div class="d-flex
-                                                align-items-center
-                                                justify-content-between
-                                                flex-wrap gap-2
+                                    <div class="d-flex align-items-center justify-content-between
+                                                flex-wrap gap-2 bg-white border rounded p-2">
 
-                                                bg-white border
-                                                rounded p-2">
-
-                                        <div class="d-flex
-                                                    align-items-center
-                                                    flex-wrap gap-3">
+                                        <div class="d-flex align-items-center flex-wrap gap-3">
 
                                             <span class="fw-semibold">
-
                                                 {{poNumber}}
-
                                             </span>
 
                                             <span class="badge {{statusBadge}}">
-
                                                 {{status}}
-
                                             </span>
 
                                         </div>
@@ -441,7 +301,6 @@
                                             hx-target="#main" hx-swap="innerHTML" hx-push-url="true">
 
                                             <i class="bi bi-box-arrow-up-right me-1"></i>
-
                                             Open Purchase Order
 
                                         </a>
@@ -455,10 +314,8 @@
                                 {{else}}
 
                                 <div class="text-muted small">
-
                                     This requirement has not
                                     been linked to a Purchase Order.
-
                                 </div>
 
                                 {{/if}}
@@ -475,7 +332,6 @@
 
             {{else}}
 
-
             <!-- Empty Material Requirements Results -->
             <tr>
 
@@ -486,16 +342,12 @@
                         <i class="bi bi-box-seam fs-1"></i>
 
                         <h5 class="mt-3">
-
                             No material requirements found
-
                         </h5>
 
                         <p class="small mb-0">
-
                             Try adjusting your company,
                             project, search or status filters.
-
                         </p>
 
                     </div>
@@ -523,15 +375,10 @@
 
 <div class="table-responsive border rounded mb-3">
 
-    <table class="table table-hover align-middle mb-0" style="
-            width: 100%;
-            min-width: 1100px;
-            table-layout: fixed;
-            font-size: 14px;
-        ">
+    <table class="table table-hover align-middle mb-0"
+        style="width: 100%; min-width: 1100px; table-layout: fixed; font-size: 14px;">
 
         <colgroup>
-
             <col style="width: 19%;">
             <col style="width: 12%;">
             <col style="width: 12%;">
@@ -540,51 +387,23 @@
             <col style="width: 9%;">
             <col style="width: 7%;">
             <col style="width: 8%;">
-
         </colgroup>
-
 
         <!-- Purchase Order Table Headers -->
         <thead class="table-light">
 
             <tr>
-
-                <th class="text-center">
-                    PO Number
-                </th>
-
-                <th class="text-center">
-                    Company
-                </th>
-
-                <th class="text-center">
-                    Project
-                </th>
-
-                <th class="text-center">
-                    Material
-                </th>
-
-                <th class="text-center">
-                    Supplier
-                </th>
-
-                <th class="text-center">
-                    Required Date
-                </th>
-
-                <th class="text-center">
-                    Status
-                </th>
-
-                <th class="text-center">
-                    Total Amount
-                </th>
-
+                <th class="text-center">PO Number</th>
+                <th class="text-center">Company</th>
+                <th class="text-center">Project</th>
+                <th class="text-center">Material</th>
+                <th class="text-center">Supplier</th>
+                <th class="text-center">Required Date</th>
+                <th class="text-center">Status</th>
+                <th class="text-center">Total Amount</th>
             </tr>
 
         </thead>
-
 
         <!-- Purchase Order Records -->
         <tbody>
@@ -593,28 +412,21 @@
 
             <tr>
 
-
                 <!-- PO Number and Expandable Button -->
                 <td>
 
                     <div class="d-flex align-items-center gap-2">
 
-                        <button type="button" class="btn btn-sm
-                                   btn-outline-secondary
-                                   detail-expand-btn
-                                   flex-shrink-0" data-bs-toggle="collapse" data-bs-target="#{{collapseId}}"
-                            aria-expanded="false" aria-controls="{{collapseId}}"
-                            aria-label="Toggle Purchase Order details" title="Show Purchase Order Details">
+                        <button type="button" class="btn btn-sm btn-outline-secondary detail-expand-btn flex-shrink-0"
+                            data-bs-toggle="collapse" data-bs-target="#{{collapseId}}" aria-expanded="false"
+                            aria-controls="{{collapseId}}" aria-label="Toggle Purchase Order details"
+                            title="Show Purchase Order Details">
 
-                            <i class="bi bi-chevron-down" aria-hidden="true">
-                            </i>
+                            <i class="bi bi-chevron-down" aria-hidden="true"></i>
 
                         </button>
 
-                        <div class="fw-semibold" style="
-                                min-width: 0;
-                                overflow-wrap: anywhere;
-                            ">
+                        <div class="fw-semibold" style="min-width: 0; overflow-wrap: anywhere;">
 
                             {{poNumber}}
 
@@ -624,86 +436,59 @@
 
                 </td>
 
-
                 <!-- Company -->
                 <td style="overflow-wrap: anywhere;">
 
                     <div class="fw-semibold">
-
                         {{company_name}}
-
                     </div>
 
                     {{#if company_code}}
-
                     <div class="text-muted small">
-
                         {{company_code}}
-
                     </div>
-
                     {{/if}}
 
                 </td>
-
 
                 <!-- Project -->
                 <td style="overflow-wrap: anywhere;">
 
                     <div>
-
                         {{project_name}}
-
                     </div>
 
                     {{#if projectReference}}
-
                     <div class="text-muted small">
-
                         {{projectReference}}
-
                     </div>
-
                     {{/if}}
 
                 </td>
 
-
                 <!-- Material -->
                 <td style="overflow-wrap: anywhere;">
-
                     {{materialsDisplay}}
-
                 </td>
-
 
                 <!-- Supplier -->
                 <td style="overflow-wrap: anywhere;">
-
                     {{supplierDisplay}}
-
                 </td>
-
 
                 <!-- Required Date -->
                 <td class="text-center text-nowrap">
-
                     {{requiredDate}}
-
                 </td>
-
 
                 <!-- Purchase Order Status -->
                 <td class="text-center">
 
                     <span class="badge {{statusBadge}}">
-
                         {{status_name}}
-
                     </span>
 
                 </td>
-
 
                 <!-- Purchase Order Total Amount -->
                 <td class="text-end fw-semibold" style="overflow-wrap: anywhere;">
@@ -713,7 +498,6 @@
                 </td>
 
             </tr>
-
 
             <!-- ==========================================
                  EXPANDABLE PURCHASE ORDER DETAILS
@@ -727,39 +511,28 @@
 
                         <div class="bg-light p-4 border-bottom">
 
-
                             <!-- ==========================================
                                  PO DETAILS HEADER
                             =========================================== -->
 
-                            <div class="d-flex
-                                        justify-content-between
-                                        align-items-start
-                                        flex-wrap gap-3 mb-3">
+                            <div class="d-flex justify-content-between
+                                        align-items-start flex-wrap gap-3 mb-3">
 
                                 <div>
 
                                     <h6 class="mb-1">
-
                                         <i class="bi bi-cart-check me-2"></i>
-
                                         Purchase Order Details
-
                                     </h6>
 
                                     <div class="text-muted small">
-
                                         {{poNumber}}
-
                                     </div>
 
                                 </div>
 
-
                                 <!-- Procurement Navigation Actions -->
-                                <div class="d-flex
-                                            flex-wrap gap-2">
-
+                                <div class="d-flex flex-wrap gap-2">
 
                                     <!-- Supplier Selection for Draft POs -->
                                     {{#if canSelectSupplier}}
@@ -769,13 +542,11 @@
                                         hx-push-url="true">
 
                                         <i class="bi bi-shop me-1"></i>
-
                                         {{supplierSelectionLabel}}
 
                                     </a>
 
                                     {{/if}}
-
 
                                     <!-- Open Existing Purchase Order -->
                                     <a href="{{projectUrl}}" class="btn btn-outline-secondary btn-sm"
@@ -785,13 +556,9 @@
                                         <i class="bi bi-box-arrow-up-right me-1"></i>
 
                                         {{#if isDraft}}
-
                                         Manage Draft PO
-
                                         {{else}}
-
                                         Open Purchase Order
-
                                         {{/if}}
 
                                     </a>
@@ -799,7 +566,6 @@
                                 </div>
 
                             </div>
-
 
                             <!-- ==========================================
                                  GENERAL PURCHASE ORDER INFORMATION
@@ -810,165 +576,119 @@
                                 <div class="card-body">
 
                                     <h6 class="mb-3">
-
                                         General Information
-
                                     </h6>
 
                                     <div class="row g-3">
-
 
                                         <!-- Company -->
                                         <div class="col-md-4">
 
                                             <div class="text-muted small mb-1">
-
                                                 Company
-
                                             </div>
 
                                             <div class="fw-semibold">
-
                                                 {{company_name}}
-
                                             </div>
 
                                         </div>
-
 
                                         <!-- Project -->
                                         <div class="col-md-4">
 
                                             <div class="text-muted small mb-1">
-
                                                 Project
-
                                             </div>
 
                                             <div>
-
                                                 {{project_name}}
-
                                             </div>
 
                                         </div>
-
 
                                         <!-- Supplier -->
                                         <div class="col-md-4">
 
                                             <div class="text-muted small mb-1">
-
                                                 Supplier
-
                                             </div>
 
                                             <div>
-
                                                 {{supplierDisplay}}
-
                                             </div>
 
                                         </div>
-
 
                                         <!-- Order Date -->
                                         <div class="col-md-3">
 
                                             <div class="text-muted small mb-1">
-
                                                 Order Date
-
                                             </div>
 
                                             <div>
-
                                                 {{order_date_display}}
-
                                             </div>
 
                                         </div>
-
 
                                         <!-- Required Date -->
                                         <div class="col-md-3">
 
                                             <div class="text-muted small mb-1">
-
                                                 Required Date
-
                                             </div>
 
                                             <div>
-
                                                 {{requiredDate}}
-
                                             </div>
 
                                         </div>
-
 
                                         <!-- Expected Delivery Date -->
                                         <div class="col-md-3">
 
                                             <div class="text-muted small mb-1">
-
                                                 Expected Delivery Date
-
                                             </div>
 
                                             <div>
 
                                                 {{#if expected_delivery_display}}
-
                                                 {{expected_delivery_display}}
-
                                                 {{else}}
-
                                                 <span class="text-muted">
-
                                                     Not specified
-
                                                 </span>
-
                                                 {{/if}}
 
                                             </div>
 
                                         </div>
 
-
                                         <!-- Purchase Order Status -->
                                         <div class="col-md-3">
 
                                             <div class="text-muted small mb-1">
-
                                                 Status
-
                                             </div>
 
                                             <span class="badge {{statusBadge}}">
-
                                                 {{status_name}}
-
                                             </span>
 
                                         </div>
-
 
                                         <!-- Procurement Notes -->
                                         <div class="col-12">
 
                                             <div class="text-muted small mb-1">
-
                                                 Procurement Notes
-
                                             </div>
 
-                                            <div style="
-                                                white-space: pre-line;
-                                                overflow-wrap: anywhere;
-                                            ">{{#if notes}}{{notes}}{{else}}<span class="text-muted">No notes
+                                            <div style="white-space: pre-line; overflow-wrap: anywhere;">{{#if
+                                                notes}}{{notes}}{{else}}<span class="text-muted">No notes
                                                     provided</span>{{/if}}</div>
 
                                         </div>
@@ -979,7 +699,6 @@
 
                             </div>
 
-
                             <!-- ==========================================
                                  PURCHASE ORDER ITEMS
                             =========================================== -->
@@ -989,60 +708,23 @@
                                 <div class="card-body">
 
                                     <h6 class="mb-3">
-
                                         <i class="bi bi-box-seam me-2"></i>
-
                                         Purchase Order Items
-
                                     </h6>
 
                                     <div class="table-responsive">
 
-                                        <table class="table
-                                                      table-bordered
-                                                      align-middle
-                                                      mb-0 small">
+                                        <table class="table table-bordered align-middle mb-0 small">
 
                                             <thead class="table-light">
 
                                                 <tr>
-
-                                                    <th>
-
-                                                        Material
-
-                                                    </th>
-
-                                                    <th>
-
-                                                        Activity
-
-                                                    </th>
-
-                                                    <th class="text-center">
-
-                                                        Ordered Quantity
-
-                                                    </th>
-
-                                                    <th class="text-center">
-
-                                                        Unit
-
-                                                    </th>
-
-                                                    <th class="text-end">
-
-                                                        Agreed Unit Price
-
-                                                    </th>
-
-                                                    <th class="text-end">
-
-                                                        Subtotal
-
-                                                    </th>
-
+                                                    <th>Material</th>
+                                                    <th>Activity</th>
+                                                    <th class="text-center">Ordered Quantity</th>
+                                                    <th class="text-center">Unit</th>
+                                                    <th class="text-end">Agreed Unit Price</th>
+                                                    <th class="text-end">Subtotal</th>
                                                 </tr>
 
                                             </thead>
@@ -1059,71 +741,48 @@
                                                         <div class="fw-semibold">
 
                                                             {{#if material_name}}
-
                                                             {{material_name}}
-
                                                             {{else}}
-
                                                             Unknown material
-
                                                             {{/if}}
 
                                                         </div>
 
                                                         <div class="text-muted small">
-
                                                             {{material_id}}
-
                                                         </div>
 
                                                     </td>
-
 
                                                     <!-- Activity -->
                                                     <td>
 
                                                         {{#if activity_name}}
-
                                                         {{activity_name}}
-
                                                         {{else}}
-
                                                         -
-
                                                         {{/if}}
 
                                                     </td>
 
-
                                                     <!-- Ordered Quantity -->
                                                     <td class="text-center">
-
                                                         {{orderedQuantity}}
-
                                                     </td>
-
 
                                                     <!-- Unit -->
                                                     <td class="text-center">
-
                                                         {{unit}}
-
                                                     </td>
-
 
                                                     <!-- Agreed Unit Price -->
                                                     <td class="text-end text-nowrap">
-
                                                         {{unitPrice}}
-
                                                     </td>
-
 
                                                     <!-- Item Subtotal -->
                                                     <td class="text-end text-nowrap">
-
                                                         {{subtotal}}
-
                                                     </td>
 
                                                 </tr>
@@ -1144,22 +803,17 @@
 
                                             </tbody>
 
-
                                             <!-- Purchase Order Total -->
                                             <tfoot class="table-light">
 
                                                 <tr>
 
                                                     <th colspan="5" class="text-end">
-
                                                         Total Amount
-
                                                     </th>
 
                                                     <th class="text-end text-nowrap">
-
                                                         {{totalAmount}}
-
                                                     </th>
 
                                                 </tr>
@@ -1184,7 +838,6 @@
 
                             </div>
 
-
                             <!-- ==========================================
                                  PURCHASE ORDER STATUS HISTORY
                             =========================================== -->
@@ -1196,7 +849,6 @@
                                     <h6 class="mb-3">
 
                                         <i class="bi bi-clock-history me-2"></i>
-
                                         Purchase Order Status History
 
                                     </h6>
@@ -1205,27 +857,13 @@
 
                                     <div class="table-responsive">
 
-                                        <table class="table
-                                                      table-bordered
-                                                      align-middle
-                                                      mb-0 small">
+                                        <table class="table table-bordered align-middle mb-0 small">
 
                                             <thead class="table-light">
 
                                                 <tr>
-
-                                                    <th style="width: 40%;">
-
-                                                        Status
-
-                                                    </th>
-
-                                                    <th>
-
-                                                        Date and Time
-
-                                                    </th>
-
+                                                    <th style="width: 40%;">Status</th>
+                                                    <th>Date and Time</th>
                                                 </tr>
 
                                             </thead>
@@ -1239,9 +877,7 @@
                                                     <td>
 
                                                         <span class="badge {{statusBadge}}">
-
                                                             {{status}}
-
                                                         </span>
 
                                                     </td>
@@ -1291,7 +927,6 @@
 
                             </div>
 
-
                             <!-- ==========================================
                                  PURCHASE ORDER WORKFLOW INFORMATION
                             =========================================== -->
@@ -1332,7 +967,6 @@
 
             {{else}}
 
-
             <!-- Empty Purchase Order Results -->
             <tr>
 
@@ -1343,16 +977,12 @@
                         <i class="bi bi-cart-x fs-1"></i>
 
                         <h5 class="mt-3">
-
                             No Purchase Orders found
-
                         </h5>
 
                         <p class="small mb-0">
-
                             Try adjusting your company,
                             project, search or status filters.
-
                         </p>
 
                     </div>
@@ -1374,174 +1004,33 @@
 
 <!-- ==========================================
      SHARED PROCUREMENT PAGINATION
-
-     First / Previous / Five Page Numbers /
-     Next / Last
 ========================================== -->
 
 <div class="row align-items-center g-3 mt-2">
-
 
     <!-- Total Matching Records -->
     <div class="col-lg-3">
 
         <div class="text-muted small">
-
             Total records: {{totalDisplay}}
-
         </div>
 
     </div>
 
-
-    <!-- Pagination Controls -->
+    <!-- Shared Pagination Component -->
     <div class="col-lg-6">
 
         {{#if showPagination}}
 
-        <nav aria-label="Procurement pagination">
-
-            <ul class="pagination pagination-sm
-                       justify-content-center
-                       flex-wrap gap-1 mb-0">
-
-
-                <!-- First Page -->
-                <li class="page-item {{#unless hasPrevious}}disabled{{/unless}}">
-
-                    {{#if hasPrevious}}
-
-                    <a class="page-link" href="{{firstUrl}}" hx-get="{{firstUrl}}" hx-target="#main" hx-swap="innerHTML"
-                        hx-push-url="true" aria-label="First page">
-
-                        First
-
-                    </a>
-
-                    {{else}}
-
-                    <span class="page-link">
-
-                        First
-
-                    </span>
-
-                    {{/if}}
-
-                </li>
-
-
-                <!-- Previous Page -->
-                <li class="page-item {{#unless hasPrevious}}disabled{{/unless}}">
-
-                    {{#if hasPrevious}}
-
-                    <a class="page-link" href="{{previousUrl}}" hx-get="{{previousUrl}}" hx-target="#main"
-                        hx-swap="innerHTML" hx-push-url="true" aria-label="Previous page">
-
-                        Prev
-
-                    </a>
-
-                    {{else}}
-
-                    <span class="page-link">
-
-                        Prev
-
-                    </span>
-
-                    {{/if}}
-
-                </li>
-
-
-                <!-- Five Consecutive Page Numbers -->
-                {{#each pages}}
-
-                <li class="page-item {{#if active}}active{{/if}}">
-
-                    {{#if active}}
-
-                    <span class="page-link" aria-current="page">
-
-                        {{number}}
-
-                    </span>
-
-                    {{else}}
-
-                    <a class="page-link" href="{{url}}" hx-get="{{url}}" hx-target="#main" hx-swap="innerHTML"
-                        hx-push-url="true">
-
-                        {{number}}
-
-                    </a>
-
-                    {{/if}}
-
-                </li>
-
-                {{/each}}
-
-
-                <!-- Next Page -->
-                <li class="page-item {{#unless hasNext}}disabled{{/unless}}">
-
-                    {{#if hasNext}}
-
-                    <a class="page-link" href="{{nextUrl}}" hx-get="{{nextUrl}}" hx-target="#main" hx-swap="innerHTML"
-                        hx-push-url="true" aria-label="Next page">
-
-                        Next
-
-                    </a>
-
-                    {{else}}
-
-                    <span class="page-link">
-
-                        Next
-
-                    </span>
-
-                    {{/if}}
-
-                </li>
-
-
-                <!-- Last Page -->
-                <li class="page-item {{#unless hasNext}}disabled{{/unless}}">
-
-                    {{#if hasNext}}
-
-                    <a class="page-link" href="{{lastUrl}}" hx-get="{{lastUrl}}" hx-target="#main" hx-swap="innerHTML"
-                        hx-push-url="true" aria-label="Last page">
-
-                        Last
-
-                    </a>
-
-                    {{else}}
-
-                    <span class="page-link">
-
-                        Last
-
-                    </span>
-
-                    {{/if}}
-
-                </li>
-
-            </ul>
-
-        </nav>
+        {{> partials/pagination
+        target="#main"
+        swap="innerHTML"
+        pushUrl="true"
+        }}
 
         {{/if}}
 
     </div>
-
 
     <!-- Record Range -->
     <div class="col-lg-3">
