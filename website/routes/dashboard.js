@@ -1,4 +1,5 @@
 const express = require('express');
+const permissions = require('../utils/permissions');
 
 const router = express.Router();
 
@@ -178,31 +179,35 @@ async function loadOrderStatus(db, orderTotal) {
 
 
 // Helper: shortcut buttons for the signed-in user's role
+// (only pages the role may open, see utils/permissions.js)
 function quickActions(role_name) {
 
     const actions = {
         'Administrator': [
-            { label: 'Manage Users', icon: 'bi-people', href: '/users' },
-            { label: 'Manage Companies', icon: 'bi-buildings', href: '/companies' },
-            { label: 'Projects', icon: 'bi-kanban', href: '/projects' }
+            { label: 'Manage Users', icon: 'bi-people', href: '/users', area: 'users' },
+            { label: 'Manage Companies', icon: 'bi-buildings', href: '/companies', area: 'companies' },
+            { label: 'Projects', icon: 'bi-kanban', href: '/projects', area: 'projects' }
         ],
         'Project Manager': [
-            { label: 'Projects', icon: 'bi-kanban', href: '/projects' },
-            { label: 'Material List', icon: 'bi-boxes', href: '/materials' },
-            { label: 'Marketplace', icon: 'bi-shop', href: '/marketplace' }
+            { label: 'Manage Projects', icon: 'bi-kanban', href: '/projects', area: 'projects' },
+            { label: 'Supplier Evaluation', icon: 'bi-clipboard-data', href: '/evaluations', area: 'evaluations' },
+            { label: 'Marketplace', icon: 'bi-shop', href: '/marketplace', area: 'marketplace' }
         ],
         'Procurement Officer': [
-            { label: 'Marketplace', icon: 'bi-shop', href: '/marketplace' },
-            { label: 'Suppliers', icon: 'bi-truck', href: '/suppliers' },
-            { label: 'Projects', icon: 'bi-kanban', href: '/projects' }
+            { label: 'Marketplace', icon: 'bi-shop', href: '/marketplace', area: 'marketplace' },
+            { label: 'Manage Suppliers', icon: 'bi-truck', href: '/suppliers', area: 'suppliers' },
+            { label: 'Manage Materials', icon: 'bi-boxes', href: '/materials', area: 'materials' },
+            { label: 'Supplier Evaluation', icon: 'bi-clipboard-data', href: '/evaluations', area: 'evaluations' }
         ],
         'Site Engineer': [
-            { label: 'Projects', icon: 'bi-kanban', href: '/projects' },
-            { label: 'Material List', icon: 'bi-boxes', href: '/materials' }
+            { label: 'Projects (Activities & Material Needs)', icon: 'bi-kanban', href: '/projects', area: 'projects' },
+            { label: 'Material List', icon: 'bi-boxes', href: '/materials', area: 'materials' }
         ]
     };
 
-    return actions[role_name] || actions['Site Engineer'];
+    const can = permissions.forRole(role_name);
+
+    return (actions[role_name] || []).filter(action => can[action.area].view);
 }
 
 
@@ -233,7 +238,8 @@ router.get('/', async (req, res) => {
             myProjects: myProjects,
             recentOrders: recentOrders,
             orderStatus: orderStatus,
-            quickActions: quickActions(user.role_name)
+            quickActions: quickActions(user.role_name),
+            access: permissions.summaryForRole(user.role_name)
         });
 
     } catch (err) {

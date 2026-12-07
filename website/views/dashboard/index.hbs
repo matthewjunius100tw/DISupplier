@@ -85,8 +85,8 @@
             </div>
         </div>
 
-        <!-- Users (Administrators only) -->
-        {{#if user.is_admin}}
+        <!-- Users (only roles that can open User Management) -->
+        {{#if can.users.view}}
         <div class="col-sm-6 col-xl">
             <a href="/users" hx-get="/users" hx-target="#main" hx-push-url="true"
                 class="card h-100 text-decoration-none shadow-sm">
@@ -252,6 +252,43 @@
                         <i class="bi {{icon}} me-2"></i>{{label}}
                     </a>
                     {{/each}}
+
+                </div>
+
+            </div>
+
+            <!-- What this role can do (utils/permissions.js) -->
+            <div class="card shadow-sm">
+
+                <div class="card-header">
+                    <i class="bi bi-shield-check me-2"></i>
+                    Your Access
+                    <span class="badge {{roleBadge}} ms-1">{{user.role_name}}</span>
+                </div>
+
+                <div class="card-body small">
+
+                    <div class="text-muted mb-1">
+                        <i class="bi bi-pencil-square me-1"></i>Can add, edit and delete
+                    </div>
+                    <div class="d-flex flex-wrap gap-1 mb-3">
+                        {{#each access.manage}}
+                        <span class="badge text-bg-primary">{{this}}</span>
+                        {{else}}
+                        <span class="text-muted">-</span>
+                        {{/each}}
+                    </div>
+
+                    <div class="text-muted mb-1">
+                        <i class="bi bi-eye me-1"></i>View only
+                    </div>
+                    <div class="d-flex flex-wrap gap-1">
+                        {{#each access.viewOnly}}
+                        <span class="badge text-bg-light border">{{this}}</span>
+                        {{else}}
+                        <span class="text-muted">-</span>
+                        {{/each}}
+                    </div>
 
                 </div>
 

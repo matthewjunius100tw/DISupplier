@@ -20,7 +20,9 @@
 
             <ul class="navbar-nav me-auto gap-lg-2">
 
+                <!-- Links follow the role partition (utils/permissions.js) -->
                 <!-- Companies -->
+                {{#if can.companies.view}}
                 <li class="nav-item">
 
                     <a class="nav-link" href="/companies">
@@ -30,9 +32,9 @@
                     </a>
 
                 </li>
+                {{/if}}
 
-                <!-- User Management: Administrators only -->
-                {{#if currentUser.is_admin}}
+                {{#if can.users.view}}
                 <li class="nav-item">
 
                     <a class="nav-link" href="/users">

@@ -140,6 +140,8 @@
 
                     {{#if canModify}}
 
+                    {{#if @root.can.materialRequirements.manage}}
+
                     <!-- Edit -->
                     <button type="button" class="btn btn-sm btn-outline-primary"
                         hx-get="/projects/{{../project_id}}/material-requirements/{{requirement_id}}/edit"
@@ -161,6 +163,10 @@
 
                     </button>
 
+                    {{/if}}
+
+                    {{#if @root.can.purchaseOrders.manage}}
+
                     <!-- Procurement Handoff -->
                     <button type="button" class="btn btn-sm btn-outline-success"
                         hx-post="/project-purchase-orders/{{../project_id}}/drafts/{{requirement_id}}"
@@ -172,6 +178,8 @@
                         Proceed to PO
 
                     </button>
+
+                    {{/if}}
 
                     {{else}}
 

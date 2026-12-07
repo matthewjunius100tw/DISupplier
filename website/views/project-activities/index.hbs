@@ -12,6 +12,8 @@
             </p>
         </div>
 
+        {{#if @root.can.projectActivities.manage}}
+
         <!-- Add Activity Button -->
         <button type="button" class="btn btn-primary" hx-get="/projects/{{project_id}}/activities/new"
             hx-target="#activity-form-container" hx-swap="innerHTML">
@@ -20,6 +22,8 @@
             Add Activity
 
         </button>
+
+        {{/if}}
 
     </div>
 

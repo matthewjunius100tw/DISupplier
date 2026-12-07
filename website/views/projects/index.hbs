@@ -1,3 +1,4 @@
+
 <div class="mt-4" id="project-page">
 
     <h2 class="mb-3">
@@ -7,6 +8,8 @@
 
     <!-- Server Messages -->
     <div id="project-message" aria-live="polite"></div>
+
+    {{#if @root.can.projects.manage}}
 
     <!-- Add Project -->
     <div class="card mb-4">
@@ -161,6 +164,8 @@
         </div>
 
     </div>
+
+    {{/if}}
 
     <!-- Keyword Search and Filters -->
     <div class="row g-2 mb-3">

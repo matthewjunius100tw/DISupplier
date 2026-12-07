@@ -1,6 +1,13 @@
 // Login helpers: who is signed in, and who may open a page.
 // The signed-in user's ID is kept in a signed cookie (lab 3), so it cannot be faked.
 
+const permissions = require('./permissions');
+
+// New / Edit forms count as "making changes" (e.g. /materials/12/edit)
+function isForm(req) {
+    return /\/(new|edit)$/.test(req.path);
+}
+
 const COOKIE_NAME = 'user_id';
 
 // Secret used to sign the cookie. Set COOKIE_SECRET in .env for a real deployment.
@@ -74,6 +81,9 @@ const auth = {
             req.user = user;
             res.locals.currentUser = user;
 
+            // What this role may see and change (navbar links, buttons)
+            res.locals.can = permissions.forRole(user.role_name);
+
             next();
         });
     },
@@ -94,24 +104,65 @@ const auth = {
         res.redirect('/login');
     },
 
-    // Middleware factory: only allow the given roles,
-    // e.g. app.use('/users', auth.requireRole('Administrator'), users)
-    requireRole(...roles) {
+    // Middleware factory: check the role partition in utils/permissions.js,
+    // e.g. app.use('/materials', auth.allow('materials'), materials)
+    //   - roles without "view" cannot open the page
+    //   - roles without "manage" can look, but cannot save changes
+    //     (POST / PUT / DELETE) or open the New / Edit forms
+    allow(area) {
+
+        const rule = permissions.ACCESS[area];
 
         return (req, res, next) => {
 
-            if (req.user && roles.includes(req.user.role_name)) {
-                return next();
+            const role = req.user && req.user.role_name;
+
+            if (!rule.view.includes(role)) {
+                return auth.deny(req, res,
+                    'You do not have permission to open this page. ' +
+                    'It is only available to: ' + rule.view.join(', ') + '.');
             }
 
-            res.status(403).send(`
+            const isChange = req.method !== 'GET' && req.method !== 'HEAD';
+
+            if (!rule.manage.includes(role) && (isChange || isForm(req))) {
+                return auth.deny(req, res,
+                    'Your role can view this page, but cannot make changes here. ' +
+                    'Changes can be made by: ' + rule.manage.join(', ') + '.');
+            }
+
+            next();
+        };
+    },
+
+    // Send a "no permission" message.
+    //   - Opening a page: HTMX shows it in the page area (#main).
+    //   - Saving, deleting or opening a form: the request's own target may be
+    //     a table body that cannot show it, so show it at the top of the screen
+    //     (#global-alert in index.hbs) instead.
+    deny(req, res, message) {
+
+        const isPageView = req.method === 'GET' && !isForm(req);
+
+        if (isPageView) {
+            return res.status(403).send(`
                 <div class="alert alert-warning mt-4" role="alert">
                     <i class="bi bi-shield-lock me-2"></i>
-                    You do not have permission to open this page.
-                    It is only available to: ${roles.join(', ')}.
+                    ${message}
                 </div>
             `);
-        };
+        }
+
+        res.set('HX-Retarget', '#global-alert');
+        res.set('HX-Reswap', 'innerHTML');
+
+        res.status(403).send(`
+            <div class="alert alert-warning alert-dismissible shadow mb-0" role="alert">
+                <i class="bi bi-shield-lock me-2"></i>
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        `);
     }
 };
 

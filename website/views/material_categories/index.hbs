@@ -5,6 +5,8 @@
         Material Categories
     </h2>
 
+    <!-- Only roles that can manage this page see the Add form (utils/permissions.js) -->
+    {{#if can.materialCategories.manage}}
     <!-- Add Material Category -->
     <div class="card mb-4">
 
@@ -68,6 +70,7 @@
         </div>
 
     </div>
+    {{/if}}
 
 
     <!-- Search and Status Filter -->

@@ -8,6 +8,8 @@
     <!-- Error messages from the server (validation, delete warnings) -->
     <div id="material-message"></div>
 
+    <!-- Only roles that can manage this page see the Add form (utils/permissions.js) -->
+    {{#if can.materials.manage}}
     <!-- Add Material -->
     <div class="card mb-4">
         <div class="card-header">
@@ -69,6 +71,7 @@
 
         </div>
     </div>
+    {{/if}}
 
 
     <!-- Filter (master-detail) and keyword search: only the table body is reloaded -->

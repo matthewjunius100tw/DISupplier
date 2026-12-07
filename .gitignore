@@ -23,3 +23,6 @@ Thumbs.db
 
 # Editor settings
 .vscode/
+
+# Screenshots saved by Claude (not part of the project)
+/Claude outputs/

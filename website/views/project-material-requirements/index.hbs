@@ -11,6 +11,8 @@
             </p>
         </div>
 
+        {{#if @root.can.materialRequirements.manage}}
+
         <button type="button" class="btn btn-primary" hx-get="/projects/{{project_id}}/material-requirements/new"
             hx-target="#requirement-form-container" hx-swap="innerHTML">
 
@@ -18,6 +20,8 @@
             Add Requirement
 
         </button>
+
+        {{/if}}
 
     </div>
 
