@@ -238,3 +238,99 @@ Our relational database is strictly designed in **Third Normal Form (3NF)** to e
 
 - **Full Version ER Diagram**: Extends the MVP database with additional entities supporting financial and payment management, procurement and quotation management, notifications, supplier performance reporting, and predictive supplier analysis.   
 👉 **View the complete Full Version 3NF ER Diagram and Data Dictionary in [\`ERModel_FullVersion.md\`](./ERModel_FullVersion.md)**
+
+### 🚀 How to Run Locally
+
+#### Requirements
+- [Node.js](https://nodejs.org/) 18 or newer
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+- The data files `companies.tsv`, `materials.tsv` and `transactions.tsv` in the `data/` folder (they are not in the repository — ask a team member)
+
+#### 1. Create the MySQL container (first time only)
+Run in PowerShell from the repository folder. Replace `<ROOT_PASSWORD>` and `<USER_PASSWORD>` with passwords of your choice.
+
+```powershell
+docker run --name disupplier-mysql `
+    -e MYSQL_ROOT_PASSWORD=<ROOT_PASSWORD> `
+    -e MYSQL_DATABASE=disupplier_db `
+    -e MYSQL_USER=disupplier -e MYSQL_PASSWORD=<USER_PASSWORD> `
+    -p 127.0.0.1:3306:3306 -v "${PWD}\mysql_data:/var/lib/mysql" `
+    -d mysql:latest
+```
+
+Next time, only start it: `docker start disupplier-mysql`
+
+#### 2. Load the data (ETL, first time only)
+Still in the repository folder:
+
+```powershell
+docker cp .\data\companies.tsv disupplier-mysql:/var/lib/mysql-files/
+docker cp .\data\materials.tsv disupplier-mysql:/var/lib/mysql-files/
+docker cp .\data\transactions.tsv disupplier-mysql:/var/lib/mysql-files/
+docker cp .\etl.sql disupplier-mysql:/tmp/etl.sql
+docker exec disupplier-mysql sh -c "mysql -uroot -p<ROOT_PASSWORD> < /tmp/etl.sql"
+```
+
+#### 3. Run the migrations (in this order, once each)
+
+| # | Migration (`website/migrations/`) | Adds |
+| - | --------------------------------- | ---- |
+| 1 | `2026-11-29_company_management.sql` | Company codes |
+| 2 | `2026-11-30_project_code.sql` | Project codes |
+| 3 | `2026-12-01_purchase_order_numbering_and_history.sql` | PO numbers and PO status history |
+| 4 | `2026-12-01_delivery_management.sql` | Delivery items and historical deliveries (takes 1–2 minutes) |
+| 5 | `2026-12-06_marketplace_inventory_and_draft_po.sql` | Supplier stock, listing prices, Draft POs without a supplier |
+
+```powershell
+cd website
+function Run-Migration($f) {
+    docker cp ".\migrations\$f" disupplier-mysql:/tmp/m.sql
+    docker exec disupplier-mysql sh -c "mysql -uroot -p<ROOT_PASSWORD> disupplier_db < /tmp/m.sql"
+}
+
+Run-Migration 2026-11-29_company_management.sql
+Run-Migration 2026-11-30_project_code.sql
+Run-Migration 2026-12-01_purchase_order_numbering_and_history.sql
+Run-Migration 2026-12-01_delivery_management.sql
+Run-Migration 2026-12-06_marketplace_inventory_and_draft_po.sql
+```
+
+#### 4. Configure and start the website
+Create `website/.env` (it is not committed):
+
+```
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_USER=disupplier
+DB_PASSWORD=<USER_PASSWORD>
+DB_NAME=disupplier_db
+```
+
+Then, in the `website` folder:
+
+```powershell
+npm ci
+node app.js
+```
+
+When the terminal shows `Successfully connected to DISupplier database!`, open **http://localhost** (port 80).
+
+#### 5. Demo accounts
+All demo accounts use the password `Demo123!`.
+Every company has 8 employees: `employee<N>.company<C>@example.com` (N = 1–8, C = 1–10).
+
+| Employees | Role | Example |
+| --------- | ---- | ------- |
+| 1, 2 | Administrator | `employee1.company1@example.com` |
+| 3, 4 | Project Manager | `employee3.company1@example.com` |
+| 5, 6 | Site Engineer | `employee5.company1@example.com` |
+| 7, 8 | Procurement Officer | `employee7.company1@example.com` |
+
+#### Troubleshooting
+
+| Problem | Fix |
+| ------- | --- |
+| `connect ECONNREFUSED` when starting | Docker Desktop is not running or the container is stopped: `docker start disupplier-mysql` |
+| A page shows `Cannot GET /...` | The server is still running old code. Press `Ctrl + C` and run `node app.js` again (also after pulling or switching branches) |
+| `listen EADDRINUSE` / `EACCES` on port 80 | Another program is using port 80. Stop it, then start the website again |
+| Marketplace fails to load, or "Proceed to PO" fails | A migration is missing. Run the migrations in step 3 |
