@@ -1,0 +1,34 @@
+<div id="receiving-summary" class="row g-3 mb-4" hx-get="/receiving/summary"
+    hx-trigger="receiving-changed from:body" hx-swap="outerHTML">
+
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Waiting for Supplier Confirmation</div>
+                <div class="fs-3 fw-semibold">{{counts.issued}}</div>
+                <div class="small text-muted">Issued purchase orders</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Ready to Receive</div>
+                <div class="fs-3 fw-semibold">{{counts.confirmed}}</div>
+                <div class="small text-muted">Confirmed purchase orders</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Late Deliveries</div>
+                <div class="fs-3 fw-semibold {{#if counts.late}}text-danger{{/if}}">{{counts.late}}</div>
+                <div class="small text-muted">Past the expected delivery date</div>
+            </div>
+        </div>
+    </div>
+
+</div>

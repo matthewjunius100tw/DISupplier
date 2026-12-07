@@ -196,11 +196,12 @@ function quickActions(role_name) {
         'Procurement Officer': [
             { label: 'Marketplace', icon: 'bi-shop', href: '/marketplace', area: 'marketplace' },
             { label: 'Manage Suppliers', icon: 'bi-truck', href: '/suppliers', area: 'suppliers' },
-            { label: 'Manage Materials', icon: 'bi-boxes', href: '/materials', area: 'materials' },
+            { label: 'Goods Receiving', icon: 'bi-box-arrow-in-down', href: '/receiving', area: 'receiving' },
             { label: 'Supplier Evaluation', icon: 'bi-clipboard-data', href: '/evaluations', area: 'evaluations' }
         ],
         'Site Engineer': [
             { label: 'Projects (Activities & Material Needs)', icon: 'bi-kanban', href: '/projects', area: 'projects' },
+            { label: 'Goods Receiving', icon: 'bi-box-arrow-in-down', href: '/receiving', area: 'receiving' },
             { label: 'Material List', icon: 'bi-boxes', href: '/materials', area: 'materials' }
         ]
     };

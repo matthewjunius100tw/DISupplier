@@ -130,15 +130,31 @@
 
                 </li>
 
-                <!-- Deliveries -->
-                <li class="nav-item">
+                <!-- Deliveries: delivery records and goods receiving -->
+                <li class="nav-item dropdown">
 
-                    <a class="nav-link" href="/deliveries" hx-get="/deliveries" hx-target="#main" hx-swap="innerHTML"
-                        hx-push-url="true">
-
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                        aria-expanded="false">
                         <i class="bi bi-truck-front me-2"></i>Deliveries
-
                     </a>
+
+                    <ul class="dropdown-menu">
+
+                        <li>
+                            <a class="dropdown-item" href="/deliveries">
+                                <i class="bi bi-truck me-2"></i>
+                                Delivery Records
+                            </a>
+                        </li>
+
+                        <li>
+                            <a class="dropdown-item" href="/receiving">
+                                <i class="bi bi-box-arrow-in-down me-2"></i>
+                                Goods Receiving
+                            </a>
+                        </li>
+
+                    </ul>
 
                 </li>
 

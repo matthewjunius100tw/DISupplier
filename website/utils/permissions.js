@@ -25,6 +25,7 @@ const ACCESS = {
     purchaseOrders:       { view: EVERYONE, manage: [ADMIN, PROCUREMENT] },
     procurement:          { view: EVERYONE, manage: [ADMIN, PROCUREMENT] },
     deliveries:           { view: EVERYONE, manage: [ADMIN, PROCUREMENT, ENGINEER] },
+    receiving:            { view: EVERYONE, manage: [ADMIN, PROCUREMENT, ENGINEER] },
     evaluations:          { view: EVERYONE, manage: [ADMIN, PM, PROCUREMENT] }
 };
 
@@ -43,6 +44,7 @@ const LABELS = {
     purchaseOrders: 'Purchase Orders',
     procurement: 'Procurement',
     deliveries: 'Deliveries',
+    receiving: 'Goods Receiving',
     evaluations: 'Supplier Evaluation'
 };
 
