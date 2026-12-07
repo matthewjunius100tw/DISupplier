@@ -268,6 +268,16 @@ deliveries.connection = connection;
 app.use('/deliveries', auth.allow('deliveries'), deliveries);
 
 
+// Goods Receiving: confirm issued purchase orders and record deliveries
+const receiving = require('./routes/receiving');
+
+// Share the database connection with the receiving router
+receiving.connection = connection;
+
+// Register Goods Receiving routes
+app.use('/receiving', auth.allow('receiving'), receiving);
+
+
 // Start web server
 app.listen(80, () => {
     console.log('DISupplier web server listening on port 80!');
