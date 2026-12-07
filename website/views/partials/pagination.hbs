@@ -1,0 +1,58 @@
+<nav class="di-pagination" aria-label="Pagination">
+
+    <!-- First Page -->
+    <button type="button" class="di-page-link" title="First page" {{#unless hasPrevious}}disabled{{/unless}}
+        hx-get="{{#if firstUrl}}{{firstUrl}}{{else}}{{pageBase}}{{firstPage}}{{/if}}" hx-target="{{target}}" {{#if
+        swap}}hx-swap="{{swap}}" {{/if}} {{#if include}}hx-include="{{include}}" {{/if}} {{#if sync}}hx-sync="{{sync}}"
+        {{/if}} {{#if pushUrl}}hx-push-url="{{pushUrl}}" {{/if}}>
+
+        First
+
+    </button>
+
+    <!-- Previous Page -->
+    <button type="button" class="di-page-link" title="Previous page" {{#unless hasPrevious}}disabled{{/unless}}
+        hx-get="{{#if previousUrl}}{{previousUrl}}{{else}}{{pageBase}}{{previousPage}}{{/if}}" hx-target="{{target}}"
+        {{#if swap}}hx-swap="{{swap}}" {{/if}} {{#if include}}hx-include="{{include}}" {{/if}} {{#if
+        sync}}hx-sync="{{sync}}" {{/if}} {{#if pushUrl}}hx-push-url="{{pushUrl}}" {{/if}}>
+
+        Prev
+
+    </button>
+
+    <!-- Page Numbers -->
+    {{#each pages}}
+
+    <button type="button" class="di-page-link {{#if active}}is-active{{/if}}" title="Page {{number}}" {{#if
+        active}}disabled aria-current="page" {{/if}} hx-get="{{#if url}}{{url}}{{else}}{{../pageBase}}{{number}}{{/if}}"
+        hx-target="{{../target}}" {{#if ../swap}}hx-swap="{{../swap}}" {{/if}} {{#if
+        ../include}}hx-include="{{../include}}" {{/if}} {{#if ../sync}}hx-sync="{{../sync}}" {{/if}} {{#if
+        ../pushUrl}}hx-push-url="{{../pushUrl}}" {{/if}}>
+
+        {{number}}
+
+    </button>
+
+    {{/each}}
+
+    <!-- Next Page -->
+    <button type="button" class="di-page-link" title="Next page" {{#unless hasNext}}disabled{{/unless}}
+        hx-get="{{#if nextUrl}}{{nextUrl}}{{else}}{{pageBase}}{{nextPage}}{{/if}}" hx-target="{{target}}" {{#if
+        swap}}hx-swap="{{swap}}" {{/if}} {{#if include}}hx-include="{{include}}" {{/if}} {{#if sync}}hx-sync="{{sync}}"
+        {{/if}} {{#if pushUrl}}hx-push-url="{{pushUrl}}" {{/if}}>
+
+        Next
+
+    </button>
+
+    <!-- Last Page -->
+    <button type="button" class="di-page-link" title="Last page" {{#unless hasNext}}disabled{{/unless}}
+        hx-get="{{#if lastUrl}}{{lastUrl}}{{else}}{{pageBase}}{{lastPage}}{{/if}}" hx-target="{{target}}" {{#if
+        swap}}hx-swap="{{swap}}" {{/if}} {{#if include}}hx-include="{{include}}" {{/if}} {{#if sync}}hx-sync="{{sync}}"
+        {{/if}} {{#if pushUrl}}hx-push-url="{{pushUrl}}" {{/if}}>
+
+        Last
+
+    </button>
+
+</nav>

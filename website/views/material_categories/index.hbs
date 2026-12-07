@@ -1,4 +1,4 @@
-<div class="mt-4">
+<div class="mt-4" id="category-page">
 
     <h2 class="mb-3">
         <i class="bi bi-tags me-2"></i>
@@ -7,51 +7,58 @@
 
     <!-- Add Material Category -->
     <div class="card mb-4">
+
         <div class="card-header">
+
             <i class="bi bi-plus-circle me-2"></i>
             Add New Material Category
+
         </div>
 
         <div class="card-body">
 
-
-            <form hx-post="/material-categories" hx-swap="none" hx-on::before:request="
-          const button = this.querySelector('button[type=submit]');
-          button.disabled = true;
-      " hx-on::after:request="
-          if (ctx.response.status >= 200 && ctx.response.status < 300) {
-              this.reset();
-          }
-      " hx-on::finally:request="
-          const button = this.querySelector('button[type=submit]');
-          button.disabled = false;
-      ">
+            <form hx-post="/material-categories" hx-swap="none" hx-disabled-elt="find button[type='submit']"
+                hx-on::after-request="
+                    if (event.detail.successful) {
+                        this.reset();
+                    }
+                ">
 
                 <div class="row g-3">
 
                     <!-- Category Name -->
                     <div class="col-md-4">
+
                         <label class="form-label">
                             Category Name
                         </label>
+
                         <input type="text" name="category_name" class="form-control" maxlength="100"
                             placeholder="Enter category name" required>
+
                     </div>
 
                     <!-- Description -->
                     <div class="col-md-6">
+
                         <label class="form-label">
                             Description
                         </label>
+
                         <input type="text" name="description" class="form-control" placeholder="Optional description">
+
                     </div>
 
                     <!-- Add Button -->
                     <div class="col-md-2 d-flex align-items-end">
+
                         <button type="submit" class="btn btn-primary w-100">
+
                             <i class="bi bi-plus-lg me-1"></i>
                             Add
+
                         </button>
+
                     </div>
 
                 </div>
@@ -59,10 +66,46 @@
             </form>
 
         </div>
+
     </div>
 
-<!-- Material Categories Table and Pagination -->
-{{> material_categories/results}}
 
+    <!-- Search and Status Filter -->
+    <div class="row g-2 mb-3">
+
+        <!-- Category Search -->
+        <div class="col-md-8">
+
+            <input id="category-search" type="search" name="q" class="form-control" value="{{keyword}}"
+                placeholder="Search by category name or description..." hx-get="/material-categories/list"
+                hx-trigger="input changed delay:300ms, search" hx-target="#category-results" hx-swap="outerHTML"
+                hx-include="#category-status, #category-page-size" hx-sync="#category-page:replace">
+
+        </div>
+
+        <!-- Status Filter -->
+        <div class="col-md-4">
+
+            <select id="category-status" name="status" class="form-select" hx-get="/material-categories/list"
+                hx-trigger="change" hx-target="#category-results" hx-swap="outerHTML"
+                hx-include="#category-search, #category-page-size" hx-sync="#category-page:replace">
+
+                {{#each statusOptions}}
+
+                <option value="{{value}}" {{#if selected}}selected{{/if}}>
+                    {{label}}
+                </option>
+
+                {{/each}}
+
+            </select>
+
+        </div>
+
+    </div>
+
+
+    <!-- Material Categories Table and Pagination -->
+    {{> material_categories/results}}
 
 </div>

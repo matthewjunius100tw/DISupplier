@@ -22,7 +22,7 @@
     <!-- Breadcrumb Navigation -->
     <div class="marketplace-breadcrumb mb-3">
 
-        <a href="/marketplace" hx-get="/marketplace" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">
+        <a href="/marketplace" hx-get="/marketplace" hx-target="#main" hx-push-url="true">
             Marketplace
         </a>
 
@@ -218,8 +218,7 @@
     </div>
 
     <!-- Materials Section Heading -->
-    <div class="d-flex flex-wrap
-                justify-content-between
+    <div class="d-flex flex-wrap justify-content-between
                 align-items-center gap-2 mb-3">
 
         <h5 class="fw-bold mb-0">
@@ -273,9 +272,7 @@
                     {{#each categories}}
 
                     <option value="{{category_id}}" {{#if selected}}selected{{/if}}>
-
                         {{category_name}}
-
                     </option>
 
                     {{/each}}
@@ -296,9 +293,7 @@
                     {{#each sortOptions}}
 
                     <option value="{{value}}" {{#if selected}}selected{{/if}}>
-
                         {{label}}
-
                     </option>
 
                     {{/each}}
@@ -334,15 +329,13 @@
 
             <span>Show</span>
 
-            <select name="pageSize" class="form-select form-select-sm
-                       marketplace-pagesize" onchange="this.form.requestSubmit()">
+            <select name="pageSize" class="form-select form-select-sm marketplace-pagesize"
+                onchange="this.form.requestSubmit()">
 
                 {{#each pageSizes}}
 
                 <option value="{{value}}" {{#if selected}}selected{{/if}}>
-
                     {{value}}
-
                 </option>
 
                 {{/each}}
@@ -352,9 +345,7 @@
             <span>per page</span>
 
             <input type="hidden" name="search" value="{{search}}">
-
             <input type="hidden" name="sort" value="{{sort}}">
-
             <input type="hidden" name="category" value="{{categoryId}}">
 
         </form>
@@ -373,8 +364,7 @@
 
         <div class="table-responsive">
 
-            <table class="table marketplace-storefront-table
-                       align-middle mb-0">
+            <table class="table marketplace-storefront-table align-middle mb-0">
 
                 <thead>
 
@@ -459,8 +449,7 @@
                             <div class="marketplace-storefront-actions">
 
                                 <!-- Expand Material Details -->
-                                <button type="button" class="btn btn-outline-secondary
-                                           btn-sm" data-bs-toggle="collapse"
+                                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="collapse"
                                     data-bs-target="#storefront-material-{{supplier_material_id}}" aria-expanded="false"
                                     aria-controls="storefront-material-{{supplier_material_id}}">
 
@@ -499,9 +488,7 @@
 
                                         <div class="col-md-4">
 
-                                            <strong>
-                                                Material Name
-                                            </strong>
+                                            <strong>Material Name</strong>
 
                                             <div>
                                                 {{material_name}}
@@ -511,9 +498,7 @@
 
                                         <div class="col-md-4">
 
-                                            <strong>
-                                                Material ID
-                                            </strong>
+                                            <strong>Material ID</strong>
 
                                             <div>
                                                 {{material_id}}
@@ -523,9 +508,7 @@
 
                                         <div class="col-md-4">
 
-                                            <strong>
-                                                Material Unit
-                                            </strong>
+                                            <strong>Material Unit</strong>
 
                                             <div>
                                                 {{unit}}
@@ -535,9 +518,7 @@
 
                                         <div class="col-12">
 
-                                            <strong>
-                                                Material Specification
-                                            </strong>
+                                            <strong>Material Specification</strong>
 
                                             <div>
                                                 {{specification_display}}
@@ -590,74 +571,16 @@
 
     {{/if}}
 
-    <!-- Pagination -->
+    <!-- Shared Pagination Component -->
     {{#if hasMaterials}}
 
-    <div class="marketplace-pagination-wrapper mt-4">
+    <div class="mt-4">
 
-        <nav aria-label="Storefront materials pagination">
-
-            <ul class="pagination justify-content-center
-                       flex-wrap mb-0">
-
-                <!-- First -->
-                <li class="page-item
-                    {{#unless hasPrevious}}disabled{{/unless}}">
-
-                    <a class="page-link" href="{{firstUrl}}" hx-get="{{firstUrl}}" hx-target="#main" hx-push-url="true">
-                        First
-                    </a>
-
-                </li>
-
-                <!-- Previous -->
-                <li class="page-item
-                    {{#unless hasPrevious}}disabled{{/unless}}">
-
-                    <a class="page-link" href="{{previousUrl}}" hx-get="{{previousUrl}}" hx-target="#main"
-                        hx-push-url="true">
-                        Previous
-                    </a>
-
-                </li>
-
-                <!-- Page Numbers -->
-                {{#each pages}}
-
-                <li class="page-item
-                    {{#if active}}active{{/if}}">
-
-                    <a class="page-link" href="{{url}}" hx-get="{{url}}" hx-target="#main" hx-push-url="true">
-                        {{number}}
-                    </a>
-
-                </li>
-
-                {{/each}}
-
-                <!-- Next -->
-                <li class="page-item
-                    {{#unless hasNext}}disabled{{/unless}}">
-
-                    <a class="page-link" href="{{nextUrl}}" hx-get="{{nextUrl}}" hx-target="#main" hx-push-url="true">
-                        Next
-                    </a>
-
-                </li>
-
-                <!-- Last -->
-                <li class="page-item
-                    {{#unless hasNext}}disabled{{/unless}}">
-
-                    <a class="page-link" href="{{lastUrl}}" hx-get="{{lastUrl}}" hx-target="#main" hx-push-url="true">
-                        Last
-                    </a>
-
-                </li>
-
-            </ul>
-
-        </nav>
+        {{> partials/pagination
+        target="#main"
+        swap="innerHTML"
+        pushUrl="true"
+        }}
 
     </div>
 

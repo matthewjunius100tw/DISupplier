@@ -3,7 +3,25 @@
     <tr class="align-middle">
 
         <!-- PO Number -->
-        <td><code>{{po_number}}</code></td>
+        <td>
+            <div class="d-flex align-items-center gap-2">
+
+                <!-- Expand / Collapse Evaluation Details -->
+                <button type="button" class="btn btn-sm btn-outline-secondary detail-expand-btn"
+                    data-bs-toggle="collapse" data-bs-target="#evaluation-detail-{{purchase_order_id}}"
+                    aria-expanded="false" aria-controls="evaluation-detail-{{purchase_order_id}}"
+                    aria-label="Toggle evaluation details" title="Show Evaluation Details">
+
+                    <i class="bi bi-chevron-down" aria-hidden="true"></i>
+
+                </button>
+
+                <code style="overflow-wrap: anywhere; min-width: 0;">
+                    {{po_number}}
+                </code>
+
+            </div>
+        </td>
 
         <!-- Project -->
         <td>
@@ -12,29 +30,41 @@
         </td>
 
         <!-- Supplier -->
-        <td style="overflow-wrap: anywhere;">{{#if supplier_name}}{{supplier_name}}{{else}}-{{/if}}</td>
+        <td style="overflow-wrap: anywhere;">
+            {{#if supplier_name}}
+            {{supplier_name}}
+            {{else}}
+            -
+            {{/if}}
+        </td>
 
         <!-- Order Date -->
-        <td class="text-nowrap">{{order_date}}</td>
-
-        <!-- Order Value -->
-        <td class="text-end">{{order_value}}</td>
+        <td class="text-nowrap text-center">
+            {{order_date}}
+        </td>
 
         <!-- Evaluation -->
         <td class="text-center">
+
             {{#if evaluation_id}}
-            <span class="badge {{rating.badge}}">{{overall_score}} · {{rating.label}}</span>
-            <div class="small text-muted mt-1" title="Quality / Delivery / Service">
-                Q {{quality_score}} · D {{delivery_score}} · S {{service_score}}
-            </div>
-            <div class="small text-muted" title="{{comments}}">by {{evaluator_name}}, {{evaluated_at}}</div>
+
+            <span class="badge {{rating.badge}}">
+                {{overall_score}} · {{rating.label}}
+            </span>
+
             {{else}}
-            <span class="badge bg-light text-dark border">Not evaluated</span>
+
+            <span class="badge bg-light text-dark border">
+                Not evaluated
+            </span>
+
             {{/if}}
+
         </td>
 
         <!-- Actions -->
         <td class="text-center">
+
             <div class="d-flex flex-column align-items-center gap-1">
 
                 {{#if evaluation_id}}
@@ -45,22 +75,29 @@
                 <button type="button" class="btn btn-primary btn-sm" style="min-width: 90px;"
                     hx-get="/evaluations/orders/{{purchase_order_id}}/edit" hx-target="closest tbody"
                     hx-swap="outerHTML">
+
                     <i class="bi bi-pencil-square me-1"></i>
                     Edit
+
                 </button>
 
                 <!-- Delete Evaluation -->
                 <button type="button" class="btn btn-danger btn-sm" style="min-width: 90px;"
                     hx-delete="/evaluations/{{evaluation_id}}" hx-target="#evaluation-message" hx-swap="innerHTML"
                     hx-disable="this" hx-confirm="Delete the evaluation for {{po_number}}?">
+
                     <i class="bi bi-trash3 me-1"></i>
                     Delete
+
                 </button>
 
                 {{else}}
 
                 <span class="small text-muted" title="Only the evaluator or an Administrator can change it">
-                    <i class="bi bi-lock me-1"></i>Evaluated
+
+                    <i class="bi bi-lock me-1"></i>
+                    Evaluated
+
                 </span>
 
                 {{/if}}
@@ -71,13 +108,198 @@
                 <button type="button" class="btn btn-outline-primary btn-sm" style="min-width: 90px;"
                     hx-get="/evaluations/orders/{{purchase_order_id}}/new" hx-target="closest tbody"
                     hx-swap="outerHTML">
+
                     <i class="bi bi-star me-1"></i>
                     Evaluate
+
                 </button>
 
                 {{/if}}
 
             </div>
+
+        </td>
+
+    </tr>
+
+    <!-- Expandable Evaluation Details -->
+    <tr>
+
+        <td colspan="6" class="p-0 border-0">
+
+            <div class="collapse" id="evaluation-detail-{{purchase_order_id}}">
+
+                <div class="bg-white border-top border-bottom p-4">
+
+                    <h6 class="fw-semibold mb-3">
+                        <i class="bi bi-clipboard-data me-2"></i>
+                        Evaluation Details
+                    </h6>
+
+                    <!-- Purchase Order Information -->
+                    <div class="row g-3 mb-3">
+
+                        <div class="col-md-4">
+                            <div class="small text-muted mb-1">
+                                Purchase Order Number
+                            </div>
+                            <div class="fw-semibold">
+                                {{po_number}}
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="small text-muted mb-1">
+                                Order Value
+                            </div>
+                            <div class="fw-semibold">
+                                {{order_value}}
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <div class="small text-muted mb-1">
+                                Overall Evaluation
+                            </div>
+
+                            {{#if evaluation_id}}
+
+                            <span class="badge {{rating.badge}}">
+                                {{overall_score}} · {{rating.label}}
+                            </span>
+
+                            {{else}}
+
+                            <span class="badge bg-light text-dark border">
+                                Not evaluated
+                            </span>
+
+                            {{/if}}
+
+                        </div>
+
+                    </div>
+
+                    {{#if evaluation_id}}
+
+                    <hr class="my-3">
+
+                    <!-- Individual Evaluation Scores -->
+                    <div class="row g-3 mb-3">
+
+                        <div class="col-md-4">
+
+                            <div class="border rounded bg-light p-3 text-center">
+
+                                <div class="text-muted small mb-1">
+                                    Quality Score
+                                </div>
+
+                                <div class="fs-4 fw-semibold">
+                                    {{quality_score}}
+                                    <span class="small text-muted fs-6">/ 100</span>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <div class="border rounded bg-light p-3 text-center">
+
+                                <div class="text-muted small mb-1">
+                                    Delivery Score
+                                </div>
+
+                                <div class="fs-4 fw-semibold">
+                                    {{delivery_score}}
+                                    <span class="small text-muted fs-6">/ 100</span>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <div class="border rounded bg-light p-3 text-center">
+
+                                <div class="text-muted small mb-1">
+                                    Service Score
+                                </div>
+
+                                <div class="fs-4 fw-semibold">
+                                    {{service_score}}
+                                    <span class="small text-muted fs-6">/ 100</span>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Evaluator Information -->
+                    <div class="row g-3 mb-3">
+
+                        <div class="col-md-6">
+                            <div class="small text-muted mb-1">
+                                Evaluated By
+                            </div>
+                            <div>
+                                {{evaluator_name}}
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="small text-muted mb-1">
+                                Evaluation Date
+                            </div>
+                            <div>
+                                {{evaluated_at}}
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Evaluation Comments -->
+                    <div>
+
+                        <div class="small text-muted mb-1">
+                            Comments
+                        </div>
+
+                        {{#if comments}}
+
+                        <div class="border rounded bg-light p-3 text-start"
+                            style="white-space: pre-line; overflow-wrap: anywhere;">
+                            {{~comments~}}
+                        </div>
+
+                        {{else}}
+
+                        <div class="text-muted">
+                            No comments provided.
+                        </div>
+
+                        {{/if}}
+
+                    </div>
+
+                    {{else}}
+
+                    <div class="text-muted small">
+                        This purchase order has not been evaluated yet.
+                    </div>
+
+                    {{/if}}
+
+                </div>
+
+            </div>
+
         </td>
 
     </tr>

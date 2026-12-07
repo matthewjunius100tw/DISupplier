@@ -118,7 +118,9 @@
                 {{#if is_linked}}
 
                 <span class="badge bg-success" title="Linked to a purchase order item">
+
                     Linked
+
                 </span>
 
                 {{else}}
@@ -270,7 +272,9 @@
                         <strong>Material Specification:</strong>
 
                         <div class="mt-1" style="white-space: pre-line; overflow-wrap: anywhere;">
+
                             {{specification}}
+
                         </div>
 
                     </div>
@@ -315,114 +319,15 @@
 </div>
 
 
-<!-- Pagination -->
+<!-- Shared Pagination Component -->
 {{#if showPagination}}
 
 <div class="d-flex justify-content-center mb-3">
 
-    <nav aria-label="Material Requirements pagination">
-
-        <ul class="pagination pagination-sm mb-0 flex-wrap justify-content-center">
-
-            <!-- First -->
-            <li class="page-item {{#unless hasPrevious}}disabled{{/unless}}">
-
-                {{#if hasPrevious}}
-
-                <button type="button" class="page-link" hx-get="{{firstUrl}}" hx-target="#requirement-results"
-                    hx-swap="innerHTML">
-                    First
-                </button>
-
-                {{else}}
-
-                <span class="page-link">First</span>
-
-                {{/if}}
-
-            </li>
-
-            <!-- Previous -->
-            <li class="page-item {{#unless hasPrevious}}disabled{{/unless}}">
-
-                {{#if hasPrevious}}
-
-                <button type="button" class="page-link" hx-get="{{previousUrl}}" hx-target="#requirement-results"
-                    hx-swap="innerHTML">
-                    Previous
-                </button>
-
-                {{else}}
-
-                <span class="page-link">Previous</span>
-
-                {{/if}}
-
-            </li>
-
-            <!-- Page Numbers -->
-            {{#each pages}}
-
-            <li class="page-item {{#if active}}active{{/if}}">
-
-                {{#if active}}
-
-                <span class="page-link" aria-current="page">
-                    {{number}}
-                </span>
-
-                {{else}}
-
-                <button type="button" class="page-link" hx-get="{{url}}" hx-target="#requirement-results"
-                    hx-swap="innerHTML">
-                    {{number}}
-                </button>
-
-                {{/if}}
-
-            </li>
-
-            {{/each}}
-
-            <!-- Next -->
-            <li class="page-item {{#unless hasNext}}disabled{{/unless}}">
-
-                {{#if hasNext}}
-
-                <button type="button" class="page-link" hx-get="{{nextUrl}}" hx-target="#requirement-results"
-                    hx-swap="innerHTML">
-                    Next
-                </button>
-
-                {{else}}
-
-                <span class="page-link">Next</span>
-
-                {{/if}}
-
-            </li>
-
-            <!-- Last -->
-            <li class="page-item {{#unless hasNext}}disabled{{/unless}}">
-
-                {{#if hasNext}}
-
-                <button type="button" class="page-link" hx-get="{{lastUrl}}" hx-target="#requirement-results"
-                    hx-swap="innerHTML">
-                    Last
-                </button>
-
-                {{else}}
-
-                <span class="page-link">Last</span>
-
-                {{/if}}
-
-            </li>
-
-        </ul>
-
-    </nav>
+    {{> partials/pagination
+    target="#requirement-results"
+    swap="innerHTML"
+    }}
 
 </div>
 
