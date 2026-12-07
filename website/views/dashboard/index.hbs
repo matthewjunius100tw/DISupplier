@@ -4,15 +4,44 @@
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
 
         <div>
+
             <h2 class="mb-1">
                 <i class="bi bi-speedometer2 me-2"></i>
                 Dashboard
             </h2>
+
             <div class="text-muted">
+
                 Welcome back, <strong>{{user.full_name}}</strong>
-                <span class="badge {{roleBadge}} ms-1">{{user.role_name}}</span>
-                <span class="ms-1">· {{user.company_name}}</span>
+
+                <span class="badge {{roleBadge}} ms-1">
+                    {{user.role_name}}
+                </span>
+
+                {{#if isPlatformAdmin}}
+
+                <span class="ms-1">
+                    · DISupplier Platform
+                </span>
+
+                {{else}}
+
+                <span class="ms-1">
+                    · {{user.company_name}}
+                </span>
+
+                {{/if}}
+
             </div>
+
+            <div class="small text-muted mt-1">
+
+                <i class="bi bi-shield-check me-1"></i>
+
+                Data scope: {{scopeLabel}}
+
+            </div>
+
         </div>
 
         <div class="text-muted small">
@@ -21,90 +50,193 @@
 
     </div>
 
-    <!-- Summary Cards (each card opens its page inside #main) -->
+
+    <!-- Summary Cards -->
     <div class="row g-3 mb-4">
 
         <!-- Projects -->
         <div class="col-sm-6 col-xl">
+
             <a href="/projects" hx-get="/projects" hx-target="#main" hx-push-url="true"
                 class="card h-100 text-decoration-none shadow-sm">
+
                 <div class="card-body d-flex justify-content-between align-items-start">
+
                     <div>
-                        <div class="text-muted small">Projects</div>
-                        <div class="fs-3 fw-semibold text-body">{{summary.project_total}}</div>
-                        <div class="small text-muted">{{summary.project_in_progress}} in progress</div>
+
+                        <div class="text-muted small">
+                            Projects
+                        </div>
+
+                        <div class="fs-3 fw-semibold text-body">
+                            {{summary.project_total}}
+                        </div>
+
+                        <div class="small text-muted">
+                            {{summary.project_in_progress}} in progress
+                        </div>
+
                     </div>
+
                     <i class="bi bi-kanban fs-3" style="color: var(--di-blue);"></i>
+
                 </div>
+
             </a>
+
         </div>
+
 
         <!-- Materials -->
         <div class="col-sm-6 col-xl">
+
             <a href="/materials" hx-get="/materials" hx-target="#main" hx-push-url="true"
                 class="card h-100 text-decoration-none shadow-sm">
+
                 <div class="card-body d-flex justify-content-between align-items-start">
+
                     <div>
-                        <div class="text-muted small">Active Materials</div>
-                        <div class="fs-3 fw-semibold text-body">{{summary.material_active}}</div>
-                        <div class="small text-muted">in {{summary.category_active}} categories</div>
+
+                        <div class="text-muted small">
+                            Active Materials
+                        </div>
+
+                        <div class="fs-3 fw-semibold text-body">
+                            {{summary.material_active}}
+                        </div>
+
+                        <div class="small text-muted">
+                            in {{summary.category_active}} categories
+                        </div>
+
                     </div>
+
                     <i class="bi bi-boxes fs-3" style="color: var(--di-blue);"></i>
+
                 </div>
+
             </a>
+
         </div>
+
 
         <!-- Suppliers -->
         <div class="col-sm-6 col-xl">
+
             <a href="/suppliers" hx-get="/suppliers" hx-target="#main" hx-push-url="true"
                 class="card h-100 text-decoration-none shadow-sm">
+
                 <div class="card-body d-flex justify-content-between align-items-start">
+
                     <div>
-                        <div class="text-muted small">Active Suppliers</div>
-                        <div class="fs-3 fw-semibold text-body">{{summary.supplier_active}}</div>
-                        <div class="small text-muted">available for procurement</div>
+
+                        <div class="text-muted small">
+                            Active Suppliers
+                        </div>
+
+                        <div class="fs-3 fw-semibold text-body">
+                            {{summary.supplier_active}}
+                        </div>
+
+                        <div class="small text-muted">
+                            available for procurement
+                        </div>
+
                     </div>
+
                     <i class="bi bi-truck fs-3" style="color: var(--di-blue);"></i>
+
                 </div>
+
             </a>
+
         </div>
+
 
         <!-- Purchase Orders -->
         <div class="col-sm-6 col-xl">
+
             <div class="card h-100 shadow-sm">
+
                 <div class="card-body d-flex justify-content-between align-items-start">
+
                     <div>
-                        <div class="text-muted small">Purchase Orders</div>
-                        <div class="fs-3 fw-semibold">{{summary.order_total}}</div>
-                        <div class="small text-muted" title="Sum of ordered quantity × agreed unit price">
-                            total value {{summary.order_value}}
+
+                        <div class="text-muted small">
+                            Purchase Orders
                         </div>
+
+                        <div class="fs-3 fw-semibold">
+                            {{summary.order_total}}
+                        </div>
+
+                        <div class="small text-muted" title="Sum of ordered quantity × agreed unit price">
+
+                            total value {{summary.order_value}}
+
+                        </div>
+
                     </div>
+
                     <i class="bi bi-receipt fs-3" style="color: var(--di-blue);"></i>
+
                 </div>
+
             </div>
+
         </div>
 
-        <!-- Users (only roles that can open User Management) -->
+
+        <!-- Users -->
         {{#if can.users.view}}
+
         <div class="col-sm-6 col-xl">
+
             <a href="/users" hx-get="/users" hx-target="#main" hx-push-url="true"
                 class="card h-100 text-decoration-none shadow-sm">
+
                 <div class="card-body d-flex justify-content-between align-items-start">
+
                     <div>
-                        <div class="text-muted small">Active Users</div>
-                        <div class="fs-3 fw-semibold text-body">{{summary.user_active}}</div>
-                        <div class="small text-muted">in {{summary.company_active}} companies</div>
+
+                        <div class="text-muted small">
+                            Active Users
+                        </div>
+
+                        <div class="fs-3 fw-semibold text-body">
+                            {{summary.user_active}}
+                        </div>
+
+                        {{#if isPlatformAdmin}}
+
+                        <div class="small text-muted">
+                            {{summary.company_active}} active companies
+                        </div>
+
+                        {{else}}
+
+                        <div class="small text-muted">
+                            within your company
+                        </div>
+
+                        {{/if}}
+
                     </div>
+
                     <i class="bi bi-people fs-3" style="color: var(--di-blue);"></i>
+
                 </div>
+
             </a>
+
         </div>
+
         {{/if}}
 
     </div>
 
-    <!-- DETAIL PANELS -->
+
+    <!-- Detail Panels -->
     <div class="row g-4 mb-4">
 
         <!-- Left Column -->
@@ -121,44 +253,100 @@
                 <div class="card-body p-0">
 
                     {{#if myProjects.length}}
+
                     <div class="table-responsive">
+
                         <table class="table table-hover align-middle mb-0">
+
                             <tbody>
+
                                 {{#each myProjects}}
+
                                 <tr>
+
                                     <td class="ps-3">
-                                        <div class="fw-semibold">{{project_name}}</div>
-                                        <div class="small text-muted">{{company_name}}</div>
+
+                                        <div class="fw-semibold">
+                                            {{project_name}}
+                                        </div>
+
+                                        <div class="small text-muted">
+                                            {{company_name}}
+                                        </div>
+
                                     </td>
+
                                     <td>
-                                        <span class="badge {{status_badge}}">{{status_name}}</span>
+
+                                        <span class="badge {{status_badge}}">
+                                            {{status_name}}
+                                        </span>
+
                                     </td>
+
                                     <td class="small text-nowrap">
-                                        {{#if start_date}}{{start_date}}{{else}}TBD{{/if}}
+
+                                        {{#if start_date}}
+                                        {{start_date}}
+                                        {{else}}
+                                        TBD
+                                        {{/if}}
+
                                         ~
-                                        {{#if end_date}}{{end_date}}{{else}}TBD{{/if}}
+
+                                        {{#if end_date}}
+                                        {{end_date}}
+                                        {{else}}
+                                        TBD
+                                        {{/if}}
+
                                     </td>
+
                                     <td class="text-end pe-3">
+
                                         <button type="button" class="btn btn-outline-primary btn-sm"
                                             hx-get="/projects/{{project_id}}/details" hx-target="#main"
                                             hx-swap="innerHTML" hx-push-url="true">
+
                                             Open
+
                                         </button>
+
                                     </td>
+
                                 </tr>
+
                                 {{/each}}
+
                             </tbody>
+
                         </table>
+
                     </div>
+
                     {{else}}
+
                     <div class="text-muted p-3">
+
+                        {{#if isPlatformAdmin}}
+
+                        No personal project memberships.
+                        All projects are accessible through the Projects menu.
+
+                        {{else}}
+
                         You are not a member of any project yet.
+
+                        {{/if}}
+
                     </div>
+
                     {{/if}}
 
                 </div>
 
             </div>
+
 
             <!-- Recent Purchase Orders -->
             <div class="card shadow-sm">
@@ -171,9 +359,13 @@
                 <div class="card-body p-0">
 
                     {{#if recentOrders.length}}
+
                     <div class="table-responsive">
+
                         <table class="table table-sm align-middle mb-0">
+
                             <thead class="table-light">
+
                                 <tr>
                                     <th class="ps-3">PO Number</th>
                                     <th>Project</th>
@@ -181,22 +373,57 @@
                                     <th>Status</th>
                                     <th class="pe-3">Order Date</th>
                                 </tr>
+
                             </thead>
+
                             <tbody>
+
                                 {{#each recentOrders}}
+
                                 <tr>
-                                    <td class="ps-3"><code>{{po_number}}</code></td>
+
+                                    <td class="ps-3">
+                                        <code>{{po_number}}</code>
+                                    </td>
+
                                     <td>{{project_name}}</td>
-                                    <td>{{#if supplier_name}}{{supplier_name}}{{else}}-{{/if}}</td>
-                                    <td><span class="badge {{status_badge}}">{{status_name}}</span></td>
-                                    <td class="pe-3 text-nowrap">{{order_date}}</td>
+
+                                    <td>
+                                        {{#if supplier_name}}
+                                        {{supplier_name}}
+                                        {{else}}
+                                        -
+                                        {{/if}}
+                                    </td>
+
+                                    <td>
+
+                                        <span class="badge {{status_badge}}">
+                                            {{status_name}}
+                                        </span>
+
+                                    </td>
+
+                                    <td class="pe-3 text-nowrap">
+                                        {{order_date}}
+                                    </td>
+
                                 </tr>
+
                                 {{/each}}
+
                             </tbody>
+
                         </table>
+
                     </div>
+
                     {{else}}
-                    <div class="text-muted p-3">No purchase orders yet.</div>
+
+                    <div class="text-muted p-3">
+                        No purchase orders yet.
+                    </div>
+
                     {{/if}}
 
                 </div>
@@ -204,6 +431,7 @@
             </div>
 
         </div>
+
 
         <!-- Right Column -->
         <div class="col-lg-5 d-flex flex-column gap-4">
@@ -219,24 +447,40 @@
                 <div class="card-body">
 
                     {{#each orderStatus}}
+
                     <div class="mb-3">
+
                         <div class="d-flex justify-content-between small mb-1">
-                            <span class="badge {{status_badge}}">{{status_name}}</span>
-                            <span class="text-muted">{{total}}</span>
+
+                            <span class="badge {{status_badge}}">
+                                {{status_name}}
+                            </span>
+
+                            <span class="text-muted">
+                                {{total}}
+                            </span>
+
                         </div>
+
                         <div class="progress" style="height: 8px;" role="progressbar"
-                            aria-label="{{status_name}} purchase orders" aria-valuenow="{{percent}}"
-                            aria-valuemin="0" aria-valuemax="100">
-                            <div class="progress-bar" style="width: {{percent}}%;"></div>
+                            aria-label="{{status_name}} purchase orders" aria-valuenow="{{percent}}" aria-valuemin="0"
+                            aria-valuemax="100">
+
+                            <div class="progress-bar" style="width: {{percent}}%;">
+                            </div>
+
                         </div>
+
                     </div>
+
                     {{/each}}
 
                 </div>
 
             </div>
 
-            <!-- Quick Actions for the user's role -->
+
+            <!-- Quick Actions -->
             <div class="card shadow-sm">
 
                 <div class="card-header">
@@ -247,47 +491,109 @@
                 <div class="card-body d-grid gap-2">
 
                     {{#each quickActions}}
+
                     <a href="{{href}}" hx-get="{{href}}" hx-target="#main" hx-push-url="true"
                         class="btn btn-outline-primary text-start">
-                        <i class="bi {{icon}} me-2"></i>{{label}}
+
+                        <i class="bi {{icon}} me-2"></i>
+                        {{label}}
+
                     </a>
+
                     {{/each}}
 
                 </div>
 
             </div>
 
-            <!-- What this role can do (utils/permissions.js) -->
+
+            <!-- Your Access -->
             <div class="card shadow-sm">
 
                 <div class="card-header">
+
                     <i class="bi bi-shield-check me-2"></i>
+
                     Your Access
-                    <span class="badge {{roleBadge}} ms-1">{{user.role_name}}</span>
+
+                    <span class="badge {{roleBadge}} ms-1">
+                        {{user.role_name}}
+                    </span>
+
                 </div>
 
                 <div class="card-body small">
 
-                    <div class="text-muted mb-1">
-                        <i class="bi bi-pencil-square me-1"></i>Can add, edit and delete
-                    </div>
-                    <div class="d-flex flex-wrap gap-1 mb-3">
-                        {{#each access.manage}}
-                        <span class="badge text-bg-primary">{{this}}</span>
+                    <div class="mb-3">
+
+                        {{#if isPlatformAdmin}}
+
+                        <span class="fw-semibold">
+                            Platform-wide access
+                        </span>
+
+                        <div class="text-muted">
+                            All companies and platform records.
+                        </div>
+
                         {{else}}
-                        <span class="text-muted">-</span>
-                        {{/each}}
+
+                        <span class="fw-semibold">
+                            Company-specific access
+                        </span>
+
+                        <div class="text-muted">
+                            {{user.company_name}}
+                        </div>
+
+                        {{/if}}
+
                     </div>
 
                     <div class="text-muted mb-1">
-                        <i class="bi bi-eye me-1"></i>View only
+
+                        <i class="bi bi-pencil-square me-1"></i>
+                        Can add, edit and delete
+
                     </div>
-                    <div class="d-flex flex-wrap gap-1">
-                        {{#each access.viewOnly}}
-                        <span class="badge text-bg-light border">{{this}}</span>
+
+                    <div class="d-flex flex-wrap gap-1 mb-3">
+
+                        {{#each access.manage}}
+
+                        <span class="badge text-bg-primary">
+                            {{this}}
+                        </span>
+
                         {{else}}
+
                         <span class="text-muted">-</span>
+
                         {{/each}}
+
+                    </div>
+
+                    <div class="text-muted mb-1">
+
+                        <i class="bi bi-eye me-1"></i>
+                        View only
+
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-1">
+
+                        {{#each access.viewOnly}}
+
+                        <span class="badge text-bg-light border">
+                            {{this}}
+                        </span>
+
+                        {{else}}
+
+                        <span class="text-muted">-</span>
+
+                        {{/each}}
+
                     </div>
 
                 </div>
@@ -297,6 +603,5 @@
         </div>
 
     </div>
-    <!-- END DETAIL PANELS -->
 
 </div>

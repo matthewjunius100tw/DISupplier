@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const permissions = require('../utils/permissions');
 
 /* ==========================================
    PROCUREMENT CONFIGURATION
@@ -58,7 +59,19 @@ function businessError(message) {
     return error;
 }
 
-function readFilters(query = {}) {
+function readFilters(query = {}, user) {
+
+    const platform = user?.is_platform_admin === true &&
+        user.role_name === permissions.PLATFORM_ADMIN;
+
+    if (!platform && (!user?.company_id ||
+        !permissions.isCompanyRole(user.role_name))) {
+
+        const error = new Error('Invalid company assignment.');
+        error.status = 403;
+        throw error;
+
+    }
 
     const requestedTab = text(query.tab);
 
@@ -97,7 +110,8 @@ function readFilters(query = {}) {
 
     return {
         tab,
-        company_id: text(query.company_id),
+        isPlatformAdmin: platform,
+        company_id: platform ? text(query.company_id) : user.company_id,
         project_id: text(query.project_id),
         q: tab === 'overview'
             ? ''
@@ -242,8 +256,9 @@ async function loadFilterOptions(filters) {
             company_name,
             is_active
         FROM companies
+        ${filters.isPlatformAdmin ? '' : 'WHERE company_id = ?'}
         ORDER BY company_name ASC, company_id ASC
-    `);
+    `, filters.isPlatformAdmin ? [] : [filters.company_id]);
 
     if (
         filters.company_id &&
@@ -291,6 +306,7 @@ async function loadFilterOptions(filters) {
 
     return {
 
+        isPlatformAdmin: filters.isPlatformAdmin,
         companies: companies.map(c => ({
             ...c,
             selected: c.company_id === filters.company_id,
@@ -800,6 +816,13 @@ async function findRequirements(filters) {
 
             LEFT JOIN statuses st
                 ON po.status_id = st.status_id
+
+            JOIN project_materials_requirements req_material
+                ON poi.requirement_id = req_material.requirement_id
+
+            JOIN project_activities req_activity
+                ON req_material.activity_id = req_activity.activity_id
+               AND req_activity.project_id = po.project_id
 
             WHERE poi.requirement_id IN (${placeholders})
 
@@ -1361,7 +1384,7 @@ router.get('/', async (req, res) => {
 
     try {
 
-        const filters = readFilters(req.query);
+        const filters = readFilters(req.query, req.user);
 
         const filterOptions = await loadFilterOptions(filters);
 
@@ -1438,7 +1461,7 @@ router.get('/', async (req, res) => {
         );
 
         return res.status(error.status || 500).send(
-            error.status === 400
+            [400, 403].includes(error.status)
                 ? error.message
                 : 'Unable to load Procurement Management. Check the server terminal.'
         );
@@ -1453,7 +1476,7 @@ router.get('/results', async (req, res) => {
 
     try {
 
-        const filters = readFilters(req.query);
+        const filters = readFilters(req.query, req.user);
 
         await loadFilterOptions(filters);
 

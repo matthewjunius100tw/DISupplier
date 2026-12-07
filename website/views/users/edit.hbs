@@ -1,5 +1,7 @@
 <tbody id="user-{{user_id}}">
+
     <tr class="align-middle">
+
         <td colspan="7">
 
             <form hx-put="/users/{{user_id}}" hx-target="#user-message" hx-swap="innerHTML"
@@ -7,60 +9,135 @@
 
                 <div class="row g-3 align-items-end">
 
-                    <div class="col-md-3">
-                        <label class="form-label">First Name</label>
-                        <input type="text" name="first_name" class="form-control" value="{{first_name}}"
-                            maxlength="100" required>
-                    </div>
+
+                    <!-- First Name -->
 
                     <div class="col-md-3">
-                        <label class="form-label">Last Name</label>
-                        <input type="text" name="last_name" class="form-control" value="{{last_name}}"
-                            maxlength="100" required>
+
+                        <label class="form-label">
+                            First Name
+                        </label>
+
+                        <input type="text" name="first_name" class="form-control" value="{{first_name}}" maxlength="100"
+                            required>
+
                     </div>
 
+
+                    <!-- Last Name -->
+
                     <div class="col-md-3">
-                        <label class="form-label">Email</label>
+
+                        <label class="form-label">
+                            Last Name
+                        </label>
+
+                        <input type="text" name="last_name" class="form-control" value="{{last_name}}" maxlength="100"
+                            required>
+
+                    </div>
+
+
+                    <!-- Email -->
+
+                    <div class="col-md-3">
+
+                        <label class="form-label">
+                            Email
+                        </label>
+
                         <input type="email" name="email" class="form-control" value="{{email}}" maxlength="255"
                             required>
+
                     </div>
 
+
+                    <!-- Phone -->
+
                     <div class="col-md-3">
-                        <label class="form-label">Phone</label>
+
+                        <label class="form-label">
+                            Phone
+                        </label>
+
                         <input type="text" name="phone" class="form-control" value="{{phone}}" maxlength="30">
+
                     </div>
+
+
+                    <!-- Company: Read Only -->
 
                     <div class="col-md-5">
-                        <label class="form-label">Company</label>
-                        <select name="company_id" class="form-select" required>
-                            {{#each companies}}
-                            <option value="{{company_id}}" {{#if selected}}selected{{/if}}>
-                                {{company_code}} - {{company_name}}
-                            </option>
-                            {{/each}}
-                        </select>
+
+                        <label class="form-label">
+                            Company
+                        </label>
+
+                        {{#if is_platform_account}}
+
+                        <input type="text" class="form-control" value="DISupplier Platform" readonly>
+
+                        {{else}}
+
+                        <input type="text" class="form-control" value="{{company_code}} - {{company_name}}" readonly>
+
+                        {{/if}}
+
                     </div>
 
-                    <!-- Changing the role changes what the user is allowed to do -->
+
+                    <!-- Role -->
+
                     <div class="col-md-4">
-                        <label class="form-label">Role</label>
+
+                        <label class="form-label">
+                            Role
+                        </label>
+
+                        {{#if can_change_role}}
+
                         <select name="role_id" class="form-select" required>
+
                             {{#each roles}}
-                            <option value="{{role_id}}" {{#if selected}}selected{{/if}}>{{role_name}}</option>
+
+                            <option value="{{role_id}}" {{#if selected}}selected{{/if}}>
+                                {{role_name}}
+                            </option>
+
                             {{/each}}
+
                         </select>
+
+                        {{else}}
+
+                        <input type="text" class="form-control" value="{{role_name}}" readonly>
+
+                        <input type="hidden" name="role_id" value="{{role_id}}">
+
+                        {{/if}}
+
                     </div>
+
+
+                    <!-- Actions -->
 
                     <div class="col-md-3">
+
                         <button type="submit" class="btn btn-primary btn-sm">
+
                             <i class="bi bi-check-lg me-1"></i>
                             Save
+
                         </button>
-                        <button type="button" class="btn btn-secondary btn-sm ms-2"
-                            hx-get="/users/{{user_id}}/row" hx-target="closest tbody" hx-swap="outerHTML">
+
+                        <button type="button" class="btn btn-secondary btn-sm ms-2" hx-get="/users/{{user_id}}/row"
+                            hx-target="closest tbody" hx-swap="outerHTML">
+
                             <i class="bi bi-x-lg me-1"></i>
                             Cancel
+
                         </button>
+
                     </div>
 
                 </div>
@@ -68,5 +145,7 @@
             </form>
 
         </td>
+
     </tr>
+
 </tbody>

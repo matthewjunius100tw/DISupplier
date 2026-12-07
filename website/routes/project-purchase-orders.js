@@ -5,6 +5,13 @@ const config = require('../config');
 
 const router = express.Router();
 
+const auth = require('../utils/auth');
+
+const {
+    requireProjectAccess,
+    requireProjectQueryAccess
+} = require('../utils/project-access');
+
 const poNav = require('../services/po-workspace-navigation');
 
 
@@ -105,11 +112,12 @@ function buildListUrl(
    PROJECT REFERENCE VALIDATION
 ========================================== */
 
-async function lockProjectReference(connection, projectId) {
+async function lockProjectReference(connection, projectId, user) {
     const [projects] = await connection.execute(`
         SELECT
             p.project_id,
             p.project_code,
+            p.company_id,
             c.company_code
 
         FROM projects p
@@ -129,6 +137,12 @@ async function lockProjectReference(connection, projectId) {
     }
 
     const project = projects[0];
+
+    if (!auth.canAccessCompany(user, project.company_id)) {
+
+        throw businessError('Project not found.');
+
+    }
 
     // Validate company and project codes.
     if (
@@ -604,7 +618,7 @@ function sendListError(res, err) {
    READ — MAIN PURCHASE ORDERS SECTION
 ========================================== */
 
-router.get('/', async (req, res) => {
+router.get('/', requireProjectQueryAccess, async (req, res) => {
     try {
         const data = await findPurchaseOrders(
             req.query
@@ -645,7 +659,7 @@ router.get('/', async (req, res) => {
    READ — FILTERED PURCHASE ORDER RESULTS
 ========================================== */
 
-router.get('/list', async (req, res) => {
+router.get('/list', requireProjectQueryAccess, async (req, res) => {
     try {
         const data = await findPurchaseOrders(
             req.query
@@ -1498,6 +1512,7 @@ async function renderPurchaseOrderDetails(req, res) {
 
 router.get(
     '/:id/items',
+    requireProjectQueryAccess,
     renderPurchaseOrderDetails
 );
 
@@ -1509,6 +1524,7 @@ router.get(
 
 router.post(
     '/:projectId/drafts/:requirementId',
+    requireProjectAccess,
 
     async (req, res) => {
         const {
@@ -1531,7 +1547,8 @@ router.post(
             // Lock project and numbering reference.
             const project = await lockProjectReference(
                 connection,
-                projectId
+                projectId,
+                req.user
             );
 
 

@@ -3,6 +3,37 @@ const { randomUUID } = require('node:crypto');
 const mysqlPromise = require('mysql2/promise');
 const config = require('../config');
 const auth = require('../utils/auth');
+const permissions = require('../utils/permissions');
+
+function companyScope(user) {
+
+    if (user?.is_platform_admin === true &&
+        user.role_name === permissions.PLATFORM_ADMIN &&
+        user.company_id === null) {
+
+        return {
+            sql: '1 = 1',
+            params: []
+        };
+
+    }
+
+    if (!user?.company_id ||
+        !permissions.isCompanyRole(user.role_name)) {
+
+        return {
+            sql: '1 = 0',
+            params: []
+        };
+
+    }
+
+    return {
+        sql: 'p.company_id = ?',
+        params: [user.company_id]
+    };
+
+}
 
 const router = express.Router();
 
@@ -120,6 +151,7 @@ async function addDetails(orders, user) {
     const db = router.connection.promise();
     const ids = orders.map((order) => order.purchase_order_id);
     const placeholders = ids.map(() => '?').join(', ');
+    const scope = companyScope(user);
 
     // Items: ordered quantity, and accepted / rejected quantity from all deliveries
     const [items] = await db.execute(`
@@ -132,16 +164,30 @@ async function addDetails(orders, user) {
             COALESCE(SUM(di.accepted_quantity), 0) AS accepted_quantity,
             COALESCE(SUM(di.rejected_quantity), 0) AS rejected_quantity
         FROM purchase_order_items i
+        JOIN purchase_orders po
+            ON i.purchase_order_id = po.purchase_order_id
+        JOIN projects p
+            ON po.project_id = p.project_id
         JOIN project_materials_requirements r
             ON i.requirement_id = r.requirement_id
+        JOIN project_activities pa
+            ON r.activity_id = pa.activity_id
+           AND pa.project_id = po.project_id
         JOIN materials m
             ON r.material_id = m.material_id
         LEFT JOIN delivery_items di
             ON di.po_item_id = i.po_item_id
+           AND EXISTS (
+               SELECT 1
+               FROM deliveries dd
+               WHERE dd.delivery_id = di.delivery_id
+                 AND dd.purchase_order_id = i.purchase_order_id
+           )
         WHERE i.purchase_order_id IN (${placeholders})
+          AND (${scope.sql})
         GROUP BY i.po_item_id, i.purchase_order_id, m.material_name, m.unit, i.ordered_quantity
         ORDER BY m.material_name
-    `, ids);
+    `, [...ids, ...scope.params]);
 
     // Delivery history, oldest first
     const [deliveries] = await db.execute(`
@@ -157,17 +203,29 @@ async function addDetails(orders, user) {
             COALESCE(SUM(di.accepted_quantity), 0) AS accepted_quantity,
             COALESCE(SUM(di.rejected_quantity), 0) AS rejected_quantity
         FROM deliveries d
+        JOIN purchase_orders po
+            ON d.purchase_order_id = po.purchase_order_id
+        JOIN projects p
+            ON po.project_id = p.project_id
         JOIN statuses ds
             ON d.status_id = ds.status_id
         LEFT JOIN users u
             ON d.received_by = u.user_id
+           AND (${user?.is_platform_admin === true && user.role_name === permissions.PLATFORM_ADMIN && user.company_id === null ? '1 = 1' : 'u.company_id = p.company_id OR u.company_id IS NULL'})
         LEFT JOIN delivery_items di
             ON di.delivery_id = d.delivery_id
+           AND EXISTS (
+               SELECT 1
+               FROM purchase_order_items ii
+               WHERE ii.po_item_id = di.po_item_id
+                 AND ii.purchase_order_id = d.purchase_order_id
+           )
         WHERE d.purchase_order_id IN (${placeholders})
+          AND (${scope.sql})
         GROUP BY d.delivery_id, d.purchase_order_id, d.delivery_number, d.received_by, arrival_date,
             ds.status_name, received_by_name, d.notes, d.created_at
         ORDER BY d.created_at, d.delivery_number
-    `, ids);
+    `, [...ids, ...scope.params]);
 
     orders.forEach((order) => {
 
@@ -213,7 +271,8 @@ async function addDetails(orders, user) {
                 // Only the latest delivery can be undone, by the person who recorded it or an
                 // Administrator, and not after the supplier has been evaluated.
                 // Historical deliveries (no "received by") cannot be undone.
-                can_undo: index === orderDeliveries.length - 1 &&
+                can_undo: permissions.forRole(user?.role_name).receiving.undoDelivery &&
+                    index === orderDeliveries.length - 1 &&
                     Boolean(delivery.received_by) &&
                     !order.is_evaluated &&
                     Boolean(user) &&
@@ -240,9 +299,11 @@ async function addDetails(orders, user) {
 // Helper: one purchase order with its items and deliveries
 async function findOrder(purchase_order_id, user) {
 
+    const scope = companyScope(user);
+
     const [rows] = await router.connection.promise().execute(
-        SELECT_ORDERS + ' WHERE po.purchase_order_id = ?',
-        [purchase_order_id]
+        SELECT_ORDERS + ' WHERE po.purchase_order_id = ? AND (' + scope.sql + ')',
+        [purchase_order_id, ...scope.params]
     );
 
     await addDetails(rows, user);
@@ -275,31 +336,36 @@ function readQuantity(value) {
 
 
 // Helper: projects for the filter dropdown
-async function loadProjects() {
+async function loadProjects(user) {
+    const scope = companyScope(user);
 
-    const [rows] = await router.connection.promise().query(`
+    const [rows] = await router.connection.promise().execute(`
         SELECT p.project_id, p.project_name, CONCAT(c.company_code, '-', p.project_code) AS project_reference
         FROM projects p
         JOIN companies c ON p.company_id = c.company_id
+        WHERE ${scope.sql}
         ORDER BY c.company_code, p.project_code
-    `);
+    `, scope.params);
 
     return rows;
 }
 
 
 // Helper: number of purchase orders waiting for confirmation / delivery
-async function loadCounts() {
+async function loadCounts(user) {
+    const scope = companyScope(user);
 
-    const [rows] = await router.connection.promise().query(`
+    const [rows] = await router.connection.promise().execute(`
         SELECT
             SUM(s.status_name = 'Issued') AS issued,
             SUM(s.status_name = 'Confirmed') AS confirmed,
             SUM(s.status_name IN ('Issued', 'Confirmed') AND po.expected_delivery_date < CURDATE()) AS late
         FROM purchase_orders po
         JOIN statuses s ON po.status_id = s.status_id
+        JOIN projects p ON po.project_id = p.project_id
         WHERE s.status_type = 'Purchase Order'
-    `);
+          AND (${scope.sql})
+    `, scope.params);
 
     return {
         issued: Number(rows[0].issued || 0),
@@ -317,7 +383,7 @@ async function findOrders(query, user) {
 
     const keyword = text(query.q);
     const project_id = text(query.project_id);
-    const status = STATUS_FILTERS[query.status] ? query.status : 'open';
+    const status = Object.hasOwn(STATUS_FILTERS, query.status) ? query.status : 'open';
 
     const requestedSize = Number(query.page_size);
 
@@ -334,7 +400,11 @@ async function findOrders(query, user) {
         "s.status_type = 'Purchase Order'",
         's.status_name IN (' + statuses.map(() => '?').join(', ') + ')'
     ];
-    const params = [...statuses];
+    const scope = companyScope(user);
+
+    conditions.push('(' + scope.sql + ')');
+
+    const params = [...statuses, ...scope.params];
 
     // Search by PO number, supplier or project
     if (keyword) {
@@ -427,8 +497,8 @@ router.get('/', async (req, res) => {
     try {
         const result = await findOrders(req.query, req.user);
 
-        result.counts = await loadCounts();
-        result.projects = await loadProjects();
+        result.counts = await loadCounts(req.user);
+        result.projects = await loadProjects(req.user);
 
         result.projects.forEach((project) => {
             project.selected = project.project_id === result.project_id;
@@ -460,7 +530,7 @@ router.get('/list', async (req, res) => {
 router.get('/summary', async (req, res) => {
 
     try {
-        res.render('receiving/summary', { counts: await loadCounts() });
+        res.render('receiving/summary', { counts: await loadCounts(req.user) });
 
     } catch (err) {
         console.error('Error loading receiving summary:', err);
@@ -474,7 +544,7 @@ router.put('/:id/confirm', async (req, res) => {
 
     // Recording the supplier's confirmation is a purchase order change,
     // so only roles that manage purchase orders may do it
-    if (!res.locals.can.purchaseOrders.manage) {
+    if (!res.locals.can.receiving.confirmOrder) {
         return auth.deny(req, res,
             'Only Administrators and Procurement Officers can confirm purchase orders.');
     }
@@ -482,10 +552,14 @@ router.put('/:id/confirm', async (req, res) => {
     try {
         const db = router.connection.promise();
 
+        const scope = companyScope(req.user);
+
         // Only an Issued purchase order can be confirmed
         // (the status history is recorded by the database trigger)
         const [result] = await db.execute(`
             UPDATE purchase_orders po
+            JOIN projects p
+                ON po.project_id = p.project_id
             JOIN statuses current_status
                 ON po.status_id = current_status.status_id
             JOIN statuses confirmed
@@ -493,18 +567,22 @@ router.put('/:id/confirm', async (req, res) => {
                AND confirmed.status_name = 'Confirmed'
             SET po.status_id = confirmed.status_id
             WHERE po.purchase_order_id = ?
+              AND current_status.status_type = 'Purchase Order'
               AND current_status.status_name = 'Issued'
-        `, [req.params.id]);
+              AND (${scope.sql})
+        `, [req.params.id, ...scope.params]);
 
         if (result.affectedRows === 0) {
             return sendError(res, 409,
-                'This purchase order is no longer waiting for confirmation. Please refresh the page.');
+                'Purchase order not found or no longer waiting for confirmation. Please refresh the page.');
         }
 
         const [rows] = await db.execute(
-            'SELECT po_number FROM purchase_orders WHERE purchase_order_id = ?',
-            [req.params.id]
+            'SELECT po.po_number FROM purchase_orders po JOIN projects p ON po.project_id = p.project_id WHERE po.purchase_order_id = ? AND (' + scope.sql + ')',
+            [req.params.id, ...scope.params]
         );
+
+        if (!rows.length) return sendError(res, 404, 'Purchase order not found.');
 
         sendSuccess(res,
             `${rows[0].po_number} has been confirmed by the supplier and is ready to receive.`);
@@ -532,6 +610,19 @@ router.get('/:id/:view', async (req, res) => {
             return sendError(res, 404, 'Purchase order not found.');
         }
 
+        if (
+            view === 'new' &&
+            !res.locals.can.receiving.recordDelivery
+        ) {
+
+            return auth.deny(
+                req,
+                res,
+                'You cannot record deliveries.'
+            );
+
+        }
+
         if (view === 'new' && !order.is_confirmed) {
             return sendError(res, 409, 'Only confirmed purchase orders can be received.');
         }
@@ -549,7 +640,7 @@ router.get('/:id/:view', async (req, res) => {
 
 // CREATE: Record a delivery for a confirmed purchase order.
 // When every item has been fully accepted, the purchase order becomes Completed.
-router.post('/:id/deliveries', async (req, res) => {
+router.post('/:id/deliveries', auth.allow('receiving', 'recordDelivery'), async (req, res) => {
 
     const purchase_order_id = req.params.id;
     const formMessage = '#receiving-form-message-' + purchase_order_id;
@@ -576,6 +667,8 @@ router.post('/:id/deliveries', async (req, res) => {
         connection = await receivingPool.getConnection();
         await connection.beginTransaction();
 
+        const scope = companyScope(req.user);
+
         // 1. Lock the purchase order so two people cannot receive it at the same time
         const [orders] = await connection.execute(`
             SELECT
@@ -584,10 +677,15 @@ router.post('/:id/deliveries', async (req, res) => {
                 DATE_FORMAT(COALESCE(po.expected_delivery_date, po.order_date), '%Y-%m-%d') AS scheduled_date,
                 s.status_name
             FROM purchase_orders po
-            JOIN statuses s ON po.status_id = s.status_id
+            JOIN projects p
+                ON po.project_id = p.project_id
+            JOIN statuses s
+                ON po.status_id = s.status_id
             WHERE po.purchase_order_id = ?
+              AND s.status_type = 'Purchase Order'
+              AND (${scope.sql})
             FOR UPDATE
-        `, [purchase_order_id]);
+        `, [purchase_order_id, ...scope.params]);
 
         if (orders.length === 0) {
             await connection.rollback();
@@ -608,6 +706,33 @@ router.post('/:id/deliveries', async (req, res) => {
                 'The arrival date cannot be before the order date (' + order.order_date + ').', formMessage);
         }
 
+        const [invalidItems] = await connection.execute(`
+            SELECT i.po_item_id
+            FROM purchase_order_items i
+            JOIN purchase_orders po
+                ON i.purchase_order_id = po.purchase_order_id
+            LEFT JOIN project_materials_requirements r
+                ON i.requirement_id = r.requirement_id
+            LEFT JOIN project_activities pa
+                ON r.activity_id = pa.activity_id
+            WHERE i.purchase_order_id = ?
+              AND NOT (pa.project_id <=> po.project_id)
+            LIMIT 1
+        `, [purchase_order_id]);
+
+        if (invalidItems.length) {
+
+            await connection.rollback();
+
+            return sendError(
+                res,
+                409,
+                'Purchase order has an inconsistent material requirement. Contact an administrator.',
+                formMessage
+            );
+
+        }
+
         // 2. Items, and the quantity accepted so far
         const [items] = await connection.execute(`
             SELECT
@@ -618,7 +743,14 @@ router.post('/:id/deliveries', async (req, res) => {
             FROM purchase_order_items i
             JOIN project_materials_requirements r ON i.requirement_id = r.requirement_id
             JOIN materials m ON r.material_id = m.material_id
-            LEFT JOIN delivery_items di ON di.po_item_id = i.po_item_id
+            LEFT JOIN delivery_items di
+                ON di.po_item_id = i.po_item_id
+               AND EXISTS (
+                   SELECT 1
+                   FROM deliveries dd
+                   WHERE dd.delivery_id = di.delivery_id
+                     AND dd.purchase_order_id = i.purchase_order_id
+               )
             WHERE i.purchase_order_id = ?
             GROUP BY i.po_item_id, i.ordered_quantity, m.material_name
         `, [purchase_order_id]);
@@ -763,13 +895,15 @@ router.post('/:id/deliveries', async (req, res) => {
 
 // DELETE: Undo the latest delivery of a purchase order (e.g. recorded by mistake).
 // A Completed purchase order goes back to Confirmed.
-router.delete('/deliveries/:deliveryId', async (req, res) => {
+router.delete('/deliveries/:deliveryId', auth.allow('receiving', 'undoDelivery'), async (req, res) => {
 
     let connection;
 
     try {
         connection = await receivingPool.getConnection();
         await connection.beginTransaction();
+
+        const scope = companyScope(req.user);
 
         // 1. The delivery and its purchase order (locked)
         const [rows] = await connection.execute(`
@@ -785,11 +919,16 @@ router.delete('/deliveries/:deliveryId', async (req, res) => {
                     WHERE e.purchase_order_id = po.purchase_order_id
                 ) AS is_evaluated
             FROM deliveries d
-            JOIN purchase_orders po ON d.purchase_order_id = po.purchase_order_id
-            JOIN statuses s ON po.status_id = s.status_id
+            JOIN purchase_orders po
+                ON d.purchase_order_id = po.purchase_order_id
+            JOIN projects p
+                ON po.project_id = p.project_id
+            JOIN statuses s
+                ON po.status_id = s.status_id
             WHERE d.delivery_id = ?
+              AND (${scope.sql})
             FOR UPDATE
-        `, [req.params.deliveryId]);
+        `, [req.params.deliveryId, ...scope.params]);
 
         if (rows.length === 0) {
             await connection.rollback();

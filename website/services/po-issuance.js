@@ -4,6 +4,8 @@
 ========================================== */
 
 const poNav = require('./po-workspace-navigation');
+const { requireProjectQueryAccess } = require('../utils/project-access');
+const { lockPurchaseOrderAccess } = require('../utils/po-access');
 
 function businessError(message) {
     const error = new Error(message);
@@ -531,7 +533,7 @@ module.exports = function registerPurchaseOrderIssuance({
     renderPurchaseOrderDetails
 }) {
 
-    router.post('/:id/issue', async (req, res) => {
+    router.post('/:id/issue', requireProjectQueryAccess, async (req, res) => {
         const projectId = readText(req.query.project_id) || '';
         const poId = readText(req.params.id) || '';
         const body = req.body || {};
@@ -563,6 +565,10 @@ module.exports = function registerPurchaseOrderIssuance({
 
             await connection.beginTransaction();
             transactionStarted = true;
+
+            await lockPurchaseOrderAccess(
+                connection, req.user, projectId, poId
+            );
 
             // Lock records before validation and deduction.
             const order = await lockDraftOrder(
@@ -617,6 +623,10 @@ module.exports = function registerPurchaseOrderIssuance({
                     connection.destroy();
                     connection = null;
                 }
+            }
+
+            if (error.poAccessDenied) {
+                return res.status(404).send('Purchase Order not found.');
             }
 
             messageType = 'danger';

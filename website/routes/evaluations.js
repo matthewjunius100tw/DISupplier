@@ -2,6 +2,96 @@ const express = require('express');
 const { randomUUID } = require('node:crypto');
 
 const router = express.Router();
+const permissions = require('../utils/permissions');
+const mysqlPromise = require('mysql2/promise');
+const config = require('../config');
+
+const evaluationPool = mysqlPromise.createPool({
+    ...config.db,
+    waitForConnections: true,
+    connectionLimit: 3
+});
+
+function isPlatformAdmin(user) {
+
+    return user?.is_platform_admin === true &&
+        user.role_name === permissions.PLATFORM_ADMIN &&
+        user.company_id === null;
+
+}
+
+function companyScope(user) {
+
+    if (isPlatformAdmin(user)) {
+
+        return {
+            sql: '1 = 1',
+            params: []
+        };
+
+    }
+
+    if (!user?.company_id ||
+        !permissions.isCompanyRole(user.role_name)) {
+
+        return {
+            sql: '1 = 0',
+            params: []
+        };
+
+    }
+
+    return {
+        sql: 'p.company_id = ?',
+        params: [user.company_id]
+    };
+
+}
+
+function canManage(user) {
+
+    return Boolean(
+        user &&
+        permissions.forRole(user.role_name).evaluations.manage
+    );
+
+}
+
+function isAdmin(user) {
+
+    return isPlatformAdmin(user) ||
+        Boolean(
+            user?.company_id &&
+            user.role_name === permissions.COMPANY_ADMIN
+        );
+
+}
+
+function editableScope(user) {
+
+    const scope = companyScope(user);
+
+    if (!canManage(user)) {
+
+        return {
+            sql: '1 = 0',
+            params: []
+        };
+
+    }
+
+    if (isAdmin(user)) {
+
+        return scope;
+
+    }
+
+    return {
+        sql: '(' + scope.sql + ') AND e.evaluated_by = ?',
+        params: [...scope.params, user.user_id]
+    };
+
+}
 
 // Purchase order pagination settings
 const PAGE_SIZE_OPTIONS = [25, 50, 100];
@@ -30,7 +120,9 @@ const SELECT_ORDERS = `
         e.comments,
         e.evaluated_by,
         DATE_FORMAT(e.evaluated_at, '%d-%m-%Y') AS evaluated_at,
-        CONCAT(u.first_name, ' ', u.last_name) AS evaluator_name
+        CONCAT(u.first_name, ' ', u.last_name) AS evaluator_name,
+        u.company_id AS evaluator_company_id,
+        p.company_id AS project_company_id
 
     FROM purchase_orders po
     JOIN statuses s
@@ -48,7 +140,7 @@ const SELECT_ORDERS = `
 `;
 
 // Only completed purchase orders can be evaluated
-const COMPLETED_ONLY = "s.status_name = 'Completed'";
+const COMPLETED_ONLY = "s.status_type = 'Purchase Order' AND s.status_name = 'Completed'";
 
 
 // Helper: 85.5 -> "85.5", "90.00" -> "90"
@@ -122,7 +214,19 @@ async function queryOrders(extraSQL, params, user) {
             row.service_score = formatScore(row.service_score);
 
             // Only the person who evaluated, or an Administrator, may change it
-            row.can_change = user.is_admin || row.evaluated_by === user.user_id;
+            row.can_change = canManage(user) &&
+                (isAdmin(user) || row.evaluated_by === user.user_id);
+
+            if (!isPlatformAdmin(user) &&
+                row.evaluator_company_id !== null &&
+                row.evaluator_company_id !== row.project_company_id) {
+
+                row.evaluator_name = 'Restricted (historical record)';
+
+            }
+
+            delete row.evaluator_company_id;
+            delete row.project_company_id;
         }
     });
 
@@ -131,23 +235,26 @@ async function queryOrders(extraSQL, params, user) {
 
 
 // Helper: projects for the filter dropdown
-async function loadProjects() {
+async function loadProjects(user) {
+    const scope = companyScope(user);
 
-    const [rows] = await router.connection.promise().query(`
+    const [rows] = await router.connection.promise().execute(`
         SELECT p.project_id, p.project_name, c.company_code
         FROM projects p
         JOIN companies c ON p.company_id = c.company_id
+        WHERE ${scope.sql}
         ORDER BY c.company_code, p.start_date DESC, p.project_name
-    `);
+    `, scope.params);
 
     return rows;
 }
 
 
 // Helper: supplier performance report (suppliers with at least one evaluation)
-async function loadReport() {
+async function loadReport(user) {
+    const scope = companyScope(user);
 
-    const [rows] = await router.connection.promise().query(`
+    const [rows] = await router.connection.promise().execute(`
         SELECT
             sp.supplier_id,
             sp.supplier_name,
@@ -161,10 +268,12 @@ async function loadReport() {
             ON e.purchase_order_id = po.purchase_order_id
         JOIN suppliers sp
             ON po.supplier_id = sp.supplier_id
+        JOIN projects p ON po.project_id = p.project_id
+        WHERE ${scope.sql}
         GROUP BY sp.supplier_id, sp.supplier_name
         ORDER BY avg_overall DESC, evaluation_count DESC, sp.supplier_name
         LIMIT 10
-    `);
+    `, scope.params);
 
     return rows.map((row, index) => ({
         rank: index + 1,
@@ -200,8 +309,14 @@ async function findOrders(query, user) {
 
     const requestedPage = Math.max(parseInt(query.page, 10) || 1, 1);
 
-    const conditions = [COMPLETED_ONLY];
-    const params = [];
+    const scope = companyScope(user);
+
+    const conditions = [
+        COMPLETED_ONLY,
+        '(' + scope.sql + ')'
+    ];
+
+    const params = [...scope.params];
 
     // Search by PO number or supplier name
     if (keyword) {
@@ -229,6 +344,7 @@ async function findOrders(query, user) {
         SELECT COUNT(*) AS total
         FROM purchase_orders po
         JOIN statuses s ON po.status_id = s.status_id
+        JOIN projects p ON po.project_id = p.project_id
         LEFT JOIN suppliers sp ON po.supplier_id = sp.supplier_id
         LEFT JOIN supplier_evaluations e ON e.purchase_order_id = po.purchase_order_id
         ${whereSQL}
@@ -352,9 +468,11 @@ function sendSuccess(res, message) {
 // Helper: find one completed purchase order (with its evaluation, if any)
 async function findOrder(purchase_order_id, user) {
 
+    const scope = companyScope(user);
+
     const rows = await queryOrders(
-        ' WHERE ' + COMPLETED_ONLY + ' AND po.purchase_order_id = ?',
-        [purchase_order_id],
+        ' WHERE ' + COMPLETED_ONLY + ' AND po.purchase_order_id = ? AND (' + scope.sql + ')',
+        [purchase_order_id, ...scope.params],
         user
     );
 
@@ -368,8 +486,9 @@ router.get('/', async (req, res) => {
     try {
         const result = await findOrders(req.query, req.user);
 
-        result.report = await loadReport();
-        result.projects = await loadProjects();
+        result.report = await loadReport(req.user);
+        result.projects = await loadProjects(req.user);
+        result.isPlatformAdmin = isPlatformAdmin(req.user);
 
         res.render('evaluations/index', result);
 
@@ -398,7 +517,10 @@ router.get('/list', async (req, res) => {
 router.get('/report', async (req, res) => {
 
     try {
-        res.render('evaluations/report', { report: await loadReport() });
+        res.render('evaluations/report', {
+            report: await loadReport(req.user),
+            isPlatformAdmin: isPlatformAdmin(req.user)
+        });
 
     } catch (err) {
         console.error('Error loading supplier report:', err);
@@ -427,6 +549,16 @@ router.get('/orders/:id/:view', async (req, res) => {
             return res.render('evaluations/row', order);
         }
 
+        if (!canManage(req.user)) {
+
+            return sendError(
+                res,
+                403,
+                'You have view-only access to evaluations.'
+            );
+
+        }
+
         if (view === 'new' && order.evaluation_id) {
             return sendError(res, 409, 'This purchase order has already been evaluated.');
         }
@@ -446,6 +578,15 @@ router.get('/orders/:id/:view', async (req, res) => {
 
 // CREATE: Evaluate the supplier of a completed purchase order
 router.post('/', async (req, res) => {
+    if (!canManage(req.user)) {
+
+        return sendError(
+            res,
+            403,
+            'You have view-only access to evaluations.'
+        );
+
+    }
 
     const evaluation = readEvaluationForm(req.body);
 
@@ -454,14 +595,53 @@ router.post('/', async (req, res) => {
         return sendError(res, 400, error);
     }
 
-    try {
-        const order = await findOrder(evaluation.purchase_order_id, req.user);
+    let connection;
 
-        if (!order) {
-            return sendError(res, 404, 'Only completed purchase orders can be evaluated.');
+    try {
+
+        const scope = companyScope(req.user);
+
+        connection = await evaluationPool.getConnection();
+
+        await connection.beginTransaction();
+
+        const [orders] = await connection.execute(`
+            SELECT po.po_number
+
+            FROM purchase_orders po
+
+            JOIN projects p
+                ON po.project_id = p.project_id
+
+            JOIN statuses s
+                ON po.status_id = s.status_id
+
+            WHERE po.purchase_order_id = ?
+              AND ${COMPLETED_ONLY}
+              AND (${scope.sql})
+
+            FOR UPDATE
+
+        `, [
+            evaluation.purchase_order_id,
+            ...scope.params
+        ]);
+
+        if (!orders.length) {
+
+            await connection.rollback();
+
+            return sendError(
+                res,
+                404,
+                'Completed purchase order not found.'
+            );
+
         }
 
-        await router.connection.promise().execute(`
+        const order = orders[0];
+
+        await connection.execute(`
             INSERT INTO supplier_evaluations
                 (evaluation_id, purchase_order_id, evaluated_by,
                  quality_score, delivery_score, service_score, comments)
@@ -476,9 +656,17 @@ router.post('/', async (req, res) => {
             evaluation.comments || null
         ]);
 
+        await connection.commit();
+
         sendSuccess(res, 'Supplier evaluation for ' + order.po_number + ' saved!');
 
     } catch (err) {
+
+        if (connection) {
+
+            await connection.rollback().catch(() => {});
+
+        }
 
         // One evaluation per purchase order (UNIQUE purchase_order_id)
         if (err.code === 'ER_DUP_ENTRY') {
@@ -487,25 +675,40 @@ router.post('/', async (req, res) => {
 
         console.error('Error saving evaluation:', err);
         sendError(res, 500, 'Unable to save the evaluation.');
+
+    } finally {
+
+        if (connection) {
+
+            connection.release();
+
+        }
+
     }
 });
 
 
 // Helper: find an evaluation and check whether the signed-in user may change it
 async function findEditableEvaluation(evaluation_id, user) {
+    const scope = companyScope(user);
 
     const [rows] = await router.connection.promise().execute(`
         SELECT e.evaluation_id, e.evaluated_by, po.po_number
         FROM supplier_evaluations e
         JOIN purchase_orders po ON e.purchase_order_id = po.purchase_order_id
+        JOIN projects p
+            ON po.project_id = p.project_id
+
         WHERE e.evaluation_id = ?
-    `, [evaluation_id]);
+          AND (${scope.sql})
+
+    `, [evaluation_id, ...scope.params]);
 
     if (rows.length === 0) {
         return { error: [404, 'Evaluation not found.'] };
     }
 
-    if (!user.is_admin && rows[0].evaluated_by !== user.user_id) {
+    if (!canManage(user) || (!isAdmin(user) && rows[0].evaluated_by !== user.user_id)) {
         return { error: [403, 'Only the evaluator or an Administrator can change this evaluation.'] };
     }
 
@@ -515,6 +718,15 @@ async function findEditableEvaluation(evaluation_id, user) {
 
 // UPDATE: Change the scores or comments of an evaluation
 router.put('/:id', async (req, res) => {
+    if (!canManage(req.user)) {
+
+        return sendError(
+            res,
+            403,
+            'You have view-only access to evaluations.'
+        );
+
+    }
 
     const evaluation = readEvaluationForm(req.body);
 
@@ -530,20 +742,43 @@ router.put('/:id', async (req, res) => {
             return sendError(res, found.error[0], found.error[1]);
         }
 
-        await router.connection.promise().execute(`
-            UPDATE supplier_evaluations
-            SET quality_score = ?,
-                delivery_score = ?,
-                service_score = ?,
-                comments = ?
-            WHERE evaluation_id = ?
+        const scope = editableScope(req.user);
+
+        const [result] = await router.connection.promise().execute(`
+
+            UPDATE supplier_evaluations e
+
+            JOIN purchase_orders po
+                ON e.purchase_order_id = po.purchase_order_id
+
+            JOIN projects p
+                ON po.project_id = p.project_id
+
+            SET e.quality_score = ?,
+                e.delivery_score = ?,
+                e.service_score = ?,
+                e.comments = ?
+
+            WHERE e.evaluation_id = ?
+              AND (${scope.sql})
         `, [
             evaluation.quality_score,
             evaluation.delivery_score,
             evaluation.service_score,
             evaluation.comments || null,
-            req.params.id
+            req.params.id,
+            ...scope.params
         ]);
+
+        if (!result.affectedRows) {
+
+            return sendError(
+                res,
+                409,
+                'Evaluation not found or changed. Please refresh.'
+            );
+
+        }
 
         sendSuccess(res, 'Evaluation for ' + found.evaluation.po_number + ' updated!');
 
@@ -556,6 +791,15 @@ router.put('/:id', async (req, res) => {
 
 // DELETE: Remove an evaluation (the purchase order can then be evaluated again)
 router.delete('/:id', async (req, res) => {
+    if (!canManage(req.user)) {
+
+        return sendError(
+            res,
+            403,
+            'You have view-only access to evaluations.'
+        );
+
+    }
 
     try {
         const found = await findEditableEvaluation(req.params.id, req.user);
@@ -564,10 +808,37 @@ router.delete('/:id', async (req, res) => {
             return sendError(res, found.error[0], found.error[1]);
         }
 
-        await router.connection.promise().execute(
-            'DELETE FROM supplier_evaluations WHERE evaluation_id = ?',
-            [req.params.id]
-        );
+        const scope = editableScope(req.user);
+
+        const [result] = await router.connection.promise().execute(`
+
+            DELETE e
+
+            FROM supplier_evaluations e
+
+            JOIN purchase_orders po
+                ON e.purchase_order_id = po.purchase_order_id
+
+            JOIN projects p
+                ON po.project_id = p.project_id
+
+            WHERE e.evaluation_id = ?
+              AND (${scope.sql})
+
+        `, [
+            req.params.id,
+            ...scope.params
+        ]);
+
+        if (!result.affectedRows) {
+
+            return sendError(
+                res,
+                404,
+                'Evaluation not found.'
+            );
+
+        }
 
         sendSuccess(res, 'Evaluation for ' + found.evaluation.po_number + ' deleted.');
 

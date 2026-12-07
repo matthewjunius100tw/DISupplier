@@ -1,46 +1,115 @@
-// Login helpers: who is signed in, and who may open a page.
-// The signed-in user's ID is kept in a signed cookie (lab 3), so it cannot be faked.
+// Authentication and authorization helpers.
+//
+// Platform Admin:
+//     Global access, without company assignment.
+//
+// Company Admin and other company roles:
+//     Access restricted to their assigned company.
 
 const permissions = require('./permissions');
 
-// New / Edit forms count as "making changes" (e.g. /materials/12/edit)
+
+// New / Edit forms count as making changes
+
 function isForm(req) {
-    return /\/(new|edit)$/.test(req.path);
+
+    return /\/(new|edit)\/?$/i.test(req.path);
+
 }
+
 
 const COOKIE_NAME = 'user_id';
 
-// Secret used to sign the cookie. Set COOKIE_SECRET in .env for a real deployment.
-const COOKIE_SECRET = process.env.COOKIE_SECRET || 'disupplier-dev-cookie-secret';
+
+// Set COOKIE_SECRET in the environment for deployment
+
+const COOKIE_SECRET =
+    process.env.COOKIE_SECRET ||
+    'disupplier-dev-cookie-secret';
+
 
 // Stay signed in for 8 hours
+
 const SESSION_HOURS = 8;
+
 
 const auth = {
 
     COOKIE_NAME: COOKIE_NAME,
+
     COOKIE_SECRET: COOKIE_SECRET,
 
-    // Set in app.js: auth.connection = connection
+
+    // Set in app.js
+
     connection: null,
 
-    // signed: cannot be changed by the browser, httpOnly: JavaScript cannot read it
+
     cookieOptions: {
+
         signed: true,
+
         httpOnly: true,
+
         sameSite: 'lax',
+
         maxAge: SESSION_HOURS * 60 * 60 * 1000
+
     },
 
-    // Middleware: find the signed-in user for every request.
-    // Sets req.user, and res.locals.currentUser for the templates (navbar).
+
+    // Validate account status and company assignment
+
+    isActiveAccount(user) {
+
+        if (!user || Number(user.is_active) !== 1) {
+
+            return false;
+
+        }
+
+
+        // Platform Admin must not belong to a company
+
+        if (permissions.isPlatformAdmin(user.role_name)) {
+
+            return user.company_id === null;
+
+        }
+
+
+        // All company roles must belong to an active company
+
+        if (permissions.isCompanyRole(user.role_name)) {
+
+            return Boolean(user.company_id) &&
+                Number(user.company_active) === 1;
+
+        }
+
+
+        // Reject unrecognized roles
+
+        return false;
+
+    },
+
+
+    // Find the signed-in user for every request
+
     loadUser(req, res, next) {
 
-        const user_id = req.signedCookies && req.signedCookies[COOKIE_NAME];
+        const user_id =
+            req.signedCookies &&
+            req.signedCookies[COOKIE_NAME];
+
 
         if (!user_id) {
+
             return next();
+
         }
+
 
         const SQL = `
             SELECT
@@ -49,121 +118,294 @@ const auth = {
                 u.last_name,
                 u.email,
                 u.company_id,
+                u.is_active,
+
                 c.company_name,
+                c.is_active AS company_active,
+
                 r.role_name
+
             FROM users u
+
             JOIN roles r
                 ON u.role_id = r.role_id
-            JOIN companies c
+
+            LEFT JOIN companies c
                 ON u.company_id = c.company_id
+
             WHERE u.user_id = ?
-              AND u.is_active = 1
-              AND c.is_active = 1
         `;
+
 
         auth.connection.execute(SQL, [user_id], (err, rows) => {
 
             if (err) {
-                console.error('Error loading signed-in user:', err);
+
+                console.error(
+                    'Error loading signed-in user:',
+                    err
+                );
+
                 return next();
+
             }
 
-            // The user was deactivated or deleted: sign them out
-            if (rows.length === 0) {
+
+            if (
+                rows.length === 0 ||
+                !auth.isActiveAccount(rows[0])
+            ) {
+
                 res.clearCookie(COOKIE_NAME);
+
                 return next();
+
             }
+
 
             const user = rows[0];
-            user.full_name = user.first_name + ' ' + user.last_name;
-            user.is_admin = user.role_name === 'Administrator';
+
+
+            user.full_name =
+                user.first_name + ' ' + user.last_name;
+
+
+            // Administrator classification
+
+            user.is_platform_admin =
+                permissions.isPlatformAdmin(user.role_name);
+
+
+            user.is_company_admin =
+                permissions.isCompanyAdmin(user.role_name);
+
+
+            // Retained for existing administrator actions.
+            // Do not use this property to grant global access.
+
+            user.is_admin =
+                permissions.isAdmin(user.role_name);
+
+
+            // Determine company data scope
+
+            user.data_scope =
+                user.is_platform_admin
+                    ? 'platform'
+                    : 'company';
+
+
+            // Make authenticated user available to routes
 
             req.user = user;
+
+
+            // Make authenticated user available to templates
+
             res.locals.currentUser = user;
 
-            // What this role may see and change (navbar links, buttons)
-            res.locals.can = permissions.forRole(user.role_name);
+
+            // Module-level permissions
+
+            res.locals.can =
+                permissions.forRole(user.role_name);
+
 
             next();
+
         });
+
     },
 
-    // Middleware: send visitors who are not signed in to the login page
+
+    // Require an authenticated user
+
     requireLogin(req, res, next) {
 
         if (req.user) {
+
             return next();
+
         }
 
-        // HTMX request: ask HTMX to load the login page as a whole page
+
         if (req.get('HX-Request')) {
+
             res.set('HX-Redirect', '/login');
+
             return res.status(401).send('');
+
         }
+
 
         res.redirect('/login');
+
     },
 
-    // Middleware factory: check the role partition in utils/permissions.js,
-    // e.g. app.use('/materials', auth.allow('materials'), materials)
-    //   - roles without "view" cannot open the page
-    //   - roles without "manage" can look, but cannot save changes
-    //     (POST / PUT / DELETE) or open the New / Edit forms
-    allow(area) {
+
+    // Check whether the current role can access an area
+
+    allow(area, action = 'manage') {
 
         const rule = permissions.ACCESS[area];
 
+
         return (req, res, next) => {
 
-            const role = req.user && req.user.role_name;
+            const role =
+                req.user && req.user.role_name;
+
+
+            if (!rule || !role || !Array.isArray(rule[action])) {
+
+                return auth.deny(
+                    req,
+                    res,
+                    'You do not have permission to access this page.'
+                );
+
+            }
+
+
+            // Check view permission
 
             if (!rule.view.includes(role)) {
-                return auth.deny(req, res,
+
+                return auth.deny(
+                    req,
+                    res,
+
                     'You do not have permission to open this page. ' +
-                    'It is only available to: ' + rule.view.join(', ') + '.');
+                    'It is only available to: ' +
+                    rule.view.join(', ') + '.'
+                );
+
             }
 
-            const isChange = req.method !== 'GET' && req.method !== 'HEAD';
 
-            if (!rule.manage.includes(role) && (isChange || isForm(req))) {
-                return auth.deny(req, res,
+            const isChange =
+                req.method !== 'GET' &&
+                req.method !== 'HEAD';
+
+
+            // Check management permission
+
+            if (
+                !rule[action].includes(role) && (action !== 'manage' || isChange || isForm(req))
+            ) {
+
+                return auth.deny(
+                    req,
+                    res,
+
                     'Your role can view this page, but cannot make changes here. ' +
-                    'Changes can be made by: ' + rule.manage.join(', ') + '.');
+                    'Changes can be made by: ' +
+                    rule[action].join(', ') + '.'
+                );
+
             }
+
 
             next();
+
         };
+
     },
 
-    // Send a "no permission" message.
-    //   - Opening a page: HTMX shows it in the page area (#main).
-    //   - Saving, deleting or opening a form: the request's own target may be
-    //     a table body that cannot show it, so show it at the top of the screen
-    //     (#global-alert in index.hbs) instead.
-    deny(req, res, message) {
 
-        const isPageView = req.method === 'GET' && !isForm(req);
+    // Check whether a user belongs to a particular company.
+    //
+    // Platform Admin can access all companies.
+    // Company roles can access their own company only.
+    //
+    // Individual routes must call this function where required.
 
-        if (isPageView) {
-            return res.status(403).send(`
-                <div class="alert alert-warning mt-4" role="alert">
-                    <i class="bi bi-shield-lock me-2"></i>
-                    ${message}
-                </div>
-            `);
+    canAccessCompany(user, company_id) {
+
+        if (!user) {
+
+            return false;
+
         }
 
+
+        if (user.is_platform_admin === true) {
+
+            return true;
+
+        }
+
+
+        if (!permissions.isCompanyRole(user.role_name)) {
+
+            return false;
+
+        }
+
+
+        if (!user.company_id || !company_id) {
+
+            return false;
+
+        }
+
+
+        return user.company_id === company_id;
+
+    },
+
+
+    // Display permission error messages
+
+    deny(req, res, message) {
+
+        const isPageView =
+            req.method === 'GET' &&
+            !isForm(req);
+
+
+        if (isPageView) {
+
+            return res.status(403).send(`
+                <div class="alert alert-warning mt-4" role="alert">
+
+                    <i class="bi bi-shield-lock me-2"></i>
+
+                    ${message}
+
+                </div>
+            `);
+
+        }
+
+
         res.set('HX-Retarget', '#global-alert');
+
         res.set('HX-Reswap', 'innerHTML');
 
-        res.status(403).send(`
-            <div class="alert alert-warning alert-dismissible shadow mb-0" role="alert">
+
+        return res.status(403).send(`
+            <div
+                class="alert alert-warning alert-dismissible shadow mb-0"
+                role="alert">
+
                 <i class="bi bi-shield-lock me-2"></i>
+
                 ${message}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+                </button>
+
             </div>
         `);
+
     }
+
 };
+
 
 module.exports = auth;

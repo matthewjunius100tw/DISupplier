@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const permissions = require('../utils/permissions');
 
 /* ==========================================
    DELIVERY CONFIGURATION
@@ -115,7 +116,19 @@ function businessError(message) {
    DELIVERY FILTERS
 ========================================== */
 
-function readFilters(query = {}) {
+function readFilters(query = {}, user) {
+
+    const platform = user?.is_platform_admin === true &&
+        user.role_name === permissions.PLATFORM_ADMIN;
+
+    if (!platform && (!user?.company_id ||
+        !permissions.isCompanyRole(user.role_name))) {
+
+        const error = new Error('Invalid company assignment.');
+        error.status = 403;
+        throw error;
+
+    }
 
     const requestedTab = text(query.tab);
 
@@ -153,8 +166,10 @@ function readFilters(query = {}) {
 
         tab,
 
+        isPlatformAdmin: platform,
+
         company_id:
-            text(query.company_id),
+            platform ? text(query.company_id) : user.company_id,
 
         project_id:
             text(query.project_id),
@@ -248,14 +263,7 @@ function buildPurchaseOrderUrl(delivery) {
 }
 
 /* ==========================================
-   PLATFORM-WIDE DELIVERY SCOPE
-
-   Development administrator:
-   All companies, projects and suppliers.
-
-   Future RBAC:
-   Restrict the scope according to the
-   authenticated user's permissions.
+   AUTHENTICATED COMPANY DELIVERY SCOPE
 ========================================== */
 
 function buildScope(filters) {
@@ -322,10 +330,12 @@ async function loadFilterOptions(filters) {
 
         FROM companies
 
+        ${filters.isPlatformAdmin ? '' : 'WHERE company_id = ?'}
+
         ORDER BY
             company_name ASC,
             company_id ASC
-    `);
+    `, filters.isPlatformAdmin ? [] : [filters.company_id]);
 
     if (
         filters.company_id &&
@@ -833,6 +843,12 @@ async function findDeliveries(filters) {
                     LEFT JOIN project_materials_requirements pmr
                         ON poi.requirement_id =
                            pmr.requirement_id
+                       AND EXISTS (
+                           SELECT 1
+                           FROM project_activities ra
+                           WHERE ra.activity_id = pmr.activity_id
+                             AND ra.project_id = po.project_id
+                       )
 
                     LEFT JOIN supplier_materials sm
                         ON poi.supplier_material_id =
@@ -957,6 +973,7 @@ async function findDeliveries(filters) {
 
         LEFT JOIN users u
             ON d.received_by = u.user_id
+            ${filters.isPlatformAdmin ? '' : 'AND (u.company_id = p.company_id OR u.company_id IS NULL)'}
 
         ${whereSQL}
 
@@ -1040,9 +1057,21 @@ async function findDeliveries(filters) {
             AND poi.purchase_order_id =
                 d.purchase_order_id
 
+        JOIN purchase_orders po
+            ON d.purchase_order_id = po.purchase_order_id
+
+        JOIN projects p
+            ON po.project_id = p.project_id
+
         LEFT JOIN project_materials_requirements pmr
             ON poi.requirement_id =
                pmr.requirement_id
+           AND EXISTS (
+               SELECT 1
+               FROM project_activities ra
+               WHERE ra.activity_id = pmr.activity_id
+                 AND ra.project_id = po.project_id
+           )
 
         LEFT JOIN project_activities pa
             ON pmr.activity_id =
@@ -1061,6 +1090,7 @@ async function findDeliveries(filters) {
         WHERE di.delivery_id IN (
             ${placeholders}
         )
+        ${filters.company_id ? 'AND p.company_id = ?' : ''}
 
         ORDER BY
 
@@ -1070,7 +1100,10 @@ async function findDeliveries(filters) {
 
             di.delivery_item_id
 
-    `, deliveryIds);
+    `, [
+        ...deliveryIds,
+        ...(filters.company_id ? [filters.company_id] : [])
+    ]);
 
     /* STEP 7 — ORGANIZE DELIVERY ITEMS */
 
@@ -1244,7 +1277,8 @@ router.get('/', async (req, res) => {
         /* STEP 1 — READ FILTERS */
 
         const filters = readFilters(
-            req.query
+            req.query,
+            req.user
         );
 
         /* STEP 2 — LOAD FILTER OPTIONS */
@@ -1325,6 +1359,8 @@ router.get('/', async (req, res) => {
 
             ...filterOptions,
 
+            isPlatformAdmin: filters.isPlatformAdmin,
+
             tabs,
 
             activeTab:
@@ -1376,7 +1412,7 @@ router.get('/', async (req, res) => {
             error.status || 500
         ).send(
 
-            error.status === 400
+            [400, 403].includes(error.status)
 
                 ? error.message
 

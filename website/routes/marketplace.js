@@ -1,6 +1,10 @@
 const express = require("express");
 const router = express.Router();
 
+const {
+    requireProjectAccess
+} = require('../utils/project-access');
+
 const poNav = require("../services/po-workspace-navigation");
 
 
@@ -1276,7 +1280,7 @@ router.get("/suppliers/:supplier_id", async (req, res) => {
 
 router.get(
   "/purchase-orders/:projectId/:poId",
-
+  requireProjectAccess,
   async (req, res) => {
     const projectId = req.params.projectId;
     const poId = req.params.poId;

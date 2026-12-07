@@ -1,6 +1,8 @@
 
 const express = require('express');
 const { randomUUID } = require('node:crypto');
+const auth = require('../utils/auth');
+const permissions = require('../utils/permissions');
 
 const router = express.Router({
     mergeParams: true
@@ -1105,6 +1107,225 @@ router.get('/count', async (req, res) => {
         );
     }
 });
+
+
+// ==========================================
+// READ: ACTIVITY STATUS UPDATE FORM
+// ==========================================
+
+router.get(
+    '/:activityId/status',
+
+    auth.allow('projectActivities', 'updateStatus'),
+
+    async (req, res) => {
+
+        try {
+
+            const activity = await findActivity(
+                req.params.projectId,
+                req.params.activityId
+            );
+
+            if (!activity) {
+
+                return res.status(404).send(
+                    'Activity not found.'
+                );
+
+            }
+
+
+            const statuses = (await loadStatuses()).map(
+                s => ({
+
+                    ...s,
+
+                    selected:
+                        s.status_id === activity.status_id
+
+                })
+            );
+
+
+            return res.render(
+                'project-activities/status',
+                {
+                    ...activity,
+                    statuses
+                }
+            );
+
+        } catch (err) {
+
+            console.error(
+                'Error loading activity status:',
+                err
+            );
+
+            return res.status(500).send(
+                'Unable to load activity status.'
+            );
+
+        }
+
+    }
+);
+
+
+// ==========================================
+// UPDATE: ACTIVITY STATUS ONLY
+// ==========================================
+
+router.put(
+    '/:activityId/status',
+
+    auth.allow('projectActivities', 'updateStatus'),
+
+    async (req, res) => {
+
+        const body = req.body || {};
+
+        const statusId = text(body.status_id);
+
+
+        // Reject attempts to modify other activity fields.
+
+        if (
+            !statusId ||
+            Object.keys(body).some(
+                key => key !== 'status_id'
+            )
+        ) {
+
+            return res.status(400).send(
+                'Only a valid activity status may be submitted.'
+            );
+
+        }
+
+
+        const user = req.user;
+
+        const platform =
+            user.is_platform_admin === true &&
+            user.role_name === permissions.PLATFORM_ADMIN &&
+            user.company_id === null;
+
+
+        if (
+            !platform &&
+            (
+                !user.company_id ||
+                !permissions.isCompanyRole(user.role_name)
+            )
+        ) {
+
+            return res.status(403).send(
+                'Invalid company assignment.'
+            );
+
+        }
+
+
+        try {
+
+            const statuses = await loadStatuses();
+
+
+            if (!statuses.some(
+                s => s.status_id === statusId
+            )) {
+
+                return res.status(400).send(
+                    'Invalid activity status.'
+                );
+
+            }
+
+
+            // Enforce company ownership in the UPDATE itself.
+
+            const scope = platform
+                ? ''
+                : 'AND p.company_id = ?';
+
+
+            const [result] =
+                await router.connection.promise().execute(`
+
+                    UPDATE project_activities pa
+
+                    JOIN projects p
+                        ON pa.project_id = p.project_id
+
+                    JOIN statuses s
+                        ON s.status_id = ?
+                       AND s.status_type = 'Project Activity'
+
+                    SET
+                        pa.status_id = s.status_id,
+                        pa.updated_by = ?
+
+                    WHERE pa.project_id = ?
+                      AND pa.activity_id = ?
+
+                    ${scope}
+
+                `, [
+
+                    statusId,
+
+                    user.user_id,
+
+                    req.params.projectId,
+
+                    req.params.activityId,
+
+                    ...(platform ? [] : [user.company_id])
+
+                ]);
+
+
+            if (!result.affectedRows) {
+
+                return res.status(404).send(
+                    'Activity not found or unchanged.'
+                );
+
+            }
+
+
+            // Refresh the activity list and project overview.
+
+            res.set(
+                'HX-Trigger',
+                'activity-changed'
+            );
+
+
+            return res.send(
+                '<div class="alert alert-success alert-dismissible fade show" role="status">' +
+                'Activity status successfully updated.' +
+                '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>' +
+                '</div>'
+            );
+
+        } catch (err) {
+
+            console.error(
+                'Error updating activity status:',
+                err
+            );
+
+            return res.status(500).send(
+                'Unable to update activity status.'
+            );
+
+        }
+
+    }
+);
 
 
 module.exports = router;

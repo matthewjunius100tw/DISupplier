@@ -20,13 +20,14 @@
 
             <form id="user-add-form" hx-post="/users" hx-target="#user-message" hx-swap="innerHTML"
                 hx-disable="find button[type='submit']"
-                hx-on::after:request="if (ctx.response.status >= 200 && ctx.response.status < 300) { this.reset(); }">
+                hx-on::after-request="if (event.detail.successful) { this.reset(); }">
 
                 <div class="row g-3">
 
                     <!-- First Name -->
                     <div class="col-md-3">
                         <label class="form-label">First Name</label>
+
                         <input type="text" name="first_name" class="form-control" maxlength="100"
                             placeholder="Enter first name" required>
                     </div>
@@ -34,6 +35,7 @@
                     <!-- Last Name -->
                     <div class="col-md-3">
                         <label class="form-label">Last Name</label>
+
                         <input type="text" name="last_name" class="form-control" maxlength="100"
                             placeholder="Enter last name" required>
                     </div>
@@ -41,6 +43,7 @@
                     <!-- Email -->
                     <div class="col-md-3">
                         <label class="form-label">Email</label>
+
                         <input type="email" name="email" class="form-control" maxlength="255"
                             placeholder="name@example.com" required>
                     </div>
@@ -48,44 +51,88 @@
                     <!-- Phone -->
                     <div class="col-md-3">
                         <label class="form-label">Phone</label>
+
                         <input type="text" name="phone" class="form-control" maxlength="30" placeholder="Optional">
                     </div>
 
-                    <!-- Company (only active companies can receive new users) -->
+
+                    {{#if isPlatformAdmin}}
+
+                    <!-- Company Selection: Platform Admin Only -->
+
                     <div class="col-md-3">
+
                         <label class="form-label">Company</label>
-                        <select name="company_id" class="form-select" required>
-                            <option value="">Select a company</option>
+
+                        <select name="company_id" class="form-select">
+
+                            <option value="">
+                                No company / Platform Admin
+                            </option>
+
                             {{#each activeCompanies}}
-                            <option value="{{company_id}}">{{company_code}} - {{company_name}}</option>
+
+                            <option value="{{company_id}}">
+                                {{company_code}} - {{company_name}}
+                            </option>
+
                             {{/each}}
+
                         </select>
+
                     </div>
+
+                    {{/if}}
+
 
                     <!-- Role -->
-                    <div class="col-md-3">
+
+                    <div class="{{#if isPlatformAdmin}}col-md-3{{else}}col-md-5{{/if}}">
+
                         <label class="form-label">Role</label>
+
                         <select name="role_id" class="form-select" required>
+
                             <option value="">Select a role</option>
+
                             {{#each roles}}
-                            <option value="{{role_id}}">{{role_name}}</option>
+
+                            <option value="{{role_id}}">
+                                {{role_name}}
+                            </option>
+
                             {{/each}}
+
                         </select>
+
                     </div>
+
 
                     <!-- Initial Password -->
-                    <div class="col-md-4">
-                        <label class="form-label">Initial Password</label>
+
+                    <div class="{{#if isPlatformAdmin}}col-md-4{{else}}col-md-5{{/if}}">
+
+                        <label class="form-label">
+                            Initial Password
+                        </label>
+
                         <input type="password" name="password" class="form-control" minlength="8" maxlength="72"
                             placeholder="At least 8 characters" autocomplete="new-password" required>
+
                     </div>
 
+
                     <!-- Add Button -->
+
                     <div class="col-md-2 d-flex align-items-end">
+
                         <button type="submit" class="btn btn-primary w-100">
+
                             <i class="bi bi-plus-lg me-1"></i>
                             Add User
+
                         </button>
+
                     </div>
 
                 </div>
@@ -96,59 +143,106 @@
 
     </div>
 
-    <!-- Search and Filters: only the user table is reloaded -->
+
+    <!-- Search and Filters -->
+
     <div class="row g-2 mb-3">
 
+
         <!-- Search Users -->
-        <div class="col-md-4">
+
+        <div class="{{#if isPlatformAdmin}}col-md-4{{else}}col-md-7{{/if}}">
+
             <input id="user-search" type="search" name="q" class="form-control" value="{{keyword}}"
                 placeholder="Search by name or email..." hx-get="/users/list" hx-trigger="input delay:300ms"
                 hx-target="#user-results" hx-swap="outerHTML"
-                hx-include="#user-company, #user-role, #user-status, #user-page-size"
-                hx-sync="#user-page:replace">
+                hx-include="#user-company, #user-role, #user-status, #user-page-size" hx-sync="#user-page:replace">
+
         </div>
 
-        <!-- Company Filter -->
+
+        {{#if isPlatformAdmin}}
+
+        <!-- Company Filter: Platform Admin Only -->
+
         <div class="col-md-3">
-            <select id="user-company" name="company_id" class="form-select" hx-get="/users/list"
-                hx-trigger="change" hx-target="#user-results" hx-swap="outerHTML"
-                hx-include="#user-search, #user-role, #user-status, #user-page-size"
-                hx-sync="#user-page:replace">
+
+            <select id="user-company" name="company_id" class="form-select" hx-get="/users/list" hx-trigger="change"
+                hx-target="#user-results" hx-swap="outerHTML"
+                hx-include="#user-search, #user-role, #user-status, #user-page-size" hx-sync="#user-page:replace">
+
                 <option value="">All Companies</option>
+
                 {{#each companies}}
-                <option value="{{company_id}}">{{company_code}} - {{company_name}}</option>
+
+                <option value="{{company_id}}" {{#if selected}}selected{{/if}}>
+                    {{company_code}} - {{company_name}}
+                </option>
+
                 {{/each}}
+
             </select>
+
         </div>
+
+        {{else}}
+
+        <!-- Preserve existing HTMX pagination selectors.
+             Company scope is enforced by the server. -->
+
+        <input type="hidden" id="user-company" name="company_id" value="">
+
+        {{/if}}
+
 
         <!-- Role Filter -->
+
         <div class="col-md-3">
+
             <select id="user-role" name="role_id" class="form-select" hx-get="/users/list" hx-trigger="change"
                 hx-target="#user-results" hx-swap="outerHTML"
-                hx-include="#user-search, #user-company, #user-status, #user-page-size"
-                hx-sync="#user-page:replace">
+                hx-include="#user-search, #user-company, #user-status, #user-page-size" hx-sync="#user-page:replace">
+
                 <option value="">All Roles</option>
-                {{#each roles}}
-                <option value="{{role_id}}">{{role_name}}</option>
+
+                {{#each filterRoles}}
+
+                <option value="{{role_id}}" {{#if selected}}selected{{/if}}>
+                    {{role_name}}
+                </option>
+
                 {{/each}}
+
             </select>
+
         </div>
 
+
         <!-- Status Filter -->
+
         <div class="col-md-2">
+
             <select id="user-status" name="status" class="form-select" hx-get="/users/list" hx-trigger="change"
                 hx-target="#user-results" hx-swap="outerHTML"
-                hx-include="#user-search, #user-company, #user-role, #user-page-size"
-                hx-sync="#user-page:replace">
+                hx-include="#user-search, #user-company, #user-role, #user-page-size" hx-sync="#user-page:replace">
+
                 {{#each statusOptions}}
-                <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+
+                <option value="{{value}}" {{#if selected}}selected{{/if}}>
+                    {{label}}
+                </option>
+
                 {{/each}}
+
             </select>
+
         </div>
 
     </div>
 
+
     <!-- User Table and Pagination -->
+
     {{> users/results}}
 
 </div>

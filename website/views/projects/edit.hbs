@@ -41,6 +41,18 @@
                             Company
                         </label>
 
+                        {{#if isPlatformAdmin}}
+
+                        {{#if linked_count}}
+
+                        <!-- Linked projects cannot be transferred -->
+
+                        <input type="text" class="form-control" value="{{company_name}}" readonly>
+
+                        <input type="hidden" name="company_id" value="{{company_id}}">
+
+                        {{else}}
+
                         <select name="company_id" class="form-select" required>
 
                             {{#each companies}}
@@ -55,6 +67,16 @@
                             {{/each}}
 
                         </select>
+
+                        {{/if}}
+
+                        {{else}}
+
+                        <!-- Company accounts cannot transfer projects -->
+
+                        <input type="text" class="form-control" value="{{company_name}}" readonly>
+
+                        {{/if}}
 
                     </div>
 
@@ -150,6 +172,9 @@
                     </div>
 
                     <!-- Company Assignment Information -->
+
+                    {{#if isPlatformAdmin}}
+
                     <div class="col-12 mt-2">
 
                         {{#if linked_count}}
@@ -177,6 +202,8 @@
                         {{/if}}
 
                     </div>
+
+                    {{/if}}
 
                 </div>
 

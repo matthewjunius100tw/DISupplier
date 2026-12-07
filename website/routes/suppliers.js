@@ -3,13 +3,38 @@ const express = require('express');
 const { randomInt } = require('node:crypto');
 
 const router = express.Router();
+const permissions = require('../utils/permissions');
+
+function catalogScope(user, companyPredicate) {
+
+    if (user?.is_platform_admin === true &&
+        user.role_name === permissions.PLATFORM_ADMIN &&
+        user.company_id === null) {
+
+        return { sql: '1 = 1', params: [] };
+
+    }
+
+    if (!user?.company_id ||
+        !permissions.isCompanyRole(user.role_name)) {
+
+        return { sql: '1 = 0', params: [] };
+
+    }
+
+    return {
+        sql: companyPredicate,
+        params: [user.company_id]
+    };
+
+}
 
 // Supplier pagination settings
 const PAGE_SIZE_OPTIONS = [25, 50, 100];
 const DEFAULT_PAGE_SIZE = 25;
 
 // Shared SELECT: supplier details and relationship counts
-const SELECT_SUPPLIERS = `
+const SELECT_SUPPLIERS = (scope) => `
     SELECT
         s.supplier_id,
         s.supplier_name,
@@ -23,7 +48,8 @@ const SELECT_SUPPLIERS = `
         (SELECT COUNT(*) FROM supplier_materials sm
             WHERE sm.supplier_id = s.supplier_id) AS material_count,
         (SELECT COUNT(*) FROM purchase_orders po
-            WHERE po.supplier_id = s.supplier_id) AS order_count
+            WHERE po.supplier_id = s.supplier_id
+              AND (${scope.sql})) AS order_count
     FROM suppliers s
 `;
 
@@ -43,10 +69,18 @@ function sendError(res, status, message) {
 }
 
 // Helper: retrieve suppliers and calculate usage counts
-function querySuppliers(extraSQL, params, callback) {
+function querySuppliers(user, extraSQL, params, callback) {
+    const scope = catalogScope(user, `
+        EXISTS (
+            SELECT 1
+            FROM projects p
+            WHERE p.project_id = po.project_id
+              AND p.company_id = ?
+        )
+    `);
     router.connection.execute(
-        SELECT_SUPPLIERS + extraSQL,
-        params,
+        SELECT_SUPPLIERS(scope) + extraSQL,
+        [...scope.params, ...params],
         (err, rows) => {
             if (err) {
                 return callback(err);
@@ -65,7 +99,7 @@ function querySuppliers(extraSQL, params, callback) {
 }
 
 // Helper: search and paginate suppliers
-function findSuppliers(query, callback) {
+function findSuppliers(query, user, callback) {
 
     const keyword =
         typeof query.q === 'string' ? query.q.trim() : '';
@@ -126,7 +160,7 @@ function findSuppliers(query, callback) {
             ' LIMIT ' + pageSize +
             ' OFFSET ' + offset;
 
-        querySuppliers(extraSQL, params, (err, rows) => {
+        querySuppliers(user, extraSQL, params, (err, rows) => {
 
             if (err) {
                 return callback(err);
@@ -177,9 +211,10 @@ function findSuppliers(query, callback) {
 }
 
 // Helper: render a supplier row
-function renderRow(res, supplier_id) {
+function renderRow(res, supplier_id, user) {
 
     querySuppliers(
+        user,
         ' WHERE s.supplier_id = ?',
         [supplier_id],
         (err, data) => {
@@ -259,7 +294,7 @@ function validateSupplier(supplier) {
 // READ: Supplier Management main page
 router.get('/', (req, res) => {
 
-    findSuppliers(req.query, (err, result) => {
+    findSuppliers(req.query, req.user, (err, result) => {
 
         if (err) {
             console.error('Error fetching suppliers:', err);
@@ -275,7 +310,7 @@ router.get('/', (req, res) => {
 // READ: Supplier list for search and pagination
 router.get('/list', (req, res) => {
 
-    findSuppliers(req.query, (err, result) => {
+    findSuppliers(req.query, req.user, (err, result) => {
 
         if (err) {
             console.error('Error fetching suppliers:', err);
@@ -344,7 +379,7 @@ router.post('/', (req, res) => {
                     );
                 }
 
-                renderRow(res, supplier_id);
+                renderRow(res, supplier_id, req.user);
             }
         );
     }
@@ -356,7 +391,7 @@ router.post('/', (req, res) => {
 router.get('/:id/:view', (req, res) => {
 
     if (req.params.view === 'row') {
-        return renderRow(res, req.params.id);
+        return renderRow(res, req.params.id, req.user);
     }
 
     if (req.params.view !== 'edit') {
@@ -364,6 +399,7 @@ router.get('/:id/:view', (req, res) => {
     }
 
     querySuppliers(
+        req.user,
         ' WHERE s.supplier_id = ?',
         [req.params.id],
         (err, data) => {
@@ -429,7 +465,7 @@ router.put('/:id', (req, res) => {
                 return sendError(res, 404, 'Supplier not found.');
             }
 
-            renderRow(res, req.params.id);
+            renderRow(res, req.params.id, req.user);
         }
     );
 });
@@ -460,7 +496,7 @@ router.put('/:id/status', (req, res) => {
                 return sendError(res, 404, 'Supplier not found.');
             }
 
-            renderRow(res, req.params.id);
+            renderRow(res, req.params.id, req.user);
         }
     );
 });

@@ -5,7 +5,11 @@
         Supplier Evaluation
     </h2>
     <p class="text-muted mb-3">
-        Score the supplier of each completed purchase order on quality, delivery and service (0–100).
+        {{#if isPlatformAdmin}}
+        Score suppliers of completed purchase orders across all companies on quality, delivery and service (0–100).
+        {{else}}
+        Score suppliers of completed purchase orders within your company on quality, delivery and service (0–100).
+        {{/if}}
     </p>
 
     <!-- Server Messages -->
