@@ -11,9 +11,7 @@
         <div class="d-flex align-items-center gap-2">
 
             <label for="project-page-size" class="form-label mb-0">
-
                 Show
-
             </label>
 
             <select id="project-page-size" name="page_size" class="form-select form-select-sm" style="width: 90px;"
@@ -23,9 +21,7 @@
                 {{#each pageSizeOptions}}
 
                 <option value="{{value}}" {{#if selected}}selected{{/if}}>
-
                     {{value}}
-
                 </option>
 
                 {{/each}}
@@ -91,74 +87,17 @@
 
         <!-- Results Information -->
         <div class="text-end text-muted small mb-3">
-
             Showing {{startRecord}}–{{endRecord}}
             of {{total}} projects
-
         </div>
 
-        <!-- Centered Pagination -->
-        <nav aria-label="Project pagination" class="d-flex justify-content-center">
-
-            <div class="d-flex align-items-center gap-1 flex-wrap justify-content-center">
-
-                <!-- First Page -->
-                <button type="button" class="btn btn-outline-secondary btn-sm" title="First page" {{#unless
-                    hasPrevious}}disabled{{/unless}} hx-get="/projects/list?page={{firstPage}}"
-                    hx-include="#project-company-filter, #project-status-filter, #project-search, #project-page-size"
-                    hx-target="#project-results" hx-swap="outerHTML">
-
-                    <i class="bi bi-chevron-double-left"></i>
-
-                </button>
-
-                <!-- Previous Page -->
-                <button type="button" class="btn btn-outline-secondary btn-sm" title="Previous page" {{#unless
-                    hasPrevious}}disabled{{/unless}} hx-get="/projects/list?page={{previousPage}}"
-                    hx-include="#project-company-filter, #project-status-filter, #project-search, #project-page-size"
-                    hx-target="#project-results" hx-swap="outerHTML">
-
-                    <i class="bi bi-chevron-left"></i>
-
-                </button>
-
-                <!-- Five Consecutive Page Numbers -->
-                {{#each pages}}
-
-                <button type="button" class="btn btn-sm {{#if active}}btn-primary{{else}}btn-outline-secondary{{/if}}"
-                    style="min-width: 36px;" {{#if active}}disabled{{/if}} hx-get="/projects/list?page={{number}}"
-                    hx-include="#project-company-filter, #project-status-filter, #project-search, #project-page-size"
-                    hx-target="#project-results" hx-swap="outerHTML">
-
-                    {{number}}
-
-                </button>
-
-                {{/each}}
-
-                <!-- Next Page -->
-                <button type="button" class="btn btn-outline-secondary btn-sm" title="Next page" {{#unless
-                    hasNext}}disabled{{/unless}} hx-get="/projects/list?page={{nextPage}}"
-                    hx-include="#project-company-filter, #project-status-filter, #project-search, #project-page-size"
-                    hx-target="#project-results" hx-swap="outerHTML">
-
-                    <i class="bi bi-chevron-right"></i>
-
-                </button>
-
-                <!-- Last Page -->
-                <button type="button" class="btn btn-outline-secondary btn-sm" title="Last page" {{#unless
-                    hasNext}}disabled{{/unless}} hx-get="/projects/list?page={{lastPage}}"
-                    hx-include="#project-company-filter, #project-status-filter, #project-search, #project-page-size"
-                    hx-target="#project-results" hx-swap="outerHTML">
-
-                    <i class="bi bi-chevron-double-right"></i>
-
-                </button>
-
-            </div>
-
-        </nav>
+        <!-- Shared Pagination Component -->
+        {{> partials/pagination
+        pageBase="/projects/list?page="
+        target="#project-results"
+        swap="outerHTML"
+        include="#project-company-filter, #project-status-filter, #project-search, #project-page-size"
+        }}
 
     </div>
 

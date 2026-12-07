@@ -12,7 +12,7 @@ const SELECT_ORDERS = `
     SELECT
         po.purchase_order_id,
         po.po_number,
-        DATE_FORMAT(po.order_date, '%Y-%m-%d') AS order_date,
+        DATE_FORMAT(po.order_date, '%d-%m-%Y') AS order_date,
         p.project_name,
         c.company_code,
         sp.supplier_name,
@@ -29,7 +29,7 @@ const SELECT_ORDERS = `
         e.service_score,
         e.comments,
         e.evaluated_by,
-        DATE_FORMAT(e.evaluated_at, '%Y-%m-%d') AS evaluated_at,
+        DATE_FORMAT(e.evaluated_at, '%d-%m-%Y') AS evaluated_at,
         CONCAT(u.first_name, ' ', u.last_name) AS evaluator_name
 
     FROM purchase_orders po

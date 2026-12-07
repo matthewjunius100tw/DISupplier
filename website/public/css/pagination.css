@@ -1,0 +1,95 @@
+/* ==========================================
+   DISUPPLIER GLOBAL PAGINATION
+========================================== */
+
+.di-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+}
+
+/* Standard Pagination Button */
+
+.di-pagination .di-page-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 26px;
+    padding: 4px 8px;
+
+    background-color: #ffffff;
+    color: #0d6efd;
+
+    border: 1px solid #dee2e6;
+    border-radius: 2px;
+
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.5;
+
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+
+    cursor: pointer;
+}
+
+/* Hover State */
+
+.di-pagination .di-page-link:not(:disabled):hover {
+    background-color: #e9ecef;
+    border-color: #dee2e6;
+    color: #0a58ca;
+}
+
+/* Keyboard Focus */
+
+.di-pagination .di-page-link:focus-visible {
+    outline: 2px solid #86b7fe;
+    outline-offset: 2px;
+}
+
+/* Disabled Navigation */
+
+.di-pagination .di-page-link:disabled:not(.is-active) {
+    background-color: #e9ecef;
+    border-color: #dee2e6;
+    color: #6c757d;
+
+    cursor: default;
+    opacity: 1;
+}
+
+/* Active Page */
+
+.di-pagination .di-page-link.is-active,
+.di-pagination .di-page-link.is-active:disabled {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    color: #ffffff;
+
+    cursor: default;
+    opacity: 1;
+}
+
+/* Responsive Pagination */
+
+@media (max-width: 576px) {
+
+    .di-pagination {
+        gap: 3px;
+    }
+
+    .di-pagination .di-page-link {
+        min-width: 24px;
+        padding: 4px 7px;
+        font-size: 12px;
+    }
+
+}

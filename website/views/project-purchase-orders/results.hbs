@@ -31,14 +31,12 @@
 
     </div>
 
-
     <!-- Purchase Order Records -->
     {{#each orders}}
 
     <div class="border-bottom px-3 py-3">
 
         <div class="row g-0 align-items-center">
-
 
             <!-- PO Number and Expand/Collapse Button -->
             <div class="col-12 col-lg-3 pe-lg-3 mb-2 mb-lg-0">
@@ -51,8 +49,7 @@
                         title="Show Purchase Order Details" hx-get="{{detailsUrl}}" hx-trigger="click once"
                         hx-target="#{{contentId}}" hx-swap="innerHTML">
 
-                        <i class="bi bi-chevron-down" aria-hidden="true">
-                        </i>
+                        <i class="bi bi-chevron-down" aria-hidden="true"></i>
 
                     </button>
 
@@ -65,7 +62,6 @@
                 </div>
 
             </div>
-
 
             <!-- Material -->
             <div class="col-12 col-lg-3 pe-lg-3 mb-2 mb-lg-0">
@@ -82,7 +78,6 @@
 
             </div>
 
-
             <!-- Supplier -->
             <div class="col-12 col-lg-2 pe-lg-2 mb-2 mb-lg-0">
 
@@ -97,7 +92,6 @@
                 </div>
 
             </div>
-
 
             <!-- Required Date -->
             <div class="col-6 col-lg-1 text-lg-center mb-2 mb-lg-0">
@@ -114,7 +108,6 @@
 
             </div>
 
-
             <!-- Purchase Order Status -->
             <div class="col-6 col-lg-1 text-lg-center mb-2 mb-lg-0">
 
@@ -129,7 +122,6 @@
                 </span>
 
             </div>
-
 
             <!-- Total Amount -->
             <div class="col-6 col-lg-2 text-lg-center">
@@ -146,9 +138,7 @@
 
             </div>
 
-
         </div>
-
 
         <!-- Expandable Purchase Order Information -->
         <div class="collapse mt-3" id="{{collapseId}}">
@@ -168,154 +158,32 @@
 
         </div>
 
-
     </div>
 
-
     {{else}}
-
 
     <!-- No Purchase Orders -->
     <div class="text-center text-muted py-4">
 
         <i class="bi bi-inbox me-2"></i>
-
         No purchase orders found.
 
     </div>
 
-
     {{/each}}
-
 
 </div>
 
 
-<!-- Pagination -->
+<!-- Shared Pagination Component -->
 {{#if showPagination}}
 
 <div class="d-flex justify-content-center mb-3">
 
-    <nav aria-label="Project Purchase Orders pagination">
-
-        <ul class="pagination pagination-sm mb-0 flex-wrap justify-content-center">
-
-
-            <!-- First -->
-            <li class="page-item {{#unless hasPrevious}}disabled{{/unless}}">
-
-                {{#if hasPrevious}}
-
-                <button type="button" class="page-link" hx-get="{{firstUrl}}" hx-target="#po-results"
-                    hx-swap="innerHTML">
-
-                    First
-
-                </button>
-
-                {{else}}
-
-                <span class="page-link">First</span>
-
-                {{/if}}
-
-            </li>
-
-
-            <!-- Previous -->
-            <li class="page-item {{#unless hasPrevious}}disabled{{/unless}}">
-
-                {{#if hasPrevious}}
-
-                <button type="button" class="page-link" hx-get="{{previousUrl}}" hx-target="#po-results"
-                    hx-swap="innerHTML">
-
-                    Previous
-
-                </button>
-
-                {{else}}
-
-                <span class="page-link">Previous</span>
-
-                {{/if}}
-
-            </li>
-
-
-            <!-- Page Numbers -->
-            {{#each pages}}
-
-            <li class="page-item {{#if active}}active{{/if}}">
-
-                {{#if active}}
-
-                <span class="page-link" aria-current="page">
-
-                    {{number}}
-
-                </span>
-
-                {{else}}
-
-                <button type="button" class="page-link" hx-get="{{url}}" hx-target="#po-results" hx-swap="innerHTML">
-
-                    {{number}}
-
-                </button>
-
-                {{/if}}
-
-            </li>
-
-            {{/each}}
-
-
-            <!-- Next -->
-            <li class="page-item {{#unless hasNext}}disabled{{/unless}}">
-
-                {{#if hasNext}}
-
-                <button type="button" class="page-link" hx-get="{{nextUrl}}" hx-target="#po-results"
-                    hx-swap="innerHTML">
-
-                    Next
-
-                </button>
-
-                {{else}}
-
-                <span class="page-link">Next</span>
-
-                {{/if}}
-
-            </li>
-
-
-            <!-- Last -->
-            <li class="page-item {{#unless hasNext}}disabled{{/unless}}">
-
-                {{#if hasNext}}
-
-                <button type="button" class="page-link" hx-get="{{lastUrl}}" hx-target="#po-results"
-                    hx-swap="innerHTML">
-
-                    Last
-
-                </button>
-
-                {{else}}
-
-                <span class="page-link">Last</span>
-
-                {{/if}}
-
-            </li>
-
-
-        </ul>
-
-    </nav>
+    {{> partials/pagination
+    target="#po-results"
+    swap="innerHTML"
+    }}
 
 </div>
 

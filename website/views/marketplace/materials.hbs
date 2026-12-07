@@ -31,8 +31,7 @@
     </div>
 
     <!-- Page Section Header -->
-    <div class="d-flex justify-content-between
-                align-items-center mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
 
         <h5 class="fw-bold mb-0">
             <i class="bi bi-grid-3x3-gap me-2"></i>
@@ -136,13 +135,15 @@
 
             <span>Show</span>
 
-            <select name="pageSize" class="form-select form-select-sm
-                           marketplace-pagesize" onchange="this.form.requestSubmit()">
+            <select name="pageSize" class="form-select form-select-sm marketplace-pagesize"
+                onchange="this.form.requestSubmit()">
 
                 {{#each pageSizes}}
+
                 <option value="{{value}}" {{#if selected}}selected{{/if}}>
                     {{value}}
                 </option>
+
                 {{/each}}
 
             </select>
@@ -150,9 +151,7 @@
             <span>per page</span>
 
             <input type="hidden" name="search" value="{{search}}">
-
             <input type="hidden" name="category" value="{{categoryId}}">
-
             <input type="hidden" name="sort" value="{{sort}}">
 
         </form>
@@ -279,74 +278,16 @@
 
     {{/if}}
 
-    <!-- Server-Side Pagination -->
+    <!-- Shared Pagination Component -->
     {{#if hasMaterials}}
 
-    <div class="marketplace-pagination-wrapper mt-4">
+    <div class="mt-4">
 
-        <nav aria-label="Materials pagination">
-
-            <ul class="pagination justify-content-center
-                       flex-wrap mb-0">
-
-                <!-- First -->
-                <li class="page-item
-                    {{#unless hasPrevious}}disabled{{/unless}}">
-
-                    <a class="page-link" href="{{firstUrl}}" hx-get="{{firstUrl}}" hx-target="#main" hx-push-url="true">
-                        First
-                    </a>
-
-                </li>
-
-                <!-- Previous -->
-                <li class="page-item
-                    {{#unless hasPrevious}}disabled{{/unless}}">
-
-                    <a class="page-link" href="{{previousUrl}}" hx-get="{{previousUrl}}" hx-target="#main"
-                        hx-push-url="true">
-                        Previous
-                    </a>
-
-                </li>
-
-                <!-- Sliding Page Numbers -->
-                {{#each pages}}
-
-                <li class="page-item
-                    {{#if active}}active{{/if}}">
-
-                    <a class="page-link" href="{{url}}" hx-get="{{url}}" hx-target="#main" hx-push-url="true">
-                        {{number}}
-                    </a>
-
-                </li>
-
-                {{/each}}
-
-                <!-- Next -->
-                <li class="page-item
-                    {{#unless hasNext}}disabled{{/unless}}">
-
-                    <a class="page-link" href="{{nextUrl}}" hx-get="{{nextUrl}}" hx-target="#main" hx-push-url="true">
-                        Next
-                    </a>
-
-                </li>
-
-                <!-- Last -->
-                <li class="page-item
-                    {{#unless hasNext}}disabled{{/unless}}">
-
-                    <a class="page-link" href="{{lastUrl}}" hx-get="{{lastUrl}}" hx-target="#main" hx-push-url="true">
-                        Last
-                    </a>
-
-                </li>
-
-            </ul>
-
-        </nav>
+        {{> partials/pagination
+        target="#main"
+        swap="innerHTML"
+        pushUrl="true"
+        }}
 
     </div>
 

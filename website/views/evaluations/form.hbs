@@ -1,6 +1,6 @@
 <tbody id="po-{{purchase_order_id}}">
     <tr class="align-middle">
-        <td colspan="7">
+        <td colspan="6">
 
             <!-- New evaluation: POST /evaluations   Existing evaluation: PUT /evaluations/:id -->
             <form {{#if evaluation_id}}hx-put="/evaluations/{{evaluation_id}}"{{else}}hx-post="/evaluations"{{/if}}
