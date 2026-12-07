@@ -10,6 +10,8 @@
 ========================================== */
 
 const poNav = require('./po-workspace-navigation');
+const { requireProjectAccess } = require('../utils/project-access');
+const { lockPurchaseOrderAccess } = require('../utils/po-access');
 
 
 /* ==========================================
@@ -177,6 +179,7 @@ module.exports = function registerSupplierAssignment({
 
     router.post(
         '/:projectId/:poId/supplier',
+        requireProjectAccess,
 
         async (req, res) => {
 
@@ -259,6 +262,10 @@ module.exports = function registerSupplierAssignment({
                 await connection.beginTransaction();
 
                 transactionStarted = true;
+
+                await lockPurchaseOrderAccess(
+                    connection, req.user, projectId, poId
+                );
 
 
                 /* ==========================================
@@ -714,6 +721,10 @@ module.exports = function registerSupplierAssignment({
                 /* ==========================================
                    ERROR NOTIFICATION
                 ========================================== */
+
+                if (error.poAccessDenied) {
+                    return res.status(404).send('Purchase Order not found.');
+                }
 
                 let message =
                     'Unable to assign the supplier. ' +

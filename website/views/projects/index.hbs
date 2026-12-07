@@ -1,4 +1,3 @@
-
 <div class="mt-4" id="project-page">
 
     <h2 class="mb-3">
@@ -22,9 +21,8 @@
         <div class="card-body">
 
             <form id="project-add-form" hx-post="/projects" hx-target="#project-message" hx-swap="innerHTML"
-                hx-disable="find button[type='submit']" hx-on::after:request="
-                    if (ctx.response.status >= 200 &&
-                        ctx.response.status < 300) {
+                hx-disable="find button[type='submit']" hx-on::after-request="
+                    if (event.detail.successful) {
 
                         this.reset();
 
@@ -58,6 +56,8 @@
                             Company
                         </label>
 
+                        {{#if isPlatformAdmin}}
+
                         <select name="company_id" class="form-select" required>
 
                             <option value="">
@@ -73,6 +73,12 @@
                             {{/each}}
 
                         </select>
+
+                        {{else}}
+
+                        <input type="text" class="form-control" value="{{companyName}}" readonly>
+
+                        {{/if}}
 
                     </div>
 
@@ -167,11 +173,12 @@
 
     {{/if}}
 
+
     <!-- Keyword Search and Filters -->
     <div class="row g-2 mb-3">
 
         <!-- Project Search -->
-        <div class="col-md-6">
+        <div class="{{#if isPlatformAdmin}}col-md-6{{else}}col-md-9{{/if}}">
 
             <input id="project-search" type="search" name="q" class="form-control" value="{{keyword}}"
                 placeholder="Search by project name, location or code..." hx-get="/projects/list"
@@ -180,7 +187,10 @@
 
         </div>
 
-        <!-- Company Filter -->
+
+        {{#if isPlatformAdmin}}
+
+        <!-- Company Filter: Platform Admin Only -->
         <div class="col-md-3">
 
             <select id="project-company-filter" name="company_id" class="form-select" hx-get="/projects/list"
@@ -194,7 +204,9 @@
                 {{#each filterCompanies}}
 
                 <option value="{{company_id}}" {{#if selected}}selected{{/if}}>
+
                     {{company_name}}
+
                 </option>
 
                 {{/each}}
@@ -202,6 +214,14 @@
             </select>
 
         </div>
+
+        {{else}}
+
+        <!-- Preserve existing HTMX filter selectors -->
+        <input type="hidden" id="project-company-filter" name="company_id" value="">
+
+        {{/if}}
+
 
         <!-- Status Filter -->
         <div class="col-md-3">
@@ -217,7 +237,9 @@
                 {{#each filterStatuses}}
 
                 <option value="{{status_id}}" {{#if selected}}selected{{/if}}>
+
                     {{status_name}}
+
                 </option>
 
                 {{/each}}
@@ -227,6 +249,7 @@
         </div>
 
     </div>
+
 
     <!-- Project Table and Pagination -->
     {{> projects/results}}

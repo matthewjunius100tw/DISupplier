@@ -5,7 +5,11 @@
         Goods Receiving
     </h2>
     <p class="text-muted mb-3">
-        Follow issued purchase orders until every item has been received on site.
+        {{#if currentUser.is_platform_admin}}
+        Follow issued purchase orders across all companies until every item has been received on site.
+        {{else}}
+        Follow issued purchase orders within your company until every item has been received on site.
+        {{/if}}
     </p>
 
     <!-- Server Messages -->

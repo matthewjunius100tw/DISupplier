@@ -3,6 +3,8 @@
 ========================================== */
 
 const poNav = require('./po-workspace-navigation');
+const { requireProjectQueryAccess } = require('../utils/project-access');
+const { lockPurchaseOrderAccess } = require('../utils/po-access');
 
 const MAX_NOTES_BYTES = 65535;
 
@@ -136,6 +138,7 @@ module.exports = function registerDraftReview({
 
     router.post(
         '/:id/draft-review',
+        requireProjectQueryAccess,
         async (req, res) => {
 
             /* ==========================================
@@ -205,6 +208,10 @@ module.exports = function registerDraftReview({
                 await connection.beginTransaction();
 
                 transactionStarted = true;
+
+                await lockPurchaseOrderAccess(
+                    connection, req.user, projectId, poId
+                );
 
 
                 /* ==========================================
@@ -440,6 +447,10 @@ module.exports = function registerDraftReview({
                 /* ==========================================
                    PREPARE ERROR NOTIFICATION
                 ========================================== */
+
+                if (error.poAccessDenied) {
+                    return res.status(404).send('Purchase Order not found.');
+                }
 
                 message =
                     'Unable to save the Draft Purchase Order. Check the server terminal.';

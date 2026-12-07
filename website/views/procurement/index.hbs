@@ -16,7 +16,11 @@
                 <p class="text-muted mb-0">
                     Centralized monitoring and management of
                     material requirements and purchase orders
+                    {{#if isPlatformAdmin}}
                     across companies and projects.
+                    {{else}}
+                    within your company.
+                    {{/if}}
                 </p>
 
             </div>
@@ -70,6 +74,7 @@
 
                     <div class="row g-3 align-items-end">
 
+                        {{#if isPlatformAdmin}}
                         <!-- Company Filter -->
                         <div class="col-lg-5 col-md-6">
 
@@ -112,8 +117,10 @@
 
                         </div>
 
+                        {{/if}}
+
                         <!-- Project Filter -->
-                        <div class="col-lg-5 col-md-6">
+                        <div class="{{#if isPlatformAdmin}}col-lg-5 col-md-6{{else}}col-lg-10 col-md-10{{/if}}">
 
                             <label for="procurement-project-filter" class="form-label small fw-semibold">
 

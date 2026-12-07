@@ -1,36 +1,124 @@
-// Role partition: which role can see and change which part of the website.
-// Change this table to change the partition; app.js, the navbar and the pages all read it.
+// Role partition: which role can see and change each part
+// of the DISupplier website.
 //
-//   view   = can open the page
-//   manage = can add, edit and delete (and open the New / Edit forms)
+// view   = can open the page
+// manage = can add, edit and delete records
+//
+// Role permissions and company data ownership are separate.
+// Company ownership must also be enforced in the routes.
 
-const ADMIN = 'Administrator';
+const PLATFORM_ADMIN = 'Platform Admin';
+const COMPANY_ADMIN = 'Company Admin';
 const PM = 'Project Manager';
 const PROCUREMENT = 'Procurement Officer';
 const ENGINEER = 'Site Engineer';
 
-const EVERYONE = [ADMIN, PM, PROCUREMENT, ENGINEER];
+
+const ADMINS = [
+    PLATFORM_ADMIN,
+    COMPANY_ADMIN
+];
+
+
+const COMPANY_ROLES = [
+    COMPANY_ADMIN,
+    PM,
+    PROCUREMENT,
+    ENGINEER
+];
+
+
+const EVERYONE = [
+    PLATFORM_ADMIN,
+    ...COMPANY_ROLES
+];
+
 
 const ACCESS = {
-    companies:            { view: [ADMIN],  manage: [ADMIN] },
-    users:                { view: [ADMIN],  manage: [ADMIN] },
-    projects:             { view: EVERYONE, manage: [ADMIN, PM] },
-    projectMembers:       { view: EVERYONE, manage: [ADMIN, PM] },
-    projectActivities:    { view: EVERYONE, manage: [ADMIN, PM, ENGINEER] },
-    materialRequirements: { view: EVERYONE, manage: [ADMIN, PM, ENGINEER] },
-    materialCategories:   { view: EVERYONE, manage: [ADMIN, PROCUREMENT] },
-    materials:            { view: EVERYONE, manage: [ADMIN, PROCUREMENT] },
-    suppliers:            { view: EVERYONE, manage: [ADMIN, PROCUREMENT] },
-    marketplace:          { view: EVERYONE, manage: [ADMIN, PROCUREMENT] },
-    purchaseOrders:       { view: EVERYONE, manage: [ADMIN, PROCUREMENT] },
-    procurement:          { view: EVERYONE, manage: [ADMIN, PROCUREMENT] },
-    deliveries:           { view: EVERYONE, manage: [ADMIN, PROCUREMENT, ENGINEER] },
-    receiving:            { view: EVERYONE, manage: [ADMIN, PROCUREMENT, ENGINEER] },
-    evaluations:          { view: EVERYONE, manage: [ADMIN, PM, PROCUREMENT] }
+
+    companies: {
+        view: [PLATFORM_ADMIN],
+        manage: [PLATFORM_ADMIN]
+    },
+
+    users: {
+        view: ADMINS,
+        manage: ADMINS
+    },
+
+    projects: {
+        view: EVERYONE,
+        manage: [...ADMINS, PM]
+    },
+
+    projectMembers: {
+        view: EVERYONE,
+        manage: [...ADMINS, PM]
+    },
+
+    projectActivities: {
+        view: EVERYONE,
+        manage: [...ADMINS, PM],
+        updateStatus: [...ADMINS, PM, ENGINEER]
+    },
+
+    materialRequirements: {
+        view: EVERYONE,
+        manage: [...ADMINS, PM, ENGINEER]
+    },
+
+    materialCategories: {
+        view: EVERYONE,
+        manage: [PLATFORM_ADMIN]
+    },
+
+    materials: {
+        view: EVERYONE,
+        manage: [PLATFORM_ADMIN]
+    },
+
+    suppliers: {
+        view: EVERYONE,
+        manage: [PLATFORM_ADMIN]
+    },
+
+    marketplace: {
+        view: EVERYONE,
+        manage: [...ADMINS, PROCUREMENT]
+    },
+
+    purchaseOrders: {
+        view: EVERYONE,
+        manage: [...ADMINS, PROCUREMENT]
+    },
+
+    procurement: {
+        view: EVERYONE,
+        manage: [...ADMINS, PROCUREMENT]
+    },
+
+    deliveries: { view: EVERYONE, manage: [] },
+
+    receiving: {
+        view: EVERYONE,
+        manage: [...ADMINS, ENGINEER],
+        confirmOrder: [...ADMINS, PROCUREMENT],
+        recordDelivery: [...ADMINS, ENGINEER],
+        undoDelivery: [...ADMINS, ENGINEER]
+    },
+
+    evaluations: {
+        view: EVERYONE,
+        manage: [...ADMINS, PM, PROCUREMENT, ENGINEER]
+    }
+
 };
 
+
 // Names shown on the Dashboard ("Your Access")
+
 const LABELS = {
+
     companies: 'Companies',
     users: 'Users',
     projects: 'Projects',
@@ -46,43 +134,149 @@ const LABELS = {
     deliveries: 'Deliveries',
     receiving: 'Goods Receiving',
     evaluations: 'Supplier Evaluation'
+
 };
 
-// What one role can do in every area, e.g. can.materials.manage
-// (stored in res.locals.can so the templates can hide buttons)
+
+// Check administrator roles
+
+function isPlatformAdmin(role_name) {
+
+    return role_name === PLATFORM_ADMIN;
+
+}
+
+
+function isCompanyAdmin(role_name) {
+
+    return role_name === COMPANY_ADMIN;
+
+}
+
+
+function isAdmin(role_name) {
+
+    return ADMINS.includes(role_name);
+
+}
+
+
+function isCompanyRole(role_name) {
+
+    return COMPANY_ROLES.includes(role_name);
+
+}
+
+
+// What one role can do in every area.
+// Stored in res.locals.can for Handlebars templates.
+
 function forRole(role_name) {
 
     const can = {};
 
     for (const area in ACCESS) {
-        can[area] = {
-            view: ACCESS[area].view.includes(role_name),
-            manage: ACCESS[area].manage.includes(role_name)
-        };
+
+        can[area] = {};
+
+        for (const action of Object.keys(ACCESS[area])) {
+
+            can[area][action] =
+                ACCESS[area][action].includes(role_name);
+
+        }
+
     }
 
     return can;
+
 }
 
-// Dashboard summary: which areas a role can change, and which it can only view
+
+// Dashboard summary
+
 function summaryForRole(role_name) {
 
     const can = forRole(role_name);
-    const summary = { manage: [], viewOnly: [] };
+
+    const summary = {
+
+        manage: [],
+        viewOnly: []
+
+    };
 
     for (const area in can) {
+
         if (can[area].manage) {
+
             summary.manage.push(LABELS[area]);
+
         } else if (can[area].view) {
+
             summary.viewOnly.push(LABELS[area]);
+
         }
+
+    }
+
+    // Display limited-action permissions separately.
+
+    if (
+        can.projectActivities.updateStatus &&
+        !can.projectActivities.manage
+    ) {
+
+        summary.viewOnly = summary.viewOnly.filter(
+            x => x !== LABELS.projectActivities
+        );
+
+        summary.manage.push(
+            'Project Activities (status only)'
+        );
+
+    }
+
+    if (
+        can.receiving.confirmOrder &&
+        !can.receiving.manage
+    ) {
+
+        summary.viewOnly = summary.viewOnly.filter(
+            x => x !== LABELS.receiving
+        );
+
+        summary.manage.push(
+            'Goods Receiving (confirmation only)'
+        );
+
     }
 
     return summary;
+
 }
 
+
 module.exports = {
-    ACCESS: ACCESS,
-    forRole: forRole,
-    summaryForRole: summaryForRole
+
+    PLATFORM_ADMIN,
+    COMPANY_ADMIN,
+    PM,
+    PROCUREMENT,
+    ENGINEER,
+
+    ADMINS,
+    COMPANY_ROLES,
+    EVERYONE,
+
+    ACCESS,
+
+    isPlatformAdmin,
+    isCompanyAdmin,
+    isAdmin,
+    isCompanyRole,
+
+    forRole,
+    summaryForRole
+
 };

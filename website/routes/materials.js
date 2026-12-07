@@ -4,6 +4,31 @@ const {
 } = require('node:crypto');
 
 const router = express.Router();
+const permissions = require('../utils/permissions');
+
+function catalogScope(user, companyPredicate) {
+
+    if (user?.is_platform_admin === true &&
+        user.role_name === permissions.PLATFORM_ADMIN &&
+        user.company_id === null) {
+
+        return { sql: '1 = 1', params: [] };
+
+    }
+
+    if (!user?.company_id ||
+        !permissions.isCompanyRole(user.role_name)) {
+
+        return { sql: '1 = 0', params: [] };
+
+    }
+
+    return {
+        sql: companyPredicate,
+        params: [user.company_id]
+    };
+
+}
 
 // Number of materials loaded at a time (infinite scroll)
 const PAGE_SIZE_OPTIONS = [25, 50, 100];
@@ -11,7 +36,7 @@ const DEFAULT_PAGE_SIZE = 25;
 
 // Shared SELECT: material, its category name, and how many
 // supplier / project records use it (used to protect deletion)
-const SELECT_MATERIALS = `
+const SELECT_MATERIALS = (scope) => `
     SELECT
         m.material_id,
         m.material_name,
@@ -24,7 +49,8 @@ const SELECT_MATERIALS = `
             WHERE sm.material_id = m.material_id)
         +
         (SELECT COUNT(*) FROM project_materials_requirements pr
-            WHERE pr.material_id = m.material_id) AS usage_count
+            WHERE pr.material_id = m.material_id
+              AND (${scope.sql})) AS usage_count
     FROM materials m
     JOIN material_categories mc
         ON m.category_id = mc.category_id
@@ -48,10 +74,19 @@ function sendError(res, status, message) {
 
 
 // Helper: run SELECT_MATERIALS with extra SQL (WHERE / ORDER BY / LIMIT)
-function queryMaterials(extraSQL, params, callback) {
+function queryMaterials(user, extraSQL, params, callback) {
+    const scope = catalogScope(user, `
+        EXISTS (
+            SELECT 1
+            FROM project_activities pa
+            JOIN projects p ON pa.project_id = p.project_id
+            WHERE pa.activity_id = pr.activity_id
+              AND p.company_id = ?
+        )
+    `);
     router.connection.execute(
-        SELECT_MATERIALS + extraSQL,
-        params,
+        SELECT_MATERIALS(scope) + extraSQL,
+        [...scope.params, ...params],
         (err, rows) => {
             if (err) {
                 return callback(err);
@@ -84,7 +119,7 @@ function loadCategories(callback) {
 // (master-detail) and the keyword search
 
 // Helper: retrieve paginated materials using category and keyword filters
-function findMaterials(query, callback) {
+function findMaterials(query, user, callback) {
 
     const category_id =
         typeof query.category_id === 'string' ? query.category_id : '';
@@ -158,7 +193,7 @@ function findMaterials(query, callback) {
             ' LIMIT ' + pageSize +
             ' OFFSET ' + offset;
 
-        queryMaterials(extraSQL, params, (err, rows) => {
+        queryMaterials(user, extraSQL, params, (err, rows) => {
 
             if (err) {
                 return callback(err);
@@ -212,9 +247,9 @@ function findMaterials(query, callback) {
 
 
 // Helper: render one material as a table row
-function renderRow(res, material_id) {
+function renderRow(res, material_id, user) {
 
-    queryMaterials(' WHERE m.material_id = ?', [material_id], (err, data) => {
+    queryMaterials(user, ' WHERE m.material_id = ?', [material_id], (err, data) => {
 
         if (err) {
             console.error('Error fetching material:', err);
@@ -274,7 +309,7 @@ router.get('/', (req, res) => {
             return res.status(500).send('Unable to retrieve material categories.');
         }
 
-        findMaterials(req.query, (err, result) => {
+        findMaterials(req.query, req.user, (err, result) => {
 
             if (err) {
                 console.error('Error fetching materials:', err);
@@ -294,7 +329,7 @@ router.get('/', (req, res) => {
 // READ: Table rows only (used by category filter, keyword search and infinite scroll)
 router.get('/list', (req, res) => {
 
-    findMaterials(req.query, (err, result) => {
+    findMaterials(req.query, req.user, (err, result) => {
 
         if (err) {
             console.error('Error fetching materials:', err);
@@ -354,7 +389,7 @@ router.post('/', (req, res) => {
             }
 
             // Return the newly created table row
-            renderRow(res, material_id);
+            renderRow(res, material_id, req.user);
         }
     );
 });
@@ -364,14 +399,14 @@ router.post('/', (req, res) => {
 router.get('/:id/:view', (req, res) => {
 
     if (req.params.view === 'row') {
-        return renderRow(res, req.params.id);
+        return renderRow(res, req.params.id, req.user);
     }
 
     if (req.params.view !== 'edit') {
         return res.status(404).send('Page not found.');
     }
 
-    queryMaterials(' WHERE m.material_id = ?', [req.params.id], (err, data) => {
+    queryMaterials(req.user, ' WHERE m.material_id = ?', [req.params.id], (err, data) => {
 
         if (err || data.length === 0) {
             return sendError(res, 404, 'Material not found.');
@@ -443,7 +478,7 @@ router.put('/:id', (req, res) => {
                 return sendError(res, 404, 'Material not found.');
             }
 
-            renderRow(res, req.params.id);
+            renderRow(res, req.params.id, req.user);
         }
     );
 });
@@ -469,7 +504,7 @@ router.put('/:id/status', (req, res) => {
             return sendError(res, 404, 'Material not found.');
         }
 
-        renderRow(res, req.params.id);
+        renderRow(res, req.params.id, req.user);
     });
 });
 

@@ -1,0 +1,80 @@
+<form class="border rounded p-3 bg-light mb-3"
+
+    hx-put="/projects/{{project_id}}/activities/{{activity_id}}/status"
+
+    hx-target="#activity-edit-{{activity_id}}"
+
+    hx-swap="innerHTML"
+
+    hx-disabled-elt="find button[type='submit']">
+
+
+    <h6 class="mb-3">
+
+        Update Activity Status: {{activity_name}}
+
+    </h6>
+
+
+    <div class="row g-2 align-items-end">
+
+
+        <!-- Activity Status -->
+
+        <div class="col-md-6">
+
+            <label class="form-label"
+                for="activity-new-status-{{activity_id}}">
+
+                Status
+
+            </label>
+
+            <select class="form-select"
+                id="activity-new-status-{{activity_id}}"
+                name="status_id"
+                required>
+
+                {{#each statuses}}
+
+                <option value="{{status_id}}"
+                    {{#if selected}}selected{{/if}}>
+
+                    {{status_name}}
+
+                </option>
+
+                {{/each}}
+
+            </select>
+
+        </div>
+
+
+        <!-- Action Buttons -->
+
+        <div class="col-md-6 d-flex gap-2">
+
+            <button type="submit"
+                class="btn btn-primary btn-sm">
+
+                <i class="bi bi-check-lg me-1"></i>
+                Save Status
+
+            </button>
+
+
+            <button type="button"
+                class="btn btn-secondary btn-sm"
+                onclick="this.closest('form').remove()">
+
+                <i class="bi bi-x-lg me-1"></i>
+                Cancel
+
+            </button>
+
+        </div>
+
+    </div>
+
+</form>
