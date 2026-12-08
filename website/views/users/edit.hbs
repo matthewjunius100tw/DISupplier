@@ -100,9 +100,11 @@
 
                             {{#each roles}}
 
-                            <option value="{{role_id}}" {{#if selected}}selected{{/if}}>
+                            {{#if (canAssignRole @root.currentUser role_name)}}
+<option value="{{role_id}}" {{#if selected}}selected{{/if}}>
                                 {{role_name}}
                             </option>
+{{/if}}
 
                             {{/each}}
 

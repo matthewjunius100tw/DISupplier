@@ -747,7 +747,10 @@ router.post('/', async (req, res) => {
 
     const user = readUserForm(req.body);
 
-    const error = validateUser(user, true);
+    const error = validateUser(user, true) ||
+
+        require('../utils/account-security')
+            .validatePassword(user.password);
 
     if (error) {
         return sendError(res, 400, error);

@@ -103,6 +103,26 @@ const auth = {
             req.signedCookies &&
             req.signedCookies[COOKIE_NAME];
 
+        if (
+            typeof user_id !== 'string' ||
+            !/^[a-f0-9]{64}$/.test(user_id)
+        ) {
+
+            if (user_id) {
+                res.clearCookie(COOKIE_NAME);
+            }
+
+            return next();
+
+        }
+
+
+        const tokenHash = require('node:crypto')
+            .createHash('sha256')
+            .update(user_id)
+            .digest('hex');
+
+
 
         if (!user_id) {
 
@@ -114,6 +134,20 @@ const auth = {
         const SQL = `
             SELECT
                 u.user_id,
+
+                u.phone,
+
+                u.must_change_password,
+
+                DATE_FORMAT(
+                    u.password_changed_at,
+                    '%Y-%m-%dT%H:%i:%sZ'
+                ) AS password_changed_at_display,
+
+                DATE_FORMAT(
+                    u.last_login_at,
+                    '%Y-%m-%dT%H:%i:%sZ'
+                ) AS last_login_at_display,
                 u.first_name,
                 u.last_name,
                 u.email,
@@ -133,11 +167,41 @@ const auth = {
             LEFT JOIN companies c
                 ON u.company_id = c.company_id
 
-            WHERE u.user_id = ?
+            WHERE EXISTS (
+
+                SELECT 1
+
+                FROM account_sessions sess
+
+                WHERE sess.user_id = u.user_id
+
+                  AND sess.token_hash = ?
+
+                  AND sess.expires_at > UTC_TIMESTAMP()
+
+            )
+
+              AND (
+
+                    u.must_change_password = 0
+
+                    OR (
+
+                        u.temporary_password_expires_at
+                            IS NOT NULL
+
+                        AND
+
+                        u.temporary_password_expires_at
+                            > UTC_TIMESTAMP()
+
+                    )
+
+              )
         `;
 
 
-        auth.connection.execute(SQL, [user_id], (err, rows) => {
+        auth.connection.execute(SQL, [tokenHash], (err, rows) => {
 
             if (err) {
 
