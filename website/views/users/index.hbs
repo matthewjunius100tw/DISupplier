@@ -19,7 +19,7 @@
         <div class="card-body">
 
             <form id="user-add-form" hx-post="/users" hx-target="#user-message" hx-swap="innerHTML"
-                hx-disable="find button[type='submit']"
+                hx-disabled-elt="find button[type='submit']"
                 hx-on::after-request="if (event.detail.successful) { this.reset(); }">
 
                 <div class="row g-3">
@@ -97,9 +97,11 @@
 
                             {{#each roles}}
 
-                            <option value="{{role_id}}">
+                            {{#if (canAssignRole @root.currentUser role_name)}}
+<option value="{{role_id}}">
                                 {{role_name}}
                             </option>
+{{/if}}
 
                             {{/each}}
 
@@ -108,16 +110,54 @@
                     </div>
 
 
-                    <!-- Initial Password -->
+                    <!-- Temporary Password -->
 
                     <div class="{{#if isPlatformAdmin}}col-md-4{{else}}col-md-5{{/if}}">
 
                         <label class="form-label">
-                            Initial Password
+                            Temporary Password
                         </label>
 
-                        <input type="password" name="password" class="form-control" minlength="8" maxlength="72"
-                            placeholder="At least 8 characters" autocomplete="new-password" required>
+                        
+
+        <div class="input-group">
+
+            <input type="password" name="password" class="form-control" minlength="8" maxlength="16"
+                            placeholder="Enter temporary password" autocomplete="new-password" required>
+
+            <button type="button"
+
+                class="btn btn-outline-secondary"
+
+                aria-label="Show password"
+
+                onclick="
+                    const input = this.previousElementSibling;
+                    const show = input.type === 'password';
+                    input.type = show ? 'text' : 'password';
+                    this.querySelector('i').className =
+                        show ? 'bi bi-eye-slash' : 'bi bi-eye';
+                    this.setAttribute(
+                        'aria-label',
+                        show ? 'Hide password' : 'Show password'
+                    );
+                ">
+
+                <i class="bi bi-eye"></i>
+
+            </button>
+
+        </div>
+
+    
+
+                        <div class="form-text">
+
+                            Expires after 24 hours.
+                            The user must change this password
+                            upon first login.
+
+                        </div>
 
                     </div>
 

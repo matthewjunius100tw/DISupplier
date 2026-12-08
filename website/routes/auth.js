@@ -1,32 +1,38 @@
 const express = require('express');
 
-const { verifyPassword } = require('../utils/passwords');
+const {
+    verifyPassword,
+    hashPassword
+} = require('../utils/passwords');
 
-const auth = require('../utils/auth');
-
+const security = require('../utils/account-security');
 
 const router = express.Router();
-
 
 const TITLE = 'Sign in - DISupplier';
 
 
-// ==========================================
-// READ: Login page
-// ==========================================
+/* ==========================================
+   READ: LOGIN PAGE
+========================================== */
 
 router.get('/login', (req, res) => {
 
-    // Already signed in
+    res.set('Cache-Control', 'no-store');
 
     if (req.user) {
 
-        return res.redirect('/');
+        return res.redirect(
+            Number(req.user.must_change_password) === 1
+
+                ? '/account/settings'
+
+                : '/'
+        );
 
     }
 
-
-    res.render('login', {
+    return res.render('login', {
 
         title: TITLE
 
@@ -35,156 +41,311 @@ router.get('/login', (req, res) => {
 });
 
 
-// ==========================================
-// LOGIN
-// ==========================================
+/* ==========================================
+   LOGIN AUTHENTICATION
+========================================== */
 
-router.post('/login', (req, res) => {
+router.post(
 
-    const body = req.body || {};
+    '/login',
 
+    security.requireSameOrigin,
 
-    const email =
-        typeof body.email === 'string'
-            ? body.email.trim().toLowerCase()
-            : '';
+    security.rateLimit(
+        'login',
+        30,
+        15 * 60 * 1000
+    ),
 
+    async (req, res) => {
 
-    const password =
-        typeof body.password === 'string'
-            ? body.password
-            : '';
+        res.set('Cache-Control', 'no-store');
 
-
-    // Display login error while preserving the entered email
-
-    const fail = (status, message) => {
-
-        return res.status(status).render('login', {
-
-            title: TITLE,
-
-            email: email,
-
-            error: message
-
-        });
-
-    };
+        const body = req.body || {};
 
 
-    if (!email || !password) {
+        const email =
+            typeof body.email === 'string'
 
-        return fail(
-            400,
-            'Please enter your email and password.'
-        );
+                ? body.email.trim().toLowerCase()
 
-    }
+                : '';
 
 
-    const SQL = `
-        SELECT
-            u.user_id,
-            u.password,
-            u.is_active,
-            u.company_id,
+        const password =
+            typeof body.password === 'string'
 
-            r.role_name,
+                ? body.password
 
-            c.is_active AS company_active
-
-        FROM users u
-
-        JOIN roles r
-            ON u.role_id = r.role_id
-
-        LEFT JOIN companies c
-            ON u.company_id = c.company_id
-
-        WHERE u.email = ?
-    `;
+                : '';
 
 
-    router.connection.execute(SQL, [email], (err, rows) => {
+        const fail = (status, message) => {
 
-        if (err) {
+            return res.status(status).render(
+                'login',
+                {
+
+                    title: TITLE,
+
+                    email,
+
+                    error: message
+
+                }
+            );
+
+        };
+
+
+        if (
+            !email ||
+            email.length > 255 ||
+            !password ||
+            password.length > 1024
+        ) {
+
+            return fail(
+                400,
+                'Please enter a valid email and password.'
+            );
+
+        }
+
+
+        if (req.user) {
+
+            return res.redirect(
+                303,
+
+                Number(req.user.must_change_password) === 1
+
+                    ? '/account/settings'
+
+                    : '/'
+            );
+
+        }
+
+
+        try {
+
+            const result = await security.withTransaction(
+
+                async connection => {
+
+                    const [rows] =
+                        await connection.execute(
+
+                            security.SELECT_ACCOUNT +
+
+                            ' WHERE u.email = ? FOR UPDATE',
+
+                            [email]
+
+                        );
+
+
+                    const user = rows[0];
+
+
+                    if (
+                        !user ||
+                        !await verifyPassword(
+                            password,
+                            user.password
+                        )
+                    ) {
+
+                        throw security.businessError(
+                            401,
+                            'Incorrect email or password.'
+                        );
+
+                    }
+
+
+                    if (!security.isActiveAccount(user)) {
+
+                        throw security.businessError(
+                            403,
+                            'This account has been deactivated. Please contact an administrator.'
+                        );
+
+                    }
+
+
+                    if (
+                        Number(
+                            user.temporary_password_expired
+                        ) === 1
+                    ) {
+
+                        throw security.businessError(
+                            403,
+                            'Your temporary password has expired. Please contact your administrator.'
+                        );
+
+                    }
+
+
+                    // Upgrade a verified legacy plaintext
+                    // password if one still exists.
+
+                    if (user.password === password) {
+
+                        await connection.execute(`
+                            UPDATE users
+
+                            SET password = ?,
+                                updated_at = updated_at
+
+                            WHERE user_id = ?
+                        `, [
+
+                            await hashPassword(password),
+
+                            user.user_id
+
+                        ]);
+
+                    }
+
+
+                    const token =
+                        await security.createSession(
+                            connection,
+                            user.user_id
+                        );
+
+
+                    await connection.execute(`
+                        UPDATE users
+
+                        SET
+                            last_login_at = UTC_TIMESTAMP(),
+                            updated_at = updated_at
+
+                        WHERE user_id = ?
+                    `, [user.user_id]);
+
+
+                    return {
+
+                        token,
+
+                        mustChangePassword:
+                            Number(
+                                user.must_change_password
+                            ) === 1
+
+                    };
+
+                }
+
+            );
+
+
+            security.setSessionCookie(
+                res,
+                result.token
+            );
+
+
+            return res.redirect(
+
+                303,
+
+                result.mustChangePassword
+
+                    ? '/account/settings'
+
+                    : '/'
+
+            );
+
+
+        } catch (error) {
+
+            if (error.httpStatus) {
+
+                return fail(
+                    error.httpStatus,
+                    error.message
+                );
+
+            }
+
 
             console.error(
-                'Error signing in:',
-                err
+                'Login failed:',
+                error.code || error.name
             );
 
 
             return fail(
                 500,
-                'Unable to sign in right now. Please try again later.'
+                'Unable to sign in. Please try again.'
             );
 
         }
 
+    }
 
-        // Verify email and password
+);
 
-        if (
-            rows.length === 0 ||
-            !verifyPassword(password, rows[0].password)
-        ) {
 
-            return fail(
-                401,
-                'Incorrect email or password.'
+/* ==========================================
+   LOGOUT
+========================================== */
+
+router.post(
+
+    '/logout',
+
+    security.requireSameOrigin,
+
+    async (req, res) => {
+
+        try {
+
+            const tokenHash =
+                security.sessionHash(req);
+
+
+            if (tokenHash) {
+
+                await security.db().execute(`
+                    DELETE FROM account_sessions
+
+                    WHERE token_hash = ?
+                `, [tokenHash]);
+
+            }
+
+
+            security.clearSessionCookie(res);
+
+            return res.redirect(303, '/login');
+
+
+        } catch (error) {
+
+            console.error(
+                'Logout failed:',
+                error.code || error.name
+            );
+
+
+            return res.status(503).send(
+                'Unable to terminate your session. Please try again.'
             );
 
         }
 
+    }
 
-        const user = rows[0];
-
-
-        // Validate account status, role and company assignment
-
-        if (!auth.isActiveAccount(user)) {
-
-            return fail(
-                403,
-                'This account is inactive or has an invalid company assignment. Please contact an administrator.'
-            );
-
-        }
-
-
-        // Create the signed authentication cookie
-
-        res.cookie(
-
-            auth.COOKIE_NAME,
-
-            user.user_id,
-
-            auth.cookieOptions
-
-        );
-
-
-        res.redirect('/');
-
-    });
-
-});
-
-
-// ==========================================
-// LOGOUT
-// ==========================================
-
-router.post('/logout', (req, res) => {
-
-    res.clearCookie(auth.COOKIE_NAME);
-
-    res.redirect('/login');
-
-});
+);
 
 
 module.exports = router;

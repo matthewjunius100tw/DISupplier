@@ -193,6 +193,16 @@
 
                         <li>
                             <!-- hx-boost="false": a normal form post, so the whole page goes to /login -->
+                            <a class="dropdown-item"
+                                href="/account/settings"
+                                hx-boost="false">
+
+                                <i class="bi bi-gear me-2"></i>
+
+                                Account Settings
+
+                            </a>
+
                             <form method="post" action="/logout" hx-boost="false" class="m-0">
                                 <button type="submit" class="dropdown-item">
                                     <i class="bi bi-box-arrow-right me-2"></i>Logout

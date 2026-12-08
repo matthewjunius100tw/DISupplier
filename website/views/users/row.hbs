@@ -149,6 +149,10 @@
 
         <td class="text-center">
 
+            {{#if (canAdministerUser @root.currentUser this)}}
+
+            
+
             <div class="d-flex flex-column align-items-center gap-1">
 
 
@@ -219,9 +223,69 @@
 
             </div>
 
+        
+
+            {{else}}
+
+            <span class="small text-muted">
+
+                <i class="bi bi-lock me-1"></i>
+
+                Restricted
+
+            </span>
+
+            {{/if}}
+
+
+            {{#if (canResetPassword @root.currentUser this)}}
+
+            <button type="button"
+
+                class="btn btn-outline-secondary btn-sm
+                    d-block mx-auto mt-1 text-nowrap"
+
+                style="width: 80px;"
+
+                title="Reset Password"
+
+                aria-label="Reset Password"
+
+                hx-get="/users/{{user_id}}/reset-password"
+
+                hx-target="#password-reset-{{user_id}}"
+
+                hx-swap="innerHTML">
+
+                <i class="bi bi-key me-1"></i>
+
+                Reset
+
+            </button>
+
+            {{/if}}
+
+            </td>
+
+    </tr>
+
+
+    {{#if (canResetPassword @root.currentUser this)}}
+
+    <tr>
+
+        <td colspan="7"
+            class="p-0 border-0">
+
+            <div id="password-reset-{{user_id}}"
+                aria-live="polite">
+            </div>
+
         </td>
 
     </tr>
+
+    {{/if}}
 
 
     <!-- Expandable User Information -->

@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{title}}</title>
+
+    <link rel="stylesheet" href="/bootstrap.min.css">
+
+    <link rel="stylesheet" href="/bootstrap-icons.min.css">
+
+    <link rel="stylesheet" href="/css/style.css">
+
+    <script src="/bootstrap.bundle.min.js"></script>
+
+</head>
+
+
+<body style="background-color: #eaf0f4;">
+
+
+    <!-- DISupplier Header -->
+
+    <header class="site-header">
+
+        <div class="header-container">
+
+            <div class="header-left">
+
+                <h1>DISupplier</h1>
+
+                <p>Procurement Management System</p>
+
+            </div>
+
+        </div>
+
+    </header>
+
+
+    <main class="container py-4" style="max-width: 1000px;">
+
+
+        {{#if changed}}
+
+
+        <!-- Password Change Confirmation -->
+
+        <div class="card shadow-sm">
+
+            <div class="card-body text-center py-5">
+
+                <i class="bi bi-check-circle-fill
+                    text-success display-4"></i>
+
+                <h3 class="mt-3">
+
+                    Password Changed Successfully
+
+                </h3>
+
+                <p class="text-muted">
+
+                    Your previous login sessions have been
+                    securely terminated.
+
+                    Please sign in using your new password.
+
+                </p>
+
+                <a href="/login" class="btn btn-primary">
+
+                    <i class="bi bi-box-arrow-in-right me-2"></i>
+
+                    Sign In
+
+                </a>
+
+            </div>
+
+        </div>
+
+
+        {{else}}
+
+
+        <!-- Page Heading -->
+
+        <div class="d-flex flex-wrap
+            justify-content-between
+            align-items-center mb-4 gap-2">
+
+            <div>
+
+                <h2 class="mb-1">
+
+                    <i class="bi bi-gear me-2"></i>
+
+                    Account Settings
+
+                </h2>
+
+                <div class="text-muted">
+
+                    Manage your personal account and password.
+
+                </div>
+
+            </div>
+
+
+            {{#unless mandatory}}
+
+            <a href="/" class="btn btn-outline-secondary">
+
+                <i class="bi bi-arrow-left me-2"></i>
+
+                Back to Dashboard
+
+            </a>
+
+            {{/unless}}
+
+        </div>
+
+
+        {{#if mandatory}}
+
+        <!-- Mandatory Password Change Notice -->
+
+        <div class="alert alert-warning" role="alert">
+
+            <h6>
+
+                <i class="bi bi-shield-lock me-2"></i>
+
+                Password Change Required
+
+            </h6>
+
+            Your account currently uses a temporary password.
+
+            Please create your personal password before
+            accessing DISupplier.
+
+        </div>
+
+        {{/if}}
+
+
+        {{#if error}}
+
+        <div class="alert alert-danger" role="alert">
+
+            <i class="bi bi-exclamation-circle me-2"></i>
+
+            {{error}}
+
+        </div>
+
+        {{/if}}
+
+
+        <!-- My Profile -->
+
+        <div class="card shadow-sm mb-4">
+
+            <div class="card-header">
+
+                <i class="bi bi-person-circle me-2"></i>
+
+                My Profile
+
+            </div>
+
+            <div class="card-body">
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            First Name
+                        </label>
+
+                        <input class="form-control" value="{{profile.first_name}}" readonly>
+
+                    </div>
+
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            Last Name
+                        </label>
+
+                        <input class="form-control" value="{{profile.last_name}}" readonly>
+
+                    </div>
+
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            Email
+                        </label>
+
+                        <input class="form-control" value="{{profile.email}}" readonly>
+
+                    </div>
+
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            Phone
+                        </label>
+
+                        <input class="form-control" value="{{profile.phone}}" readonly>
+
+                    </div>
+
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            Company
+                        </label>
+
+                        <input class="form-control"
+                            value="{{#if profile.is_platform_admin}}DISupplier Platform{{else}}{{profile.company_name}}{{/if}}"
+                            readonly>
+
+                    </div>
+
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            Role
+                        </label>
+
+                        <input class="form-control" value="{{profile.role_name}}" readonly>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Password and Security -->
+
+        <div class="card shadow-sm mb-4">
+
+            <div class="card-header">
+
+                <i class="bi bi-shield-lock me-2"></i>
+
+                Password &amp; Security
+
+            </div>
+
+
+            <div class="card-body">
+
+                <form method="post" action="/account/password">
+
+
+                    <!-- Current Password -->
+
+                    <div class="mb-3">
+
+                        <label class="form-label" for="current-password">
+
+                            {{#if mandatory}}
+                            Temporary Password
+                            {{else}}
+                            Current Password
+                            {{/if}}
+
+                        </label>
+
+
+                        <div class="input-group">
+
+                            <input type="password" id="current-password" name="current_password" class="form-control"
+                                autocomplete="current-password" maxlength="1024" required>
+
+
+                            <button type="button" class="btn btn-outline-secondary"
+                                onclick="togglePassword(this, 'current-password')" aria-label="Show password">
+
+                                <i class="bi bi-eye"></i>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- New Password -->
+
+                    <div class="mb-3">
+
+                        <label class="form-label" for="new-password">
+
+                            New Password
+
+                        </label>
+
+
+                        <div class="input-group">
+
+                            <input type="password" id="new-password" name="new_password" class="form-control"
+                                minlength="8" maxlength="16" autocomplete="new-password" required>
+
+
+                            <button type="button" class="btn btn-outline-secondary"
+                                onclick="togglePassword(this, 'new-password')" aria-label="Show password">
+
+                                <i class="bi bi-eye"></i>
+
+                            </button>
+
+                        </div>
+
+
+                        <div class="form-text">
+
+                            Satisfy all password requirements shown above.
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Confirm New Password -->
+
+                    <div class="mb-3">
+
+                        <label class="form-label" for="confirm-password">
+
+                            Confirm New Password
+
+                        </label>
+
+
+                        <div class="input-group">
+
+                            <input type="password" id="confirm-password" name="confirm_password" class="form-control"
+                                minlength="8" maxlength="16" autocomplete="new-password" required>
+
+
+                            <button type="button" class="btn btn-outline-secondary"
+                                onclick="togglePassword(this, 'confirm-password')" aria-label="Show password">
+
+                                <i class="bi bi-eye"></i>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Password Information -->
+
+                    <div class="row g-3 mb-3">
+
+                        <div class="col-md-6">
+
+                            <div class="small text-muted">
+
+                                Last Password Change (Local Time)
+
+                            </div>
+
+                            {{#if profile.password_changed_at_display}}
+
+                            <time datetime="{{profile.password_changed_at_display}}"
+                                data-local-time="{{profile.password_changed_at_display}}">
+                                {{profile.password_changed_at_display}}
+                            </time>
+
+                            {{else}}
+
+                            Not recorded
+
+                            {{/if}}
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <div class="small text-muted">
+
+                                Last Login (Local Time)
+
+                            </div>
+
+                            {{#if profile.last_login_at_display}}
+
+                            <time datetime="{{profile.last_login_at_display}}"
+                                data-local-time="{{profile.last_login_at_display}}">
+                                {{profile.last_login_at_display}}
+                            </time>
+
+                            {{else}}
+
+                            Not recorded
+
+                            {{/if}}
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="alert alert-light border">
+
+                        <i class="bi bi-info-circle me-2"></i>
+
+                        Changing your password will sign you out
+                        from all existing sessions.
+
+                    </div>
+
+
+                    <button type="submit" class="btn btn-primary">
+
+                        <i class="bi bi-check-lg me-2"></i>
+
+                        Change Password
+
+                    </button>
+
+
+                    {{#unless mandatory}}
+
+                    <a href="/" class="btn btn-secondary ms-2">
+
+                        Cancel
+
+                    </a>
+
+                    {{/unless}}
+
+                </form>
+
+            </div>
+
+        </div>
+
+
+        <!-- Logout remains available during mandatory change -->
+
+        <form method="post" action="/logout" class="text-end">
+
+            <button type="submit" class="btn btn-outline-secondary">
+
+                <i class="bi bi-box-arrow-right me-2"></i>
+
+                Logout
+
+            </button>
+
+        </form>
+
+
+        {{/if}}
+
+
+    </main>
+
+
+    <script>
+
+        function togglePassword(button, id) {
+
+            const input =
+                document.getElementById(id);
+
+            const show =
+                input.type === 'password';
+
+            input.type =
+                show ? 'text' : 'password';
+
+            button.querySelector('i').className =
+                show
+                    ? 'bi bi-eye-slash'
+                    : 'bi bi-eye';
+
+            button.setAttribute(
+                'aria-label',
+                show
+                    ? 'Hide password'
+                    : 'Show password'
+            );
+
+        }
+
+    </script>
+
+    <script src="/js/password-ui.js?v=5"></script>
+</body>
+
+</html>

@@ -16,7 +16,23 @@ const {
 app.engine('hbs', engine({
     extname: '.hbs',
     defaultLayout: false,
-    partialsDir: 'views'
+    partialsDir: 'views',
+
+    helpers: {
+
+        canResetPassword:
+            require('./utils/account-security')
+                .canResetPassword,
+
+        canAdministerUser:
+            require('./utils/account-security')
+                .canAdministerUser,
+
+        canAssignRole:
+            require('./utils/account-security')
+                .canAssignRole
+
+    }
 }));
 
 app.set('view engine', 'hbs');
@@ -115,7 +131,58 @@ app.use(authRoutes);
 
 // All subsequent pages require authentication.
 
-app.use(auth.requireLogin);
+const accountSecurity =
+    require('./utils/account-security');
+
+const accountRoutes =
+    require('./routes/account');
+
+
+// Authentication required.
+
+app.use(accountSecurity.requireLogin);
+
+
+// Mandatory password changes must be completed
+// before accessing operational modules.
+
+app.use(accountSecurity.requirePasswordChanged);
+
+
+// Additional user-management safeguards.
+
+app.use(
+
+    '/users',
+
+    (req, res, next) => {
+
+        if (
+            ['GET', 'HEAD', 'OPTIONS'].includes(req.method)
+        ) {
+
+            return next();
+
+        }
+
+        return accountSecurity.requireSameOrigin(
+            req,
+            res,
+            next
+        );
+
+    },
+
+    accountSecurity.guardUsers
+
+);
+
+
+// Account settings and password reset endpoints.
+// These must be registered before the general
+// HTMX workspace navigation routes.
+
+app.use(accountRoutes);
 
 
 /* ==========================================
