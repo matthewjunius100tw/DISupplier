@@ -154,6 +154,37 @@ app.use(accountSecurity.requireLogin);
 
 app.use(accountSecurity.requirePasswordChanged);
 
+// Supplier accounts may only access their own workspace and personal account.
+// Explicit allowlist: never rely on hidden navigation or a NULL company_id.
+app.use((req, res, next) => {
+    if (!req.user.is_supplier) return next();
+
+    const path = req.path.replace(/\/+$/, '').toLowerCase();
+    const read = ['GET', 'HEAD'].includes(req.method);
+
+    if (
+        (read && [
+            '/dashboard',
+            '/account/settings',
+            '/supplier/storefront',
+            '/supplier/material-requests', '/supplier/purchase-orders', '/supplier/deliveries', '/supplier/company-profile', '/supplier/performance'].includes(path)) ||
+
+        (req.method === 'POST' && [
+            '/account/password',
+            '/supplier/storefront/add',
+            '/supplier/storefront/update',
+            '/supplier/storefront/remove',
+            '/supplier/material-requests/submit', '/supplier/material-requests/withdraw', '/supplier/purchase-orders/confirm', '/supplier/purchase-orders/decline', '/supplier/deliveries/schedule', '/supplier/deliveries/edit', '/supplier/deliveries/dispatch', '/supplier/deliveries/cancel', '/supplier/company-profile'
+        ].includes(path))
+    ) {
+        return next();
+    }
+
+    return res.status(403).send(
+        'This page is not available to supplier accounts.'
+    );
+});
+
 
 // Additional user-management safeguards.
 
@@ -211,6 +242,11 @@ app.use('/dashboard', (req, res, next) => {
 
     if (req.get('HX-Request')) {
 
+        if (req.user.is_supplier) {
+            return require('./routes/supplier-dashboard').renderSupplierDashboard(
+                req, res, connection.promise()
+            );
+        }
         dashboard(req, res, next);
 
     } else {
@@ -226,6 +262,29 @@ app.use('/dashboard', (req, res, next) => {
     }
 
 });
+
+
+// Supplier-only storefront, registered before the general workspace catch-all.
+const supplierStorefront = require('./routes/supplier-storefront');
+app.use('/supplier/storefront', auth.allow('supplierStorefront'), supplierStorefront);
+app.use('/supplier/company-profile', auth.allow('supplierProfile'), supplierStorefront.profileRouter);
+
+// H2: material requests and platform review, before workspace catch-all.
+const materialRequests = require('./routes/material-requests');
+app.use('/supplier/material-requests', auth.allow('supplierMaterialRequests'), materialRequests.supplierRouter);
+app.use('/material-requests', auth.allow('materialRequests'), materialRequests.adminRouter);
+
+// I1: supplier purchase orders, before workspace catch-all.
+const supplierPurchaseOrders = require('./routes/supplier-purchase-orders');
+app.use('/supplier/purchase-orders', auth.allow('supplierPurchaseOrders'), supplierPurchaseOrders);
+
+// J: supplier shipment planning and dispatch.
+const supplierDeliveries = require('./routes/supplier-deliveries');
+app.use('/supplier/deliveries', auth.allow('supplierDeliveries'), supplierDeliveries);
+
+// L: read-only supplier performance, before workspace catch-all.
+const supplierPerformance = require('./routes/supplier-performance');
+app.use('/supplier/performance', auth.allow('supplierPerformance'), supplierPerformance);
 
 
 /* ==========================================

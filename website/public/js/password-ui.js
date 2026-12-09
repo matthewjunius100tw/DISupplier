@@ -553,6 +553,15 @@
             const status = response.status;
 
 
+            /* Successful Add Supplier */
+            if (form.id === 'supplier-add-form') {
+                if (status >= 200 && status < 300 &&
+                    (response.headers.get('HX-Trigger') || '').includes('supplier-refresh')) {
+                    clearAddForm(form);
+                }
+                return;
+            }
+
             /* Successful Add User */
 
             if (form.id === 'user-add-form') {

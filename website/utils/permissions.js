@@ -12,6 +12,7 @@ const COMPANY_ADMIN = 'Company Admin';
 const PM = 'Project Manager';
 const PROCUREMENT = 'Procurement Officer';
 const ENGINEER = 'Site Engineer';
+const SUPPLIER = 'Supplier';
 
 
 const ADMINS = [
@@ -35,6 +36,18 @@ const EVERYONE = [
 
 
 const ACCESS = {
+
+    supplierPerformance: { view: [SUPPLIER], manage: [] },
+
+    supplierDeliveries: { view: [SUPPLIER], manage: [SUPPLIER] },
+
+    supplierPurchaseOrders: { view: [SUPPLIER], manage: [SUPPLIER] },
+
+    supplierMaterialRequests: { view: [SUPPLIER], manage: [SUPPLIER] },
+    materialRequests: { view: [PLATFORM_ADMIN], manage: [PLATFORM_ADMIN] },
+
+    supplierStorefront: { view: [SUPPLIER], manage: [SUPPLIER] },
+    supplierProfile: { view: [SUPPLIER], manage: [SUPPLIER] },
 
     companies: {
         view: [PLATFORM_ADMIN],
@@ -102,7 +115,7 @@ const ACCESS = {
     receiving: {
         view: EVERYONE,
         manage: [...ADMINS, ENGINEER],
-        confirmOrder: [...ADMINS, PROCUREMENT],
+        confirmOrder: [], // I1: supplier confirmation is handled by the supplier PO route.
         recordDelivery: [...ADMINS, ENGINEER],
         undoDelivery: [...ADMINS, ENGINEER]
     },
@@ -118,6 +131,18 @@ const ACCESS = {
 // Names shown on the Dashboard ("Your Access")
 
 const LABELS = {
+
+    supplierPerformance: 'Performance (own, read-only)',
+
+    supplierDeliveries: 'Deliveries (own)',
+
+    supplierPurchaseOrders: 'Purchase Orders (own)',
+
+    supplierMaterialRequests: 'Material Requests (own)',
+    materialRequests: 'Material Requests (approval)',
+
+    supplierStorefront: 'My Storefront',
+    supplierProfile: 'Company Profile',
 
     companies: 'Companies',
     users: 'Users',
@@ -264,6 +289,7 @@ module.exports = {
     PM,
     PROCUREMENT,
     ENGINEER,
+    SUPPLIER,
 
     ADMINS,
     COMPANY_ROLES,

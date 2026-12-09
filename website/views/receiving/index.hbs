@@ -38,15 +38,16 @@
                 hx-sync="#receiving-page:replace">
                 <option value="">All Projects</option>
                 {{#each projects}}
-                <option value="{{project_id}}" {{#if selected}}selected{{/if}}>{{project_reference}} - {{project_name}}</option>
+                <option value="{{project_id}}" {{#if selected}}selected{{/if}}>{{project_reference}} - {{project_name}}
+                </option>
                 {{/each}}
             </select>
         </div>
 
         <!-- Status Filter -->
         <div class="col-md-3">
-            <select id="receiving-status" name="status" class="form-select" hx-get="/receiving/list"
-                hx-trigger="change" hx-target="#receiving-results" hx-swap="outerHTML"
+            <select id="receiving-status" name="status" class="form-select" hx-get="/receiving/list" hx-trigger="change"
+                hx-target="#receiving-results" hx-swap="outerHTML"
                 hx-include="#receiving-search, #receiving-project, #receiving-page-size"
                 hx-sync="#receiving-page:replace">
                 {{#each statusOptions}}

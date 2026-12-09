@@ -115,7 +115,11 @@
                     PO Status
                 </span>
 
-                {{#if is_linked}}
+                {{#if canReplace}}
+                <span class="badge bg-warning text-dark text-wrap" style="max-width: 100%; line-height: 1.3;">
+                    Replacement<br>Required
+                </span>
+                {{else if is_linked}}
 
                 <span class="badge bg-success" title="Linked to a purchase order item">
 
@@ -201,6 +205,16 @@
 
                     </button>
 
+                    {{/if}}
+                    {{#if canReplace}}
+                    {{#if @root.can.purchaseOrders.manage}}
+                    <button type="button" class="btn btn-sm btn-outline-success text-nowrap"
+                        hx-post="/project-purchase-orders/{{../project_id}}/drafts/{{requirement_id}}"
+                        hx-confirm="Create a replacement Draft Purchase Order for this requirement?"
+                        hx-target="#requirement-message" hx-swap="innerHTML" hx-disabled-elt="this">
+                        <i class="bi bi-cart-plus me-1"></i>Replace PO
+                    </button>
+                    {{/if}}
                     {{/if}}
 
                 </div>

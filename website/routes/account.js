@@ -323,12 +323,14 @@ router.get(
                     SELECT
                         u.user_id,
                         u.company_id,
+                        u.supplier_id,
                         u.first_name,
                         u.last_name,
                         u.email,
                         u.is_active,
                         r.role_name,
-                        c.company_name
+                        c.company_name,
+                        s.supplier_name
 
                     FROM users u
 
@@ -337,6 +339,9 @@ router.get(
 
                     LEFT JOIN companies c
                         ON u.company_id = c.company_id
+
+                    LEFT JOIN suppliers s
+                        ON u.supplier_id = s.supplier_id
 
                     WHERE u.user_id = ?
 
@@ -614,11 +619,11 @@ router.post(
             );
 
 
-            
+
 
             res.set('HX-Reswap', 'innerHTML');
 
-            
+
 
 
             return res.send(`
@@ -631,7 +636,7 @@ router.post(
 
                     Password reset successfully.
 
-                    The employee must change the temporary
+                    The account holder must change the temporary
                     password upon their next login.
 
                     All previous sessions have been invalidated.

@@ -20,6 +20,24 @@
 
             <ul class="navbar-nav me-auto gap-lg-2">
 
+                {{#if currentUser.is_supplier}}
+                <li class="nav-item">
+                    <a class="nav-link" href="/supplier/storefront"><i class="bi bi-shop me-2"></i>My Storefront</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/supplier/purchase-orders"><i class="bi bi-cart-check me-2"></i>Purchase Orders</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/supplier/deliveries"><i class="bi bi-truck me-2"></i>Deliveries</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/supplier/performance"><i class="bi bi-graph-up me-2"></i>Performance</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/supplier/company-profile"><i class="bi bi-building me-2"></i>Company Profile</a>
+                </li>
+                {{/if}}
+                {{#unless currentUser.is_supplier}}
                 <!-- Links follow the role partition (utils/permissions.js) -->
                 <!-- Companies -->
                 {{#if can.companies.view}}
@@ -92,6 +110,10 @@
                             </a>
 
                         </li>
+
+                        {{#if can.materialRequests.view}}
+                        <li><a class="dropdown-item" href="/material-requests"><i class="bi bi-clipboard-check me-2"></i>Material Requests</a></li>
+                        {{/if}}
 
                     </ul>
 
@@ -169,6 +191,7 @@
 
                 </li>
 
+                {{/unless}}
             </ul>
 
             <!-- Signed-in User: name, role and Logout -->
@@ -178,7 +201,7 @@
 
                     <a class="nav-link dropdown-toggle text-nowrap" href="#" role="button" data-bs-toggle="dropdown"
                         aria-expanded="false">
-                        <i class="bi bi-person-circle me-1"></i>{{currentUser.first_name}}
+                        <i class="bi bi-person-circle me-1"></i>{{#if currentUser.is_supplier}}{{currentUser.supplier_name}}{{else}}{{currentUser.first_name}}{{/if}}
                     </a>
 
                     <ul class="dropdown-menu dropdown-menu-end">

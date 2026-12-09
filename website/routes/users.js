@@ -32,7 +32,7 @@ function companyScope(user) {
 
     if (isPlatformAdmin(user)) {
         return {
-            sql: '1 = 1',
+            sql: 'u.supplier_id IS NULL',
             params: []
         };
     }

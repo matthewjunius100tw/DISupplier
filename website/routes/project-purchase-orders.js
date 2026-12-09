@@ -36,7 +36,8 @@ const PO_STATUS_BADGES = {
     Issued: 'bg-primary',
     Confirmed: 'bg-info text-dark',
     Completed: 'bg-success',
-    Cancelled: 'bg-danger'
+    Cancelled: 'bg-danger',
+    Declined: 'bg-danger'
 };
 
 const PO_HISTORY_DESCRIPTIONS = {
@@ -44,7 +45,8 @@ const PO_HISTORY_DESCRIPTIONS = {
     Issued: 'Purchase Order formally issued.',
     Confirmed: 'Purchase Order confirmed.',
     Completed: 'Purchase Order marked as completed.',
-    Cancelled: 'Purchase Order cancelled.'
+    Cancelled: 'Purchase Order cancelled.',
+    Declined: 'Purchase Order declined by supplier.'
 };
 
 
@@ -328,7 +330,8 @@ async function findPurchaseOrders(query) {
             'Issued',
             'Confirmed',
             'Completed',
-            'Cancelled'
+            'Cancelled',
+            'Declined'
         ), status_name
     `);
 
@@ -966,6 +969,7 @@ async function renderPurchaseOrderDetails(req, res) {
                 po.po_number,
                 po.supplier_id,
                 po.notes,
+                (SELECT d.reason FROM purchase_order_declines d WHERE d.purchase_order_id=po.purchase_order_id) AS decline_reason,
 
                 s.supplier_name,
 
@@ -1367,6 +1371,8 @@ async function renderPurchaseOrderDetails(req, res) {
                     notes:
                         order.notes || '-',
 
+                    declineReason: order.decline_reason || '',
+
                     requiredDate:
                         order.required_date_display || 'Not Set',
 
@@ -1584,10 +1590,8 @@ router.post(
             /* ==========================================
                PREVENT DUPLICATE PURCHASE ORDERS
 
-               Cancellation and replacement PO creation
-               will be implemented in the next phase.
-
-               For now, retain the existing protection.
+               Only an audited Declined PO releases its requirement.
+               All other historical or active orders remain blockers.
             ========================================== */
 
             const [existing] =
@@ -1597,6 +1601,13 @@ router.post(
                     FROM purchase_order_items poi
 
                     WHERE poi.requirement_id = ?
+                      AND NOT EXISTS (
+                    SELECT 1 FROM purchase_orders old_po
+                    JOIN statuses old_st ON old_st.status_id=old_po.status_id
+                      AND old_st.status_type='Purchase Order' AND old_st.status_name='Declined'
+                    JOIN purchase_order_declines old_decline ON old_decline.purchase_order_id=old_po.purchase_order_id
+                    WHERE old_po.purchase_order_id=poi.purchase_order_id
+                )
 
                     LIMIT 1
 
@@ -1607,7 +1618,7 @@ router.post(
 
             if (existing.length) {
                 throw businessError(
-                    'This requirement is already linked to a Purchase Order.'
+                    'This requirement already has a purchase order that has not been released by supplier decline.'
                 );
             }
 

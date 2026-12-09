@@ -150,7 +150,8 @@ function isPlatformAdmin(user) {
     return Boolean(
         user &&
         user.role_name === permissions.PLATFORM_ADMIN &&
-        user.company_id === null
+        user.company_id === null &&
+        user.supplier_id === null
     );
 
 }
@@ -161,7 +162,8 @@ function isCompanyAdmin(user) {
     return Boolean(
         user &&
         user.role_name === permissions.COMPANY_ADMIN &&
-        user.company_id
+        user.company_id &&
+        user.supplier_id === null
     );
 
 }
@@ -199,7 +201,8 @@ function canAssignRole(actor, roleName) {
 
 function canAdministerUser(actor, target) {
 
-    if (!actor || !target) {
+    if (!actor || !target || target.supplier_id ||
+        target.role_name === permissions.SUPPLIER) {
         return false;
     }
 
@@ -232,8 +235,10 @@ function canResetPassword(actor, target) {
     if (isPlatformAdmin(actor)) {
 
         return Boolean(
-            target.company_id &&
-            target.role_name === permissions.COMPANY_ADMIN
+            (target.company_id && !target.supplier_id &&
+                target.role_name === permissions.COMPANY_ADMIN) ||
+            (target.company_id === null && target.supplier_id &&
+                target.role_name === permissions.SUPPLIER)
         );
 
     }
@@ -393,6 +398,7 @@ const SELECT_ACCOUNT = `
     SELECT
         u.user_id,
         u.company_id,
+        u.supplier_id,
         u.first_name,
         u.last_name,
         u.email,
@@ -405,6 +411,8 @@ const SELECT_ACCOUNT = `
 
         c.company_name,
         c.is_active AS company_active,
+        s.supplier_name,
+        s.is_active AS supplier_active,
 
         CASE
 
@@ -429,32 +437,15 @@ const SELECT_ACCOUNT = `
 
     LEFT JOIN companies c
         ON u.company_id = c.company_id
+
+    LEFT JOIN suppliers s
+        ON u.supplier_id = s.supplier_id
 `;
 
 
 function isActiveAccount(user) {
-
-    if (!user || Number(user.is_active) !== 1) {
-
-        return false;
-
-    }
-
-    if (isPlatformAdmin(user)) {
-        return true;
-    }
-
-    return Boolean(
-        user.company_id &&
-        Number(user.company_active) === 1 &&
-        [
-            permissions.COMPANY_ADMIN,
-            ...EMPLOYEE_ROLES
-        ].includes(user.role_name)
-    );
-
+    return auth.isActiveAccount(user);
 }
-
 
 async function lockUser(connection, userId) {
 
@@ -888,6 +879,7 @@ async function guardUsers(req, res, next) {
                 SELECT
                     u.user_id,
                     u.company_id,
+                    u.supplier_id,
                     r.role_name
 
                 FROM users u

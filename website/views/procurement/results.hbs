@@ -112,7 +112,9 @@
                 <!-- Purchase Order Linkage Status -->
                 <td class="text-center">
 
-                    {{#if isLinked}}
+                    {{#if needsReplacement}}
+                    <span class="badge bg-warning text-dark">Replacement Required</span>
+                    {{else if isLinked}}
                     <span class="badge bg-success">
                         Linked
                     </span>
@@ -140,7 +142,7 @@
                             hx-confirm="Create a Draft Purchase Order for this material requirement?">
 
                             <i class="bi bi-cart-plus me-1"></i>
-                            Proceed to PO
+                            {{#if needsReplacement}}Replacement PO{{else}}Proceed to PO{{/if}}
 
                         </button>
 
@@ -680,6 +682,7 @@
 
                                         </div>
 
+                                        {{#if decline_reason}}<div class="col-12"><div class="alert alert-light border mb-0"><strong>Supplier decline reason:</strong><div style="white-space:pre-wrap;overflow-wrap:anywhere">{{decline_reason}}</div></div></div>{{/if}}
                                         <!-- Procurement Notes -->
                                         <div class="col-12">
 

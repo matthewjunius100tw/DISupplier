@@ -21,29 +21,9 @@
         <div class="card-body">
 
 
-            <form hx-post="/suppliers" hx-swap="none" hx-on::before:request="
-          const button = this.querySelector('button[type=submit]');
-          button.disabled = true;
-          button.innerHTML = '<span class=&quot;spinner-border spinner-border-sm me-2&quot;></span>Adding...';
-      " hx-on::after:request="
-          if (ctx.response.status >= 200 && ctx.response.status < 300) {
-              this.reset();
-
-              document.getElementById('supplier-message').innerHTML =
-                  '<div class=&quot;alert alert-success py-2&quot; role=&quot;status&quot;>' +
-                  '<i class=&quot;bi bi-check-circle me-2&quot;></i>' +
-                  'Supplier added successfully!' +
-                  '</div>';
-
-              document.getElementById('supplier-search')
-                  .dispatchEvent(new Event('supplier-refresh', { bubbles: true }));
-          }
-      " hx-on::finally:request="
-          const button = this.querySelector('button[type=submit]');
-          button.disabled = false;
-          button.innerHTML = '<i class=&quot;bi bi-plus-lg me-1&quot;></i>Add Supplier';
-      ">
-
+            <form id="supplier-add-form" hx-post="/suppliers"
+                hx-target="#supplier-message" hx-swap="innerHTML"
+                hx-disabled-elt="find button[type='submit']">
 
                 <div class="row g-3">
 
@@ -56,7 +36,7 @@
 
                     <!-- Email -->
                     <div class="col-md-4">
-                        <label class="form-label">Email</label>
+                        <label class="form-label">Contact Email</label>
                         <input type="email" name="email" class="form-control" maxlength="255"
                             placeholder="supplier@example.com" required>
                     </div>
@@ -76,15 +56,38 @@
                     </div>
 
                     <!-- Website -->
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <label class="form-label">Website (Optional)</label>
                         <input type="url" name="website" class="form-control" maxlength="255"
                             placeholder="https://example.com">
                     </div>
 
+                    <div class="col-12"><hr class="my-1"><h6 class="mt-3 mb-0">Supplier Account Credentials</h6></div>
+                    <div class="col-md-4">
+                        <label class="form-label">Login Email</label>
+                        <input type="email" name="login_email" class="form-control" maxlength="255"
+                            placeholder="Enter unique login email" autocomplete="off" required>
+                        <button type="button" class="btn btn-link btn-sm px-0"
+                            onclick="this.form.elements.login_email.value = this.form.elements.email.value;">
+                            Use contact email
+                        </button>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Temporary Password</label>
+                        <input type="password" name="temporary_password" class="form-control"
+                            minlength="8" maxlength="16" autocomplete="new-password" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Confirm Temporary Password</label>
+                        <input type="password" name="confirm_password" class="form-control"
+                            minlength="8" maxlength="16" autocomplete="new-password" required>
+                    </div>
+                    <div class="col-12 small text-muted">
+                        Login email is private. The temporary password expires after 24 hours and must be changed on first sign-in.
+                    </div>
                     <!-- Add Button -->
-                    <div class="col-md-2 d-flex align-items-end">
-                        <button type="submit" class="btn btn-primary w-100">
+                    <div class="col-12 text-end">
+                        <button type="submit" class="btn btn-primary">
                             <i class="bi bi-plus-lg me-1"></i>
                             Add Supplier
                         </button>
@@ -103,7 +106,7 @@
 
         <div class="col-md-8">
             <input id="supplier-search" type="search" name="q" class="form-control"
-                placeholder="Search by supplier name or ID..." hx-get="/suppliers/list" hx-trigger="input delay:300ms, supplier-refresh, supplier-deleted from:body"
+                placeholder="Search by supplier name or ID..." hx-get="/suppliers/list" hx-trigger="input delay:300ms, supplier-refresh from:body, supplier-deleted from:body"
                 hx-target="#supplier-results" hx-swap="outerHTML" hx-include="#supplier-page-size">
         </div>
 

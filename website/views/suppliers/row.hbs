@@ -72,6 +72,14 @@
                 Edit
             </button>
 
+            <!-- Account holders cannot be permanently deleted; deactivate instead. -->
+            {{#if account_user_id}}
+            <button type="button" class="btn btn-outline-secondary btn-sm ms-1"
+                hx-get="/users/{{account_user_id}}/reset-password"
+                hx-target="#password-reset-{{account_user_id}}" hx-swap="innerHTML">Reset</button>
+            <button type="button" class="btn btn-secondary btn-sm ms-1" disabled
+                title="This supplier has an account. Deactivate it instead.">Delete</button>
+            {{else}}
             <!-- Delete -->
             {{#if usage_count}}
 
@@ -97,6 +105,7 @@
                 Delete
             </button>
 
+            {{/if}}
             {{/if}}
 
             {{else}}
@@ -128,7 +137,7 @@
                         <!-- Email -->
                         <div class="col-md-6">
                             <div class="small text-muted mb-1">
-                                Email
+                                Contact Email
                             </div>
                             <div>{{email}}</div>
                         </div>
@@ -163,6 +172,21 @@
 
                         </div>
 
+                        {{#if @root.can.suppliers.manage}}
+                        {{#if account_user_id}}
+                        <div class="col-12"><hr class="my-1"><h6 class="mb-0">Supplier Account Information</h6></div>
+                        <div class="col-md-6">
+                            <div class="small text-muted mb-1">Login Email</div>
+                            <div>{{login_email}}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="small text-muted mb-1">Account Status</div>
+                            {{#if account_active}}Active{{else}}Inactive{{/if}}
+                        </div>
+                        {{else}}
+                        <div class="col-12 small text-muted">No supplier account configured.</div>
+                        {{/if}}
+                        {{/if}}
                         <!-- Relationship Summary -->
                         <div class="col-12">
                             <hr class="my-2">
@@ -193,4 +217,9 @@
 
     </tr>
 
+    {{#if @root.can.suppliers.manage}}
+    {{#if account_user_id}}
+    <tr><td colspan="5" class="p-0 border-0"><div id="password-reset-{{account_user_id}}"></div></td></tr>
+    {{/if}}
+    {{/if}}
 </tbody>

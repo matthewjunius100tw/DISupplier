@@ -1,0 +1,183 @@
+<section class="my-4" id="supplier-deliveries-page" hx-boost="false">
+    <h2 class="mb-1"><i class="bi bi-truck me-2"></i>Deliveries</h2>
+    <p class="text-muted mb-4">{{supplier}} &middot; Schedule and dispatch shipments, and review site receiving results.
+    </p>
+    {{#if notice}}<div class="alert alert-success alert-dismissible" data-delivery-success role="status">
+        {{notice}}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+    {{/if}}
+    {{#if error}}<div class="alert alert-danger alert-dismissible" role="alert">{{error}}<button type="button"
+            class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>{{/if}}
+    <div class="row g-3 mb-4">{{#each summary}}<div class="col-sm-6 col-lg">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="small text-muted">{{name}}</div>
+                    <div class="fs-3">{{n}}</div><a href="{{url}}" class="small">View deliveries</a>
+                </div>
+            </div>
+        </div>{{/each}}</div>
+    <div class="card shadow-sm mb-4">
+        <div class="card-header"><i class="bi bi-calendar-plus me-2"></i>Schedule New Delivery</div>
+        <div class="card-body">
+            {{#if confirmed.length}}
+            <form method="post" action="/supplier/deliveries/schedule" hx-boost="false">
+                <div class="row g-3">
+                    <div class="col-lg-7"><label class="form-label" for="shipment-po">Confirmed Purchase
+                            Order</label><select id="shipment-po" name="purchase_order_id" class="form-select" required
+                            data-shipment-select>
+                            <option value="">Select a purchase order</option>{{#each confirmed}}<option
+                                value="{{purchase_order_id}}" data-remaining="{{remaining}}">{{po_number}} —
+                                {{company_name}} — {{material_name}} ({{remainingText}} {{unit}} outstanding){{#if
+                                expected_date}} — Expected {{expected_date}}{{/if}}</option>{{/each}}
+                        </select></div>
+                    <div class="col-lg-2"><label class="form-label" for="shipment-quantity">Planned
+                            Quantity</label><input id="shipment-quantity" name="planned_quantity" type="number"
+                            step="0.001" min="0.001" class="form-control" required></div>
+                    <div class="col-lg-3"><label class="form-label" for="shipment-date">Scheduled Arrival
+                            Date</label><input id="shipment-date" name="scheduled_date" type="text" min="{{today}}"
+                            class="form-control project-date-picker" placeholder="dd/mm/yyyy" required></div>
+                    <div class="col-12"><label class="form-label" for="shipment-note">Shipment Notes
+                            (Optional)</label><textarea id="shipment-note" name="supplier_note" class="form-control"
+                            rows="2" maxlength="1000" placeholder="Delivery arrangements or reference"></textarea></div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center justify-content-between mt-3 gap-2"><small
+                        class="text-muted">One open shipment per order. Planned quantities cannot exceed the outstanding
+                        quantity.</small><button type="submit" class="btn btn-primary"><i
+                            class="bi bi-plus-lg me-1"></i>Schedule Delivery</button></div>
+            </form>
+            {{else}}<p class="text-muted mb-0">No eligible confirmed single-material orders awaiting a shipment. Confirm
+                an issued order first, or complete the open shipment.</p>{{/if}}
+        </div>
+    </div>
+    <h5>Delivery Records</h5>
+    <form method="get" action="/supplier/deliveries" class="row g-2 align-items-end mb-3" hx-boost="false">
+        <div class="col-md"><label class="form-label" for="shipment-search">Search</label><input class="form-control"
+                id="shipment-search" name="search" value="{{search}}"
+                placeholder="Delivery number, PO number, customer or project..."></div>
+        <div class="col-md-3"><label class="form-label" for="shipment-status">Status</label><select id="shipment-status"
+                name="status" class="form-select">{{#each statusOptions}}<option value="{{value}}" {{#if
+                    selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></div>
+        <div class="col-auto"><label class="form-label" for="shipment-page-size">Show entries</label><select
+                id="shipment-page-size" class="form-select" name="pageSize">{{#each pageSizes}}<option value="{{value}}"
+                    {{#if selected}}selected{{/if}}>{{value}}</option>{{/each}}</select></div>
+        <div class="col-auto"><button type="submit" class="btn btn-outline-primary"><i
+                    class="bi bi-search me-1"></i>Search</button> <a class="btn btn-outline-secondary"
+                href="/supplier/deliveries">Clear</a></div>
+    </form>
+    <div class="text-end small text-muted mb-2">Total: {{pagination.total}} deliveries</div>
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <thead class="table-light text-center align-middle">
+                <tr>
+                    <th>Delivery Number</th>
+                    <th>PO Number</th>
+                    <th>Customer / Project</th>
+                    <th>Scheduled Date</th>
+                    <th>Planned Quantity</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>{{#each rows}}<tr>
+                    <td class="text-center"><button type="button" class="btn btn-outline-secondary btn-sm me-1"
+                            data-bs-toggle="collapse" data-bs-target="#shipment-{{delivery_id}}" aria-expanded="false"
+                            aria-controls="shipment-{{delivery_id}}"><i
+                                class="bi bi-chevron-down"></i></button><code>{{delivery_number}}</code></td>
+                    <td class="text-center"><code>{{po_number}}</code></td>
+                    <td>{{company_name}}<div class="small text-muted">{{project_name}}</div>
+                    </td>
+                    <td class="text-center">{{scheduled_display}}</td>
+                    <td class="text-center">{{planned}}</td>
+                    <td class="text-center"><span class="badge {{badge}}">{{status_name}}</span></td>
+                    <td class="text-center">{{#if editable}}<button type="button"
+                            class="btn btn-sm btn-outline-primary text-nowrap" data-bs-toggle="collapse"
+                            data-bs-target="#shipment-{{delivery_id}}"><i
+                                class="bi bi-pencil me-1"></i>Manage</button>{{else}}<span
+                            class="text-muted">—</span>{{/if}}</td>
+                </tr>
+                <tr>
+                    <td colspan="7" class="border-0 p-0">
+                        <div class="collapse" id="shipment-{{delivery_id}}">
+                            <div class="border rounded bg-light p-3 m-2">
+                                <p class="mb-2"><small class="text-muted">Material(s)</small><br>{{#if
+                                    material_names}}{{material_names}}{{else}}—{{/if}}{{#if unit}} ({{unit}}){{/if}}</p>
+                                <div class="row g-3 text-center mb-3">
+                                    <div class="col-sm-3"><small class="text-muted">Planned</small>
+                                        <div>{{planned}}</div>
+                                    </div>
+                                    <div class="col-sm-3"><small class="text-muted">Delivered</small>
+                                        <div>{{delivered}}</div>
+                                    </div>
+                                    <div class="col-sm-3"><small class="text-muted">Accepted</small>
+                                        <div>{{accepted}}</div>
+                                    </div>
+                                    <div class="col-sm-3"><small class="text-muted">Rejected</small>
+                                        <div {{#if hasRejection}}class="text-danger" {{/if}}>{{rejected}}</div>
+                                    </div>
+                                </div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-sm-6"><small class="text-muted">Dispatched</small>
+                                        <div data-shipment-time="{{dispatch_iso}}">{{#if
+                                            dispatch_iso}}{{dispatch_iso}}{{else}}—{{/if}}</div>
+                                    </div>
+                                    <div class="col-sm-6"><small class="text-muted">Actual Arrival</small>
+                                        <div>{{#if arrival}}{{arrival}}{{else}}—{{/if}}</div>
+                                    </div>
+                                    <div class="col-sm-6"><small class="text-muted">Supplier Notes</small>
+                                        <div class="text-break">{{#if supplier_note}}{{supplier_note}}{{else}}—{{/if}}
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6"><small class="text-muted">Site Inspection Notes / Rejection
+                                            Reason</small>
+                                        <div class="text-break">{{#if notes}}{{notes}}{{else}}—{{/if}}</div>
+                                    </div>
+                                </div>
+                                {{#if editable}}
+                                <form method="post" action="/supplier/deliveries/edit" hx-boost="false"
+                                    class="row g-2 align-items-end mb-3">
+                                    <input type="hidden" name="purchase_order_id" value="{{purchase_order_id}}"><input
+                                        type="hidden" name="delivery_id" value="{{delivery_id}}">
+                                    <div class="col-md-3"><label class="form-label">Scheduled Arrival</label><input
+                                            type="text" class="form-control project-date-picker" name="scheduled_date"
+                                            value="{{scheduled_date}}" min="{{@root.today}}" placeholder="dd/mm/yyyy"
+                                            required></div>
+                                    <div class="col-md-2"><label class="form-label">Planned Quantity</label><input
+                                            type="number" class="form-control" name="planned_quantity"
+                                            value="{{planned_quantity}}" min="0.001" step="0.001" required></div>
+                                    <div class="col-md"><label class="form-label">Notes</label><input type="text"
+                                            class="form-control" name="supplier_note" value="{{supplier_note}}"
+                                            maxlength="1000"></div>
+                                    <div class="col-auto"><button class="btn btn-outline-primary text-nowrap"
+                                            type="submit">Save Changes</button></div>
+                                </form>
+                                <div class="d-flex justify-content-end flex-wrap gap-2">
+                                    <form method="post" action="/supplier/deliveries/cancel" hx-boost="false"
+                                        data-shipment-confirm="Cancel this scheduled shipment? The purchase order remains confirmed.">
+                                        <input type="hidden" name="purchase_order_id"
+                                            value="{{purchase_order_id}}"><input type="hidden" name="delivery_id"
+                                            value="{{delivery_id}}"><button type="submit"
+                                            class="btn btn-outline-danger"><i class="bi bi-x-lg me-1"></i>Cancel
+                                            Delivery</button>
+                                    </form>
+                                    <form method="post" action="/supplier/deliveries/dispatch" hx-boost="false"
+                                        data-shipment-confirm="Confirm that these materials have been dispatched? The schedule can no longer be edited.">
+                                        <input type="hidden" name="purchase_order_id"
+                                            value="{{purchase_order_id}}"><input type="hidden" name="delivery_id"
+                                            value="{{delivery_id}}"><button type="submit" class="btn btn-success"><i
+                                                class="bi bi-truck me-1"></i>Dispatch</button>
+                                    </form>
+                                </div>{{/if}}
+                            </div>
+                        </div>
+                    </td>
+                </tr>{{else}}<tr>
+                    <td colspan="7" class="text-center text-muted py-4">No deliveries found.</td>
+                </tr>{{/each}}
+            </tbody>
+        </table>
+    </div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">{{> partials/pagination pagination
+        target="#main" swap="innerHTML" pushUrl="true"}}<small class="text-muted">Showing
+            {{pagination.startRecord}}–{{pagination.endRecord}} of {{pagination.total}} deliveries</small></div>
+    <p class="small text-muted mt-3">Planned quantities and dispatch dates are not inferred for historical receipts.
+        Delivered and Partially Delivered follow the existing PO fulfillment convention.</p>
+</section>

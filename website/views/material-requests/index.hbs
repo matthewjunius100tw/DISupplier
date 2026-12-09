@@ -1,0 +1,142 @@
+<section class="my-4" id="material-requests-page" hx-boost="false">
+    {{#if admin}}
+    <h2 class="mb-2"><i class="bi bi-clipboard-check me-2"></i>Material Requests</h2>
+    <p class="text-muted">Review supplier proposals before adding them to the global material catalog.</p>
+    {{else}}
+    <h2 class="mb-1"><i class="bi bi-shop me-2"></i>My Storefront</h2>
+    <p class="text-muted mb-3">{{profile.supplier_name}} &middot; Supplier ID: {{profile.supplier_id}}</p>
+    <ul class="nav nav-tabs mb-4">
+        <li class="nav-item"><a class="nav-link" href="/supplier/storefront?tab=materials">My Materials</a></li>
+        <li class="nav-item"><a class="nav-link" href="/supplier/storefront?tab=catalog">Add Existing Material</a></li>
+        <li class="nav-item"><a class="nav-link" href="/supplier/storefront?tab=preview">Storefront Preview</a></li>
+        <li class="nav-item"><a class="nav-link active fw-semibold" aria-current="page"
+                href="/supplier/material-requests">Material Requests</a></li>
+    </ul>
+    {{/if}}
+    {{#if notice}}<div
+        class="alert {{#if success}}alert-success{{else}}alert-warning{{/if}} alert-dismissible fade show" role="alert"
+        {{#if success}}data-mr-dismiss{{/if}}>{{notice}}<button class="btn-close" type="button" data-bs-dismiss="alert"
+            aria-label="Close"></button></div>{{/if}}
+    {{#unless admin}}
+    <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-plus-circle me-2"></i>Request New Material</div>
+        <div class="card-body">
+            <p class="small text-muted">Search <a href="/supplier/storefront?tab=catalog">Add Existing Material</a>
+                first. New materials must be approved before you can set a price and stock quantity.</p>
+            <form action="/supplier/material-requests/submit" method="post" hx-boost="false">
+                <div class="row g-3">
+                    <div class="col-md-4"><label class="form-label" for="mr-category">Category</label><select required
+                            name="category_id" id="mr-category" class="form-select">
+                            <option value="">Select a category</option>{{#each categories}}<option
+                                value="{{category_id}}">{{category_name}}</option>{{/each}}
+                        </select></div>
+                    <div class="col-md-5"><label class="form-label" for="mr-name">Material Name</label><input required
+                            maxlength="150" name="material_name" id="mr-name" class="form-control"
+                            placeholder="Enter material name"></div>
+                    <div class="col-md-3"><label class="form-label" for="mr-unit">Unit</label><input required
+                            maxlength="30" name="unit" id="mr-unit" class="form-control" placeholder="e.g. kg, pcs, m3">
+                    </div>
+                    <div class="col-12"><label class="form-label" for="mr-spec">Specification
+                            (Optional)</label><textarea name="specification" id="mr-spec" maxlength="255" rows="2"
+                            class="form-control"></textarea></div>
+                    <div class="col-12 text-end"><button class="btn btn-primary" type="submit"><i
+                                class="bi bi-send me-2"></i>Submit Request</button></div>
+                </div>
+            </form>
+        </div>
+    </div>
+    <h5 class="mb-3">My Material Requests</h5>
+    {{else}}
+    <p class="small text-muted">Check the <a href="/materials">Material List</a> for similar catalog items before
+        approving. Rejection requires a reason.</p>
+    {{/unless}}
+    <form action="{{base}}" method="get" hx-boost="false" class="row g-2 align-items-end mb-3">
+        <div class="col-md"><label class="form-label small" for="mr-search">Search</label><input type="search"
+                id="mr-search" name="search" class="form-control" maxlength="150" value="{{search}}"
+                placeholder="Search request, material or category..."></div>
+        <div class="col-md-3"><label class="form-label small" for="mr-status">Status</label><select id="mr-status"
+                name="status" class="form-select">{{#each statuses}}<option value="{{value}}" {{#if
+                    selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></div>
+        <div class="col-auto"><button type="submit" class="btn btn-outline-primary"><i
+                    class="bi bi-search me-1"></i>Search</button> <a href="{{base}}"
+                class="btn btn-outline-secondary">Clear</a></div>
+        <div class="col-12 d-flex align-items-center justify-content-between mt-3">
+            <div class="d-flex align-items-center gap-2 small">Show <select aria-label="Records per page"
+                    name="pageSize" class="form-select form-select-sm w-auto" onchange="this.form.submit()">{{#each
+                    pageSizes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}}</option>
+                    {{/each}}</select> per page</div>
+            <div class="small text-muted">Total: {{pagination.total}} requests</div>
+        </div>
+    </form>
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <thead class="table-light">
+                <tr class="text-center align-middle">
+                    {{#if admin}}<th>Supplier</th>{{/if}}<th>Material Name</th>
+                    <th>Category</th>
+                    <th>Unit</th>
+                    <th>Submitted</th>
+                    <th>Status</th>
+                    <th>Result / Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#each rows}}
+                <tr>
+                    {{#if ../admin}}<td>{{supplier_name}}<div class="small text-muted">{{supplier_id}}</div>{{#unless
+                        supplier_active}}<div class="small text-danger">Inactive supplier</div>{{/unless}}</td>{{/if}}
+                    <td>{{material_name}}{{#if specification}}<div class="small text-muted"
+                            style="white-space:pre-wrap">{{specification}}</div>{{/if}}</td>
+                    <td class="text-center">{{category_name}}{{#unless category_active}}<div class="small text-danger">
+                            Inactive</div>{{/unless}}</td>
+                    <td class="text-center">{{unit}}</td>
+                    <td class="text-center"><time data-mr-date datetime="{{submitted_iso}}">{{submitted_iso}}</time>
+                    </td>
+                    <td class="text-center"><span class="badge {{badge}}">{{status}}</span></td>
+                    <td>
+                        {{#if pending}}
+                        {{#if ../admin}}
+                        <form method="post" action="/material-requests/review" hx-boost="false" data-mr-confirm-review>
+                            <input type="hidden" name="request_id" value="{{request_id}}">
+                            <label class="visually-hidden" for="note-{{request_id}}">Review note</label><textarea
+                                id="note-{{request_id}}" name="review_note" class="form-control form-control-sm mb-2"
+                                rows="2" maxlength="500" placeholder="Reason required for rejection"></textarea>
+                            <div class="d-flex flex-wrap justify-content-center gap-2"><button type="submit"
+                                    name="decision" value="approve" class="btn btn-sm btn-outline-success text-nowrap"
+                                    {{#unless canApprove}}disabled{{/unless}}><i
+                                        class="bi bi-check-lg me-1"></i>Approve</button><button type="submit"
+                                    name="decision" value="reject" class="btn btn-sm btn-outline-danger text-nowrap"><i
+                                        class="bi bi-x-lg me-1"></i>Reject</button></div>
+                        </form>
+                        {{else}}
+                        <form method="post" action="/supplier/material-requests/withdraw" hx-boost="false"
+                            data-mr-confirm-withdraw class="text-center"><input type="hidden" name="request_id"
+                                value="{{request_id}}"><button class="btn btn-sm btn-outline-secondary text-nowrap"
+                                type="submit">Withdraw</button></form>
+                        {{/if}}
+                        {{else}}
+                        {{#if approved}}<div>Material ID: <span class="text-danger">{{approved_material_id}}</span>
+                        </div>{{#unless ../admin}}<a class="btn btn-sm btn-outline-primary text-nowrap mt-1"
+                            href="/supplier/storefront?tab=catalog&amp;search={{approved_material_id}}">Find in
+                            Catalog</a>{{/unless}}{{/if}}
+                        {{#if review_note}}<div class="small mt-1" style="white-space:pre-wrap">{{review_note}}</div>
+                        {{/if}}
+                        {{#if resolved_iso}}<div class="small text-muted"><time data-mr-date
+                                datetime="{{resolved_iso}}">{{resolved_iso}}</time></div>{{/if}}
+                        {{/if}}
+                    </td>
+                </tr>
+                {{else}}<tr>
+                    <td colspan="{{#if admin}}7{{else}}6{{/if}}" class="text-center text-muted py-4">No material
+                        requests found.</td>
+                </tr>{{/each}}
+            </tbody>
+        </table>
+    </div>
+    <div class="row align-items-center g-2 mt-2 mb-4">
+        <div class="col-lg-3 d-none d-lg-block"></div>
+        <div class="col-lg-6">{{> partials/pagination pagination target="#main" swap="innerHTML" pushUrl="true"}}</div>
+        <div class="col-lg-3 text-center text-lg-end small text-muted">Showing
+            {{pagination.startRecord}}–{{pagination.endRecord}} of {{pagination.total}} requests</div>
+    </div>
+</section>
