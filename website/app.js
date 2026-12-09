@@ -129,6 +129,12 @@ app.use(auth.loadUser);
 app.use(authRoutes);
 
 
+// Public website pages.
+// Registered before authentication requirements.
+
+app.use(require('./routes/public-website'));
+
+
 // All subsequent pages require authentication.
 
 const accountSecurity =
@@ -194,7 +200,14 @@ const dashboard = require('./routes/dashboard');
 dashboard.connection = connection;
 
 
-app.get('/', (req, res, next) => {
+app.use('/dashboard', (req, res, next) => {
+
+    if (
+        !['GET', 'HEAD'].includes(req.method) ||
+        req.path !== '/'
+    ) {
+        return next();
+    }
 
     if (req.get('HX-Request')) {
 
@@ -206,7 +219,7 @@ app.get('/', (req, res, next) => {
 
             title: 'DISupplier - Procurement Management System',
 
-            where: '/'
+            where: '/dashboard'
 
         });
 
