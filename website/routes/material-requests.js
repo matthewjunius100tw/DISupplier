@@ -82,7 +82,9 @@ supplierRouter.post('/submit',mutate(false,async(c,actor,b)=>{
     if(await duplicateMaterial(c,r))return 'duplicate';
     const [existing]=await c.execute('SELECT request_id FROM material_requests WHERE supplier_id=? AND category_id=? AND material_name=? AND unit=? AND COALESCE(specification,\'\')=? AND status=\'Pending\' LIMIT 1 FOR UPDATE',[actor.supplier_id,r.category_id,r.material_name,r.unit,r.specification]);
     if(existing.length)return 'pending';
-    await c.execute('INSERT INTO material_requests (request_id,supplier_id,category_id,material_name,unit,specification,submitted_at) VALUES (?,?,?,?,?,?,UTC_TIMESTAMP())',[randomUUID(),actor.supplier_id,r.category_id,r.material_name,r.unit,r.specification||null]);return 'submitted';
+    const requestId=randomUUID();
+    await c.execute('INSERT INTO material_requests (request_id,supplier_id,category_id,material_name,unit,specification,submitted_at) VALUES (?,?,?,?,?,?,UTC_TIMESTAMP())',[requestId,actor.supplier_id,r.category_id,r.material_name,r.unit,r.specification||null]);
+    await require('../services/notifications').materialRequest(c,'material_request_submitted',requestId);return 'submitted';
 }));
 supplierRouter.post('/withdraw',mutate(false,async(c,actor,b)=>{
     if(!validId(b.request_id))return 'invalid';
@@ -95,7 +97,8 @@ adminRouter.post('/review',mutate(true,async(c,actor,b)=>{
     const [rows]=await c.execute('SELECT request_id,supplier_id,category_id,material_name,unit,specification,status FROM material_requests WHERE request_id=? FOR UPDATE',[b.request_id]);
     const r=rows[0];if(!r||r.status!=='Pending')return 'closed';
     if(b.decision==='reject'){
-        await c.execute("UPDATE material_requests SET status='Rejected',review_note=?,reviewed_by=?,resolved_at=UTC_TIMESTAMP() WHERE request_id=? AND status='Pending'",[note,actor.user_id,r.request_id]);return 'rejected';
+        await c.execute("UPDATE material_requests SET status='Rejected',review_note=?,reviewed_by=?,resolved_at=UTC_TIMESTAMP() WHERE request_id=? AND status='Pending'",[note,actor.user_id,r.request_id]);
+        await require('../services/notifications').materialRequest(c,'material_request_rejected',r.request_id);return 'rejected';
     }
     const [sup]=await c.execute('SELECT supplier_id FROM suppliers WHERE supplier_id=? AND is_active=1 FOR UPDATE',[r.supplier_id]);
     if(!sup.length)return 'closed';
@@ -106,6 +109,7 @@ adminRouter.post('/review',mutate(true,async(c,actor,b)=>{
     await c.execute('INSERT INTO materials (material_id,category_id,material_name,specification,unit,is_active) VALUES (?,?,?,?,?,1)',[id,r.category_id,r.material_name,r.specification||null,r.unit]);
     const [updated]=await c.execute("UPDATE material_requests SET status='Approved',approved_material_id=?,review_note=?,reviewed_by=?,resolved_at=UTC_TIMESTAMP() WHERE request_id=? AND status='Pending'",[id,note||null,actor.user_id,r.request_id]);
     if(updated.affectedRows!==1)throw security.businessError(409,'Request already resolved.');
+    await require('../services/notifications').materialRequest(c,'material_request_approved',r.request_id);
     return 'approved';
 }));
 module.exports={supplierRouter,adminRouter};

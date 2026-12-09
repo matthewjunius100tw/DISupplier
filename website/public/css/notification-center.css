@@ -1,0 +1,24 @@
+
+/* Notification Center: scoped to the authenticated workspace. */
+.workspace-navbar .workspace-notifications { flex-shrink: 0; margin-left: 8px; }
+.workspace-navbar .notice-bell { position:relative; color:#c4d5e4; padding:8px 12px; white-space:nowrap; }
+.workspace-navbar .notice-bell:hover { color:#fff; }
+.notice-count { position:absolute; top:0; right:0; font-size:10px; }
+.notice-count[hidden] { display:none !important; }
+.workspace-navbar .notice-menu { width:min(370px,90vw); padding:8px; }
+.notice-list { max-height: min(420px,65vh); overflow-y:auto; }
+.notice-item { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid #dee5eb; background:#fff; color:#252a30; padding:10px; }
+.notice-item:hover, .notice-item:focus-visible { background:#eaf5fc; }
+.notice-unread { background:#eef6fc; border-left:3px solid #1769aa; }
+@media (min-width:1400px) and (max-width:1699.98px) {
+    .workspace-navbar .workspace-menu { gap:3px; }
+    .workspace-navbar .workspace-menu > .nav-item > .nav-link > i { display:none; }
+    .workspace-navbar .workspace-account-name { max-width:105px; }
+}
+@media (max-width:1399.98px) {
+    .workspace-navbar .navbar-collapse { padding-top:12px; padding-bottom:8px; max-height:calc(100dvh - 68px); overflow-y:auto; }
+    .workspace-navbar .workspace-notifications { margin-left:0; }
+    .workspace-navbar .notice-bell { display:flex; align-items:center; }
+    .workspace-navbar .notice-menu { position:static; max-width:100%; }
+    .workspace-navbar .workspace-account { margin-left:0; }
+}

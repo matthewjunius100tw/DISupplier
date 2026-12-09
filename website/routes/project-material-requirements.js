@@ -759,18 +759,24 @@ router.post('/', async (req, res) => {
               AND pa.project_id = ?
         `;
 
-        const [result] = await db().execute(
-            SQL,
-            [
-                requirementId,
-                requirement.required_quantity,
-                requirement.required_date,
-                requirement.notes || null,
-                requirement.material_id,
-                requirement.activity_id,
-                projectId
-            ]
-        );
+        const result = await require('../utils/account-security').withTransaction(async connection => {
+            const [inserted] = await connection.execute(
+                SQL,
+                [
+                    requirementId,
+                    requirement.required_quantity,
+                    requirement.required_date,
+                    requirement.notes || null,
+                    requirement.material_id,
+                    requirement.activity_id,
+                    projectId
+                ]
+            );
+            if (inserted.affectedRows === 1) {
+                await require('../services/notifications').requirement(connection, requirementId);
+            }
+            return inserted;
+        });
 
         if (result.affectedRows !== 1) {
             return sendMessage(

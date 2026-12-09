@@ -658,6 +658,7 @@ router.post('/', async (req, res) => {
             evaluation.comments || null
         ]);
 
+        await require('../services/notifications').purchaseOrder(connection, 'evaluation_created', evaluation.purchase_order_id);
         await connection.commit();
 
         sendSuccess(res, 'Supplier evaluation for ' + order.po_number + ' saved!');

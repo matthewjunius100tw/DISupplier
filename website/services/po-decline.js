@@ -51,6 +51,7 @@ async function declineOrder(c, actor, poId, reason) {
     const [result] = await c.execute(`UPDATE purchase_orders SET status_id=? WHERE purchase_order_id=? AND supplier_id=? AND status_id=?`,
         [target[0].status_id, poId, actor.supplier_id, orders[0].status_id]);
     if (result.affectedRows !== 1) throw Error('Concurrent status change; transaction rolled back.');
+    await require('./notifications').purchaseOrder(c, 'po_declined', poId);
     return 'declined';
 }
 module.exports = declineOrder;

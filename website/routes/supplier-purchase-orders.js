@@ -79,6 +79,7 @@ async function confirmOrder(c,actor,poId){
     const [result]=await c.execute('UPDATE purchase_orders SET status_id=? WHERE purchase_order_id=? AND supplier_id=? AND status_id=?',[target[0].status_id,poId,actor.supplier_id,orders[0].status_id]);
     if(result.affectedRows!==1)throw new Error('Concurrent purchase order status update.');
     // Existing history trigger records the change. Stock was reserved at issuance; no inventory write.
+    await require('../services/notifications').purchaseOrder(c, 'po_confirmed', poId);
     return 'confirmed';
 }
 router.post('/confirm',async(req,res)=>{

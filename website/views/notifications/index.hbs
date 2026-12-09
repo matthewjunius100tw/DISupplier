@@ -1,0 +1,46 @@
+<section class="py-4" id="notification-history" hx-boost="false">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+        <div>
+            <h2 class="mb-1"><i class="bi bi-bell me-2"></i>Notifications</h2>
+            <p class="text-muted mb-0">{{unread}} unread &middot; Notifications record events when they occur. Open the
+                relevant module to see the current status.</p>
+        </div>
+        <form method="post" action="/notifications/read-all" hx-boost="false"><button class="btn btn-outline-primary"
+                type="submit"><i class="bi bi-check2-all me-1"></i>Mark all as read</button></form>
+    </div>
+    <div class="d-flex gap-2 mb-3">
+        <a href="/notifications?filter=all"
+            class="btn btn-sm {{#if unreadOnly}}btn-outline-secondary{{else}}btn-primary{{/if}}">All</a>
+        <a href="/notifications?filter=unread"
+            class="btn btn-sm {{#if unreadOnly}}btn-primary{{else}}btn-outline-secondary{{/if}}">Unread</a>
+    </div>
+    <div class="list-group shadow-sm mb-3">
+        {{#each rows}}
+        <div class="list-group-item p-3 {{#if unread}}notice-unread{{/if}}">
+            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start">
+                <div class="flex-grow-1 text-break">
+                    <div class="fw-semibold">{{title}} {{#if unread}}<span class="badge bg-primary">Unread</span>{{/if}}
+                    </div>
+                    <div>{{message}}</div><small class="text-muted"><time class="notice-time"
+                            datetime="{{created_iso}}">{{created_iso}}</time></small>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    {{#if unread}}<form method="post" action="/notifications/read" hx-boost="false"><input type="hidden"
+                            name="notification_id" value="{{notification_id}}"><button type="submit"
+                            class="btn btn-outline-secondary btn-sm">Mark as read</button></form>{{/if}}
+                    <form method="post" action="/notifications/read" hx-boost="false"><input type="hidden"
+                            name="notification_id" value="{{notification_id}}"><input type="hidden" name="open"
+                            value="1"><button type="submit" class="btn btn-outline-primary btn-sm">Open module <i
+                                class="bi bi-arrow-right"></i></button></form>
+                </div>
+            </div>
+        </div>
+        {{else}}<div class="list-group-item py-4 text-center text-muted">No notifications found.</div>{{/each}}
+    </div>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex gap-2">{{#if hasPrevious}}<a class="btn btn-outline-secondary btn-sm"
+                href="{{previousUrl}}">Previous</a>{{/if}}{{#if hasNext}}<a class="btn btn-outline-secondary btn-sm"
+                href="{{nextUrl}}">Next</a>{{/if}}</div>
+        <small class="text-muted">Page {{page}} of {{last}} &middot; {{total}} notifications</small>
+    </div>
+</section>
