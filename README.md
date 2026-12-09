@@ -280,6 +280,10 @@ docker exec disupplier-mysql sh -c "mysql -uroot -p<ROOT_PASSWORD> < /tmp/etl.sq
 | 3 | `2026-12-01_purchase_order_numbering_and_history.sql` | PO numbers and PO status history |
 | 4 | `2026-12-01_delivery_management.sql` | Delivery items and historical deliveries (takes 1–2 minutes) |
 | 5 | `2026-12-06_marketplace_inventory_and_draft_po.sql` | Supplier stock, listing prices, Draft POs without a supplier |
+| 6 | `2026-12-07_account_architecture.sql` | Platform Admin and Company Admin roles |
+| 7 | `2026-12-08_employee_account_standardization.sql` | Demo emails use the company code (`company1` = C0001) |
+| 8 | `2026-12-08_password_management.sql` | Password management and login sessions (**run only once**) |
+| 9 | `2026-12-08_platform_admin_account.sql` | The Platform Admin demo account |
 
 ```powershell
 cd website
@@ -293,6 +297,10 @@ Run-Migration 2026-11-30_project_code.sql
 Run-Migration 2026-12-01_purchase_order_numbering_and_history.sql
 Run-Migration 2026-12-01_delivery_management.sql
 Run-Migration 2026-12-06_marketplace_inventory_and_draft_po.sql
+Run-Migration 2026-12-07_account_architecture.sql
+Run-Migration 2026-12-08_employee_account_standardization.sql
+Run-Migration 2026-12-08_password_management.sql
+Run-Migration 2026-12-08_platform_admin_account.sql
 ```
 
 #### 4. Configure and start the website
@@ -317,11 +325,15 @@ When the terminal shows `Successfully connected to DISupplier database!`, open *
 
 #### 5. Demo accounts
 All demo accounts use the password `Demo123!`.
-Every company has 8 employees: `employee<N>.company<C>@example.com` (N = 1–8, C = 1–10).
+
+**Platform Admin** (manages every company): `admin.platform@example.com`
+
+Every company has 8 employees: `employee<N>.company<C>@example.com`, where N = 1–8 and C is the number of the company code (`company1` = C0001, ..., `company10` = C0010).
+Company accounts only see the data of their own company.
 
 | Employees | Role | Example |
 | --------- | ---- | ------- |
-| 1, 2 | Administrator | `employee1.company1@example.com` |
+| 1, 2 | Company Admin | `employee1.company1@example.com` |
 | 3, 4 | Project Manager | `employee3.company1@example.com` |
 | 5, 6 | Site Engineer | `employee5.company1@example.com` |
 | 7, 8 | Procurement Officer | `employee7.company1@example.com` |
@@ -334,3 +346,4 @@ Every company has 8 employees: `employee<N>.company<C>@example.com` (N = 1–8, 
 | A page shows `Cannot GET /...` | The server is still running old code. Press `Ctrl + C` and run `node app.js` again (also after pulling or switching branches) |
 | `listen EADDRINUSE` / `EACCES` on port 80 | Another program is using port 80. Stop it, then start the website again |
 | Marketplace fails to load, or "Proceed to PO" fails | A migration is missing. Run the migrations in step 3 |
+| Cannot sign in as `admin.platform@example.com` | Run migrations 6–9 in step 3 |
