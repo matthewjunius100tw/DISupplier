@@ -1,14 +1,17 @@
+<nav class="navbar navbar-expand-xl navbar-dark workspace-navbar" hx-boost:inherited="true" hx-target:inherited="#main">
 
-<nav class="navbar navbar-expand-lg navbar-dark" style="background-color: var(--di-navy);" hx-boost:inherited="true"
-    hx-target:inherited="#main">
+    <div class="container-fluid workspace-navbar-inner">
 
-    <div class="container-fluid px-4">
+        <!-- DISupplier Brand -->
+        <a class="navbar-brand workspace-brand" href="/dashboard">
 
-        <a class="navbar-brand" href="/dashboard">
-            <i class="bi bi-house-door-fill"></i>
-            Home
+            <img src="/images/disupplier-logo.png" alt="DISupplier Logo" class="workspace-brand-logo">
+
+            <span>DISupplier</span>
+
         </a>
 
+        <!-- Responsive Navigation Toggle -->
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent"
             aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
 
@@ -18,62 +21,116 @@
 
         <div class="collapse navbar-collapse" id="navbarContent">
 
-            <ul class="navbar-nav me-auto gap-lg-2">
+            <ul class="navbar-nav me-auto workspace-menu">
+
+                <!-- Home -->
+                <li class="nav-item">
+
+                    <a class="nav-link" href="/dashboard">
+                        <i class="bi bi-house-door-fill me-2"></i>Home
+                    </a>
+
+                </li>
+
+
+                <!-- ==========================================
+                     SUPPLIER NAVIGATION
+                =========================================== -->
 
                 {{#if currentUser.is_supplier}}
+
+                <!-- My Storefront -->
                 <li class="nav-item">
-                    <a class="nav-link" href="/supplier/storefront"><i class="bi bi-shop me-2"></i>My Storefront</a>
+
+                    <a class="nav-link" href="/supplier/storefront">
+                        <i class="bi bi-shop me-2"></i>My Storefront
+                    </a>
+
                 </li>
+
+                <!-- Purchase Orders -->
                 <li class="nav-item">
-                    <a class="nav-link" href="/supplier/purchase-orders"><i class="bi bi-cart-check me-2"></i>Purchase Orders</a>
+
+                    <a class="nav-link" href="/supplier/purchase-orders">
+                        <i class="bi bi-cart-check me-2"></i>Purchase Orders
+                    </a>
+
                 </li>
+
+                <!-- Deliveries -->
                 <li class="nav-item">
-                    <a class="nav-link" href="/supplier/deliveries"><i class="bi bi-truck me-2"></i>Deliveries</a>
+
+                    <a class="nav-link" href="/supplier/deliveries">
+                        <i class="bi bi-truck me-2"></i>Deliveries
+                    </a>
+
                 </li>
+
+                <!-- Performance -->
                 <li class="nav-item">
-                    <a class="nav-link" href="/supplier/performance"><i class="bi bi-graph-up me-2"></i>Performance</a>
+
+                    <a class="nav-link" href="/supplier/performance">
+                        <i class="bi bi-graph-up me-2"></i>Performance
+                    </a>
+
                 </li>
+
+                <!-- Company Profile -->
                 <li class="nav-item">
-                    <a class="nav-link" href="/supplier/company-profile"><i class="bi bi-building me-2"></i>Company Profile</a>
+
+                    <a class="nav-link" href="/supplier/company-profile">
+                        <i class="bi bi-building me-2"></i>Company Profile
+                    </a>
+
                 </li>
+
                 {{/if}}
+
+
+                <!-- ==========================================
+                     PLATFORM AND CONSTRUCTION COMPANY
+                     NAVIGATION
+                =========================================== -->
+
                 {{#unless currentUser.is_supplier}}
-                <!-- Links follow the role partition (utils/permissions.js) -->
+
                 <!-- Companies -->
                 {{#if can.companies.view}}
+
                 <li class="nav-item">
 
                     <a class="nav-link" href="/companies">
-
                         <i class="bi bi-buildings me-2"></i>Companies
-
                     </a>
 
                 </li>
+
                 {{/if}}
 
+
+                <!-- Users -->
                 {{#if can.users.view}}
+
                 <li class="nav-item">
 
                     <a class="nav-link" href="/users">
-
                         <i class="bi bi-people me-2"></i>Users
-
                     </a>
 
                 </li>
+
                 {{/if}}
+
 
                 <!-- Projects -->
                 <li class="nav-item">
 
                     <a class="nav-link" href="/projects">
-
                         <i class="bi bi-kanban me-2"></i>Projects
-
                     </a>
 
                 </li>
+
 
                 <!-- Materials -->
                 <li class="nav-item dropdown">
@@ -87,6 +144,7 @@
 
                     <ul class="dropdown-menu">
 
+                        <!-- Material Categories -->
                         <li>
 
                             <a class="dropdown-item" href="/material-categories">
@@ -99,6 +157,7 @@
 
                         </li>
 
+                        <!-- Material List -->
                         <li>
 
                             <a class="dropdown-item" href="/materials">
@@ -111,114 +170,170 @@
 
                         </li>
 
+                        <!-- Material Requests -->
                         {{#if can.materialRequests.view}}
-                        <li><a class="dropdown-item" href="/material-requests"><i class="bi bi-clipboard-check me-2"></i>Material Requests</a></li>
+
+                        <li>
+
+                            <a class="dropdown-item" href="/material-requests">
+
+                                <i class="bi bi-clipboard-check me-2"></i>
+
+                                Material Requests
+
+                            </a>
+
+                        </li>
+
                         {{/if}}
 
                     </ul>
 
                 </li>
 
+
                 <!-- Suppliers -->
                 <li class="nav-item">
 
                     <a class="nav-link" href="/suppliers">
-
                         <i class="bi bi-truck me-2"></i>Suppliers
-
                     </a>
 
                 </li>
+
 
                 <!-- Marketplace -->
                 <li class="nav-item">
 
                     <a class="nav-link" href="/marketplace">
-
                         <i class="bi bi-shop me-2"></i>Marketplace
-
                     </a>
 
                 </li>
+
 
                 <!-- Procurement -->
                 <li class="nav-item">
 
                     <a class="nav-link" href="/procurement">
-
                         <i class="bi bi-cart-check me-2"></i>Procurement
-
                     </a>
 
                 </li>
 
-                <!-- Deliveries: delivery records and goods receiving -->
+
+                <!-- Deliveries -->
                 <li class="nav-item dropdown">
 
                     <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
                         aria-expanded="false">
+
                         <i class="bi bi-truck-front me-2"></i>Deliveries
+
                     </a>
 
                     <ul class="dropdown-menu">
 
+                        <!-- Delivery Records -->
                         <li>
+
                             <a class="dropdown-item" href="/deliveries">
+
                                 <i class="bi bi-truck me-2"></i>
+
                                 Delivery Records
+
                             </a>
+
                         </li>
 
+                        <!-- Goods Receiving -->
                         <li>
+
                             <a class="dropdown-item" href="/receiving">
+
                                 <i class="bi bi-box-arrow-in-down me-2"></i>
+
                                 Goods Receiving
+
                             </a>
+
                         </li>
 
                     </ul>
 
                 </li>
 
+
                 <!-- Supplier Evaluation -->
                 <li class="nav-item">
 
                     <a class="nav-link" href="/evaluations">
-
                         <i class="bi bi-clipboard-data me-2"></i>Supplier Evaluation
-
                     </a>
 
                 </li>
 
                 {{/unless}}
+
             </ul>
 
-            <!-- Signed-in User: name, role and Logout -->
+
+            <!-- ==========================================
+                 SIGNED-IN USER ACCOUNT
+            =========================================== -->
+
             {{#if currentUser}}
-            <ul class="navbar-nav">
+
+            <ul class="navbar-nav workspace-account">
+
                 <li class="nav-item dropdown">
 
-                    <a class="nav-link dropdown-toggle text-nowrap" href="#" role="button" data-bs-toggle="dropdown"
-                        aria-expanded="false">
-                        <i class="bi bi-person-circle me-1"></i>{{#if currentUser.is_supplier}}{{currentUser.supplier_name}}{{else}}{{currentUser.first_name}}{{/if}}
+                    <a class="nav-link dropdown-toggle workspace-account-toggle" href="#" role="button"
+                        data-bs-toggle="dropdown" aria-expanded="false">
+
+                        <i class="bi bi-person-circle"></i>
+
+                        <span class="workspace-account-name">
+
+                            {{#if currentUser.is_supplier}}
+                            {{currentUser.supplier_name}}
+                            {{else}}
+                            {{currentUser.first_name}}
+                            {{/if}}
+
+                        </span>
+
                     </a>
 
                     <ul class="dropdown-menu dropdown-menu-end">
 
+                        <!-- Account Information -->
                         <li class="px-3 py-2">
-                            <div class="fw-semibold">{{currentUser.full_name}}</div>
-                            <div class="small text-muted">{{currentUser.email}}</div>
-                            <span class="badge bg-secondary mt-1">{{currentUser.role_name}}</span>
+
+                            <div class="fw-semibold">
+                                {{currentUser.full_name}}
+                            </div>
+
+                            <div class="small text-muted">
+                                {{currentUser.email}}
+                            </div>
+
+                            <span class="badge bg-secondary mt-1">
+                                {{currentUser.role_name}}
+                            </span>
+
                         </li>
 
-                        <li><hr class="dropdown-divider"></li>
-
                         <li>
-                            <!-- hx-boost="false": a normal form post, so the whole page goes to /login -->
-                            <a class="dropdown-item"
-                                href="/account/settings"
-                                hx-boost="false">
+                            <hr class="dropdown-divider">
+                        </li>
+
+
+                        <!-- Account Settings -->
+                        <li>
+
+                            <a class="dropdown-item" href="/account/settings" hx-boost="false">
 
                                 <i class="bi bi-gear me-2"></i>
 
@@ -226,17 +341,30 @@
 
                             </a>
 
+                        </li>
+
+
+                        <!-- Logout -->
+                        <li>
+
                             <form method="post" action="/logout" hx-boost="false" class="m-0">
+
                                 <button type="submit" class="dropdown-item">
+
                                     <i class="bi bi-box-arrow-right me-2"></i>Logout
+
                                 </button>
+
                             </form>
+
                         </li>
 
                     </ul>
 
                 </li>
+
             </ul>
+
             {{/if}}
 
         </div>

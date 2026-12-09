@@ -5,6 +5,7 @@ const router = express.Router();
 const permissions = require('../utils/permissions');
 const mysqlPromise = require('mysql2/promise');
 const config = require('../config');
+const { attachOrderItems } = require('../utils/evaluation-order-items');
 
 const evaluationPool = mysqlPromise.createPool({
     ...config.db,
@@ -194,11 +195,12 @@ async function queryOrders(extraSQL, params, user) {
         params
     );
 
+    const scope = companyScope(user);
+    await attachOrderItems(router.connection.promise(), rows, scope.sql, scope.params);
+
     rows.forEach((row) => {
 
-        row.order_value = Number(row.order_value).toLocaleString('en-US', {
-            maximumFractionDigits: 0
-        });
+        row.order_value = row.ordered_items.length ? row.ordered_total : '—';
 
         if (row.evaluation_id) {
 

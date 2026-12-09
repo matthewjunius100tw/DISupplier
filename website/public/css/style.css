@@ -1396,3 +1396,422 @@ body {
     }
 
 }
+
+
+/* ==========================================
+   AUTHENTICATED WEBSITE LAYOUT
+========================================== */
+
+html.workspace-document {
+    scroll-padding-top: 84px;
+}
+
+body.workspace-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+body.workspace-page>#main {
+    flex: 1 0 auto;
+}
+
+
+/* ==========================================
+   COMBINED STICKY HEADER AND NAVBAR
+========================================== */
+
+.workspace-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+
+    min-height: 68px;
+    padding: 8px 0;
+
+    background-color: #0a1d2c;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+
+    font-family: Aptos, "Segoe UI", Arial, sans-serif;
+}
+
+.workspace-navbar-inner {
+    padding-left: 20px;
+    padding-right: 20px;
+}
+
+
+/* DISupplier Brand */
+
+.workspace-navbar .workspace-brand {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+
+    gap: 8px;
+    padding: 0;
+    margin-right: 20px;
+
+    color: #ffffff;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.workspace-navbar .workspace-brand:hover {
+    color: #ffffff;
+}
+
+.workspace-brand-logo {
+    display: block;
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+}
+
+
+/* Navigation Menus */
+
+.workspace-navbar .workspace-menu {
+    gap: 0;
+}
+
+.workspace-navbar .navbar-nav>.nav-item>.nav-link {
+    padding: 10px 7px;
+
+    color: #c4d5e4;
+    font-size: 15px;
+    font-weight: 500;
+
+    white-space: nowrap;
+    border-radius: 5px;
+
+    transition:
+        color 0.15s ease,
+        background-color 0.15s ease;
+}
+
+.workspace-navbar .navbar-nav>.nav-item>.nav-link:hover,
+.workspace-navbar .navbar-nav>.nav-item>.nav-link:focus-visible {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+.workspace-navbar .navbar-nav>.nav-item>.nav-link.active {
+    color: #53c5ff;
+}
+
+.workspace-navbar .workspace-menu>.nav-item>.nav-link>i {
+    font-size: 15px;
+    margin-right: 5px !important;
+}
+
+
+/* Dropdown Menus */
+
+.workspace-navbar .dropdown-menu {
+    padding: 6px;
+    border: 1px solid #dce5ed;
+    border-radius: 8px;
+
+    font-family: Aptos, "Segoe UI", Arial, sans-serif;
+    font-size: 14px;
+
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.workspace-navbar .dropdown-item {
+    padding: 9px 12px;
+    border-radius: 5px;
+}
+
+.workspace-navbar .dropdown-item:hover {
+    color: #102a43;
+    background-color: #eaf5fc;
+}
+
+
+/* Account Dropdown */
+
+.workspace-navbar .workspace-account {
+    flex-shrink: 0;
+    margin-left: 10px;
+}
+
+.workspace-navbar .workspace-account-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.workspace-account-name {
+    display: block;
+
+    max-width: 130px;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.workspace-navbar .workspace-account .dropdown-menu {
+    min-width: 240px;
+    max-width: min(320px, 90vw);
+    overflow-wrap: anywhere;
+}
+
+
+/* Keep All Desktop Navigation in One Row */
+
+@media (min-width: 1200px) {
+
+    .workspace-navbar {
+        flex-wrap: nowrap;
+    }
+
+    .workspace-navbar .workspace-navbar-inner {
+        flex-wrap: nowrap;
+    }
+
+    .workspace-navbar .navbar-collapse {
+        flex-wrap: nowrap;
+        align-items: center;
+        min-width: 0;
+    }
+
+    .workspace-navbar .navbar-nav {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        flex-shrink: 0;
+    }
+
+    .workspace-navbar .navbar-nav>.nav-item {
+        flex-shrink: 0;
+    }
+}
+
+
+/* Compact Navigation for Smaller Desktop Screens */
+
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+
+    .workspace-navbar-inner {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .workspace-navbar .workspace-brand {
+        font-size: 22px;
+        margin-right: 12px;
+    }
+
+    .workspace-brand-logo {
+        width: 42px;
+        height: 42px;
+    }
+
+    .workspace-navbar .navbar-nav>.nav-item>.nav-link {
+        font-size: 14px;
+        padding-left: 6px;
+        padding-right: 6px;
+    }
+
+    /* Preserve menu labels without wrapping */
+    .workspace-navbar .workspace-menu>.nav-item>.nav-link>i {
+        display: none;
+    }
+
+    .workspace-account-name {
+        max-width: 100px;
+    }
+}
+
+
+/* Tablet and Mobile Navigation */
+
+@media (max-width: 1199.98px) {
+
+    .workspace-navbar .navbar-collapse {
+        padding-top: 12px;
+        padding-bottom: 8px;
+
+        max-height: calc(100vh - 68px);
+        max-height: calc(100dvh - 68px);
+
+        overflow-y: auto;
+    }
+
+    .workspace-navbar .navbar-nav>.nav-item>.nav-link {
+        padding: 10px 12px;
+    }
+
+    .workspace-navbar .workspace-account {
+        margin-left: 0;
+        margin-top: 8px;
+        padding-top: 8px;
+
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .workspace-account-name {
+        max-width: 220px;
+    }
+
+    .workspace-navbar .dropdown-menu {
+        max-width: 100%;
+    }
+}
+
+
+/* ==========================================
+   COMPACT AUTHENTICATED FOOTER
+========================================== */
+
+.workspace-footer {
+    flex-shrink: 0;
+
+    background-color: #0a1d2c;
+    color: #c4d5e4;
+
+    padding: 14px 0;
+
+    border-top: 1px solid rgba(255, 255, 255, 0.10);
+
+    font-family: Aptos, "Segoe UI", Arial, sans-serif;
+}
+
+.workspace-footer-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 20px;
+}
+
+.workspace-footer-brand {
+    display: flex;
+    align-items: center;
+
+    gap: 12px;
+}
+
+.workspace-footer-logo {
+    display: block;
+
+    width: 88px;
+    height: 60px;
+
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.workspace-footer-title {
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+
+    margin-bottom: 3px;
+}
+
+.workspace-footer-tagline {
+    color: #b9cddd;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.workspace-footer-copyright {
+    color: #b9cddd;
+    font-size: 13px;
+    line-height: 1.7;
+    text-align: right;
+}
+
+
+/* Responsive Footer */
+
+@media (max-width: 767.98px) {
+
+    .workspace-footer-inner {
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .workspace-footer-brand {
+        justify-content: center;
+    }
+
+    .workspace-footer-copyright {
+        text-align: center;
+    }
+
+    .workspace-footer-logo {
+        width: 70px;
+        height: 50px;
+    }
+}
+
+
+/* ==========================================
+   GLOBAL NOTIFICATIONS BELOW STICKY NAVBAR
+========================================== */
+
+.workspace-page #global-alert {
+    top: 68px !important;
+}
+
+/* ==========================================
+   NAVBAR SPACING REFINEMENT
+========================================== */
+
+@media (min-width: 1400px) {
+
+    .workspace-navbar .workspace-navbar-inner {
+        padding-left: 30px;
+        padding-right: 30px;
+    }
+
+    .workspace-navbar .workspace-brand {
+        margin-right: 32px;
+    }
+
+    .workspace-navbar .workspace-menu {
+        gap: 10px;
+    }
+
+    .workspace-navbar .workspace-menu>.nav-item>.nav-link {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .workspace-navbar .workspace-menu>.nav-item>.nav-link>i {
+        margin-right: 7px !important;
+    }
+
+    .workspace-navbar .workspace-account {
+        margin-left: 20px;
+    }
+}
+
+/* Prevent excessive spacing on medium desktop screens */
+
+@media (min-width: 1400px) and (max-width: 1699.98px) {
+
+    .workspace-navbar .workspace-menu {
+        gap: 3px;
+    }
+
+    .workspace-navbar .workspace-brand {
+        margin-right: 16px;
+    }
+
+    .workspace-navbar .workspace-menu>.nav-item>.nav-link {
+        padding-left: 6px;
+        padding-right: 6px;
+    }
+}
