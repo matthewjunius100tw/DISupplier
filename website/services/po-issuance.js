@@ -517,6 +517,8 @@ async function issuePurchaseOrder(connection, order, item, listing) {
         );
     }
 
+    await require('./notifications').purchaseOrder(connection, 'po_issued', order.purchase_order_id);
+
     // Existing MySQL trigger automatically records
     // the Issued status in purchase_order_status_history.
 }

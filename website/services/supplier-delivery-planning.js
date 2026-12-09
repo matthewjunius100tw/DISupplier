@@ -39,6 +39,7 @@ async function change(c,actor,action,b){
         const target=await statusId(c,'In Transit');
         await c.execute('UPDATE deliveries SET status_id=? WHERE delivery_id=?',[target,deliveryId]);
         await c.execute('UPDATE supplier_delivery_plans SET dispatched_at=UTC_TIMESTAMP(), dispatched_on=CURDATE() WHERE delivery_id=?',[deliveryId]);
+        await require('./notifications').purchaseOrder(c, 'delivery_dispatched', poId, plan.delivery_number);
         return 'dispatched';
     }
     const q=milli(b.planned_quantity),date=b.scheduled_date,note=typeof b.supplier_note==='string'?b.supplier_note.trim():'';
@@ -57,6 +58,7 @@ async function change(c,actor,action,b){
     const d=randomUUID(),target=await statusId(c,'Scheduled');
     await c.execute(`INSERT INTO deliveries (delivery_id,purchase_order_id,status_id,received_by,delivery_number,scheduled_date,actual_arrival_at,received_at,notes) VALUES (?,?,?,NULL,?,?,NULL,NULL,NULL)`,[d,poId,target,number,date]);
     await c.execute(`INSERT INTO supplier_delivery_plans (delivery_id,po_item_id,planned_quantity,supplier_note,created_by) VALUES (?,?,?,?,?)`,[d,item.po_item_id,b.planned_quantity,note||null,actor.user_id]);
+    await require('./notifications').purchaseOrder(c, 'delivery_scheduled', poId, number+' scheduled for '+date);
     return 'scheduled';
 }
 module.exports={change,openShipments,statusId,milli,validDate,isSupplier};

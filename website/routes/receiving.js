@@ -938,6 +938,12 @@ router.post('/:id/deliveries', auth.allow('receiving', 'recordDelivery'), async 
             `, [purchase_order_id]);
         }
 
+        const notifications = require('../services/notifications');
+        await notifications.purchaseOrder(connection, 'delivery_received', purchase_order_id, delivery_number);
+        if (fullyReceived) {
+            await notifications.purchaseOrder(connection, 'po_completed_supplier', purchase_order_id);
+            await notifications.purchaseOrder(connection, 'po_completed_company', purchase_order_id);
+        }
         await connection.commit();
 
         sendSuccess(res, fullyReceived

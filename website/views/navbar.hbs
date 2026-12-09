@@ -1,4 +1,4 @@
-<nav class="navbar navbar-expand-xl navbar-dark workspace-navbar" hx-boost:inherited="true" hx-target:inherited="#main">
+<nav class="navbar navbar-expand-xxl navbar-dark workspace-navbar" hx-boost:inherited="true" hx-target:inherited="#main">
 
     <div class="container-fluid workspace-navbar-inner">
 
@@ -282,6 +282,25 @@
             <!-- ==========================================
                  SIGNED-IN USER ACCOUNT
             =========================================== -->
+
+            {{#if currentUser}}
+            {{#unless currentUser.must_change_password}}
+            <ul class="navbar-nav workspace-notifications" hx-boost="false">
+                <li class="nav-item dropdown" id="notice-dropdown">
+                    <button type="button" class="nav-link notice-bell" id="notice-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Notifications">
+                        <i class="bi bi-bell fs-5" aria-hidden="true"></i><span class="notice-count badge rounded-pill bg-danger" id="notice-count" hidden></span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end notice-menu" aria-labelledby="notice-toggle">
+                        <div class="d-flex justify-content-between align-items-center gap-2 px-2 py-2">
+                            <strong>Notifications</strong><button type="button" id="notice-read-all" class="btn btn-sm btn-link text-decoration-none p-0">Mark all as read</button>
+                        </div>
+                        <div id="notice-list" class="notice-list" aria-live="polite"><p class="text-muted small p-2 mb-0">No notifications loaded.</p></div>
+                        <a class="dropdown-item text-center mt-1" href="/notifications" hx-boost="false">View all notifications</a>
+                    </div>
+                </li>
+            </ul>
+            {{/unless}}
+            {{/if}}
 
             {{#if currentUser}}
 

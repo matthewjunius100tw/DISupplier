@@ -167,14 +167,14 @@ app.use((req, res, next) => {
             '/dashboard',
             '/account/settings',
             '/supplier/storefront',
-            '/supplier/material-requests', '/supplier/purchase-orders', '/supplier/deliveries', '/supplier/company-profile', '/supplier/performance'].includes(path)) ||
+            '/supplier/material-requests', '/supplier/purchase-orders', '/supplier/deliveries', '/supplier/company-profile', '/supplier/performance', '/notifications', '/notifications/summary'].includes(path)) ||
 
         (req.method === 'POST' && [
             '/account/password',
             '/supplier/storefront/add',
             '/supplier/storefront/update',
             '/supplier/storefront/remove',
-            '/supplier/material-requests/submit', '/supplier/material-requests/withdraw', '/supplier/purchase-orders/confirm', '/supplier/purchase-orders/decline', '/supplier/deliveries/schedule', '/supplier/deliveries/edit', '/supplier/deliveries/dispatch', '/supplier/deliveries/cancel', '/supplier/company-profile'
+            '/supplier/material-requests/submit', '/supplier/material-requests/withdraw', '/supplier/purchase-orders/confirm', '/supplier/purchase-orders/decline', '/supplier/deliveries/schedule', '/supplier/deliveries/edit', '/supplier/deliveries/dispatch', '/supplier/deliveries/cancel', '/supplier/company-profile', '/notifications/read', '/notifications/read-all'
         ].includes(path))
     ) {
         return next();
@@ -220,6 +220,9 @@ app.use(
 // HTMX workspace navigation routes.
 
 app.use(accountRoutes);
+
+// Notification Center: requires authenticated, password-changed accounts.
+app.use('/notifications', require('./routes/notifications'));
 
 
 /* ==========================================
