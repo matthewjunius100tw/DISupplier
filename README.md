@@ -246,6 +246,8 @@ Our relational database is strictly designed in **Third Normal Form (3NF)** to e
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 - The data files `companies.tsv`, `materials.tsv` and `transactions.tsv` in the `data/` folder (they are not in the repository — ask a team member)
 
+**Compatibility note:** The current locked dependencies require Node.js 22.23.5 or newer.
+
 #### 1. Create the MySQL container (first time only)
 Run in PowerShell from the repository folder. Replace `<ROOT_PASSWORD>` and `<USER_PASSWORD>` with passwords of your choice.
 
@@ -284,6 +286,12 @@ docker exec disupplier-mysql sh -c "mysql -uroot -p<ROOT_PASSWORD> < /tmp/etl.sq
 | 7 | `2026-12-08_employee_account_standardization.sql` | Demo emails use the company code (`company1` = C0001) |
 | 8 | `2026-12-08_password_management.sql` | Password management and login sessions (**run only once**) |
 | 9 | `2026-12-08_platform_admin_account.sql` | The Platform Admin demo account |
+| 10 | `2026-12-09_supplier_account_architecture.sql` | Supplier role and account architecture |
+| 11 | `2026-12-09_material_requests.sql` | Supplier material requests |
+| 12 | `2026-12-09_supplier_po_declines.sql` | PO decline and replacement workflow |
+| 13 | `2026-12-09_supplier_delivery_planning.sql` | Supplier delivery planning and dispatch |
+| 14 | `2026-12-09_notification_center.sql` | In-app notifications |
+| 15 | `2026-12-09_supplier_demo_accounts.sql` | Demo login accounts for the original 500 suppliers |
 
 ```powershell
 cd website
@@ -301,7 +309,15 @@ Run-Migration 2026-12-07_account_architecture.sql
 Run-Migration 2026-12-08_employee_account_standardization.sql
 Run-Migration 2026-12-08_password_management.sql
 Run-Migration 2026-12-08_platform_admin_account.sql
+Run-Migration 2026-12-09_supplier_account_architecture.sql
+Run-Migration 2026-12-09_material_requests.sql
+Run-Migration 2026-12-09_supplier_po_declines.sql
+Run-Migration 2026-12-09_supplier_delivery_planning.sql
+Run-Migration 2026-12-09_notification_center.sql
+Run-Migration 2026-12-09_supplier_demo_accounts.sql
 ```
+
+**Note:** For existing databases, back up first and run only missing migrations. Do not rerun ETL. Stop if a migration fails. Migration 15 is for local demonstrations only; a fresh setup with the original ETL dataset should report `READY`, 500 accounts created and 500 supplier accounts. If it reports `SKIPPED`, check the original dataset and `cleaned_companies` table.
 
 #### 4. Configure and start the website
 Create `website/.env` (it is not committed):
@@ -326,6 +342,8 @@ When the terminal shows `Successfully connected to DISupplier database!`, open *
 #### 5. Demo accounts
 All demo accounts use the password `Demo123!`.
 
+**Exception:** Supplier demo accounts use `Supplier123!` instead.
+
 **Platform Admin** (manages every company): `admin.platform@example.com`
 
 Every company has 8 employees: `employee<N>.company<C>@example.com`, where N = 1–8 and C is the number of the company code (`company1` = C0001, ..., `company10` = C0010).
@@ -338,6 +356,18 @@ Company accounts only see the data of their own company.
 | 5, 6 | Site Engineer | `employee5.company1@example.com` |
 | 7, 8 | Procurement Officer | `employee7.company1@example.com` |
 
+##### Supplier demo accounts
+
+Migration 15 creates login accounts for the original 500 suppliers. Login emails follow `supplier.<supplier_id>@example.com` (lowercase, preserving leading zeros).
+
+| Supplier | Example login email |
+| -------- | ------------------- |
+| Millennium Logistics | `supplier.00160690@example.com` |
+| Superior Services | `supplier.00224322@example.com` |
+| Atlas Masonry | `supplier.00750927@example.com` |
+
+All shared demo credentials are for local academic demonstration only, not production.
+
 #### Troubleshooting
 
 | Problem | Fix |
@@ -347,3 +377,6 @@ Company accounts only see the data of their own company.
 | `listen EADDRINUSE` / `EACCES` on port 80 | Another program is using port 80. Stop it, then start the website again |
 | Marketplace fails to load, or "Proceed to PO" fails | A migration is missing. Run the migrations in step 3 |
 | Cannot sign in as `admin.platform@example.com` | Run migrations 6–9 in step 3 |
+| Cannot sign in as a Supplier | Verify migrations 10 and 15, account status, and login credentials |
+| Supplier delivery pages fail to load | Verify migration 13 |
+| Notification Center fails to load | Verify migration 14 and restart the website |
