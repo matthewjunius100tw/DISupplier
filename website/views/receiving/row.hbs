@@ -29,7 +29,7 @@
 
         <!-- Expected Delivery Date -->
         <td class="text-nowrap">
-            {{#if expected_delivery_date}}{{expected_delivery_date}}{{else}}-{{/if}}
+            {{#if expected_delivery_display}}{{expected_delivery_display}}{{else}}-{{/if}}
             {{#if is_late}}
             <div><span class="badge bg-danger">Late</span></div>
             {{/if}}
@@ -42,7 +42,8 @@
                 aria-valuenow="{{progress}}" aria-valuemin="0" aria-valuemax="100">
                 <div class="progress-bar {{#if is_late}}bg-danger{{else}}bg-success{{/if}}" style="width: {{progress}}%;"></div>
             </div>
-            <div class="small text-muted mt-1">Deliveries: {{delivery_count}}</div>
+            <div class="small text-muted mt-1">Delivery records: {{delivery_count}}</div>
+            {{#if is_confirmed}}<div class="small mt-1 text-muted">{{receiving_state}}</div>{{/if}}
         </td>
 
         <!-- Status -->
@@ -79,16 +80,20 @@
 
                 {{#if @root.can.receiving.recordDelivery}}
 
+                {{#if ready_to_receive}}
                 <!-- Record Delivery: opens the delivery form in this row -->
                 <button type="button" class="btn btn-success btn-sm" style="min-width: 130px;"
                     hx-get="/receiving/{{purchase_order_id}}/new" hx-target="closest tbody" hx-swap="outerHTML">
                     <i class="bi bi-box-arrow-in-down me-1"></i>
                     Record Delivery
                 </button>
+                {{else}}
+                <span class="small text-muted">{{receiving_state}}</span>
+                {{/if}}
 
                 {{else}}
 
-                <span class="small text-muted">Waiting for delivery</span>
+                <span class="small text-muted">{{receiving_state}}</span>
 
                 {{/if}}
 
@@ -172,6 +177,8 @@
                                         <td>
                                             <code class="small">{{delivery_number}}</code>
                                             <div class="small text-muted">{{status_name}}</div>
+                                            {{#if supplier_note}}<div class="small text-muted text-break">Supplier: {{supplier_note}}</div>{{/if}}
+                                            {{#if notes}}<div class="small text-break">Inspection: {{notes}}</div>{{/if}}
 
                                             {{#if can_undo}}
                                             {{#if @root.can.receiving.undoDelivery}}
@@ -186,13 +193,16 @@
                                             {{/if}}
                                             {{/if}}
                                         </td>
-                                        <td class="text-nowrap">{{arrival_date}}</td>
+                                        <td class="text-nowrap">{{#if arrival_date}}{{arrival_date}}{{else}}—{{/if}}{{#if planned_text}}<div class="small text-muted">Scheduled: {{planned_date}}</div><div class="small text-muted">Planned: {{planned_text}}</div>{{/if}}{{#if dispatched_date}}<div class="small text-muted">Dispatched: {{dispatched_date}}</div>{{/if}}</td>
                                         <td>{{received_by_name}}</td>
                                         <td class="text-end text-nowrap">
+                                            {{#if has_actual_items}}
                                             {{accepted_text}}
+                                            <div class="small text-muted">{{delivered_text}} delivered</div>
                                             {{#if has_rejected}}
                                             <div class="small text-danger">{{rejected_text}} rejected</div>
                                             {{/if}}
+                                            {{else}}—{{/if}}
                                         </td>
                                     </tr>
                                     {{/each}}

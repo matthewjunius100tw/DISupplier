@@ -77,6 +77,11 @@
     </div>
 
 
+    {{#if declineReason}}<div class="col-12">
+        <div class="alert alert-light border mb-0"><strong>Supplier decline reason:</strong>
+            <div style="white-space:pre-wrap;overflow-wrap:anywhere">{{declineReason}}</div>
+        </div>
+    </div>{{/if}}
     <!-- Saved Procurement Notes -->
     <div class="col-12">
         <strong>Notes:</strong>

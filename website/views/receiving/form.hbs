@@ -11,7 +11,7 @@
 
         <td style="overflow-wrap: anywhere;">{{#if supplier_name}}{{supplier_name}}{{else}}-{{/if}}</td>
 
-        <td class="text-nowrap">{{#if expected_delivery_date}}{{expected_delivery_date}}{{else}}-{{/if}}</td>
+        <td class="text-nowrap">{{#if expected_delivery_display}}{{expected_delivery_display}}{{else}}-{{/if}}</td>
 
         <td><div class="small">{{progress}}% received</div></td>
 
@@ -38,13 +38,14 @@
                 <form hx-post="/receiving/{{purchase_order_id}}/deliveries" hx-target="#receiving-message"
                     hx-swap="innerHTML" hx-disable="find button[type='submit']">
 
+                    {{#if shipment_id}}<input type="hidden" name="shipment_id" value="{{shipment_id}}"><div class="alert alert-info py-2 small"><strong>Shipment {{shipment_number}}</strong> · Planned quantity: {{shipment_quantity}}<div>Scheduled arrival: {{shipment_arrival}} · Dispatched: {{shipment_dispatch}}</div>{{#if shipment_note}}<div class="text-break">Supplier notes: {{shipment_note}}</div>{{/if}}<div>Enter actual delivered and rejected quantities below. Notes are required for rejected materials.</div></div>{{/if}}
                     <div class="row g-3 mb-3">
 
                         <!-- Arrival Date -->
                         <div class="col-md-3">
                             <label class="form-label" for="arrival-date-{{purchase_order_id}}">Arrival Date</label>
                             <input type="date" id="arrival-date-{{purchase_order_id}}" name="arrival_date"
-                                class="form-control" value="{{today}}" max="{{today}}" required>
+                                class="form-control" value="{{today}}" min="{{shipment_min_date}}" max="{{today}}" required>
                         </div>
 
                         <!-- Notes -->
@@ -80,7 +81,7 @@
                                     <td class="text-end text-nowrap fw-semibold">{{remaining_text}}</td>
                                     <td>
                                         <input type="number" name="delivered_{{po_item_id}}" class="form-control form-control-sm"
-                                            min="0" step="0.001" value="{{remaining_input}}"
+                                            min="0" step="0.001" value="{{delivery_input}}" {{#if delivery_max}}max="{{delivery_max}}"{{/if}}
                                             aria-label="Delivered quantity of {{material_name}}">
                                     </td>
                                     <td>

@@ -494,6 +494,22 @@ const DELIVERY_FROM = `
 
     LEFT JOIN suppliers s
         ON po.supplier_id = s.supplier_id
+
+    LEFT JOIN supplier_delivery_plans plan
+        ON plan.delivery_id = d.delivery_id
+    LEFT JOIN purchase_order_items plan_item
+        ON plan_item.po_item_id = plan.po_item_id
+       AND plan_item.purchase_order_id = po.purchase_order_id
+    LEFT JOIN supplier_materials plan_listing
+        ON plan_listing.supplier_material_id = plan_item.supplier_material_id
+       AND plan_listing.supplier_id = po.supplier_id
+    LEFT JOIN project_materials_requirements plan_req
+        ON plan_req.requirement_id = plan_item.requirement_id
+       AND EXISTS (SELECT 1 FROM project_activities pa_scope
+                   WHERE pa_scope.activity_id = plan_req.activity_id
+                     AND pa_scope.project_id = po.project_id)
+    LEFT JOIN materials plan_material
+        ON plan_material.material_id = COALESCE(plan_listing.material_id, plan_req.material_id)
 `;
 
 /* ==========================================
@@ -830,6 +846,9 @@ async function findDeliveries(filters) {
                     p.project_code
                 ) LIKE ?
 
+                OR plan_material.material_name LIKE ?
+                OR plan_material.material_id LIKE ?
+
                 OR EXISTS (
 
                     SELECT 1
@@ -876,7 +895,7 @@ async function findDeliveries(filters) {
         `);
 
         params.push(
-            ...Array(8).fill(
+            ...Array(10).fill(
                 '%' + filters.q + '%'
             )
         );
@@ -910,6 +929,13 @@ async function findDeliveries(filters) {
             d.delivery_number,
             d.purchase_order_id,
             d.notes,
+            plan.delivery_id AS plan_id,
+            plan.planned_quantity,
+            plan.supplier_note,
+            plan_material.material_name AS planned_material_name,
+            plan_material.material_id AS planned_material_id,
+            plan_material.unit AS planned_unit,
+            DATE_FORMAT(plan.dispatched_on, '%d/%m/%Y') AS dispatch_date_display,
 
             DATE_FORMAT(
                 d.scheduled_date,
@@ -1193,7 +1219,10 @@ async function findDeliveries(filters) {
                 row.purchase_order_id,
 
             materialsDisplay:
-                materialNames.join(', ') || '-',
+                materialNames.join(', ') || row.planned_material_name || '-',
+
+            hasShipmentPlan: Boolean(row.plan_id),
+            plannedQuantityDisplay: formatQuantity(row.planned_quantity),
 
             supplierDisplay:
                 row.supplier_name ||

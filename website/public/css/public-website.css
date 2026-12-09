@@ -723,6 +723,7 @@ body {
     color: #ffffff;
     border-radius: 12px;
 }
+
 .purpose-vision-icon {
     flex-shrink: 0;
     width: 90px;
@@ -731,35 +732,46 @@ body {
     place-items: center;
     font-size: 42px;
     color: #53c5ff;
-    background: rgba(255,255,255,.08);
-    border: 1px solid rgba(255,255,255,.15);
+    background: rgba(255, 255, 255, .08);
+    border: 1px solid rgba(255, 255, 255, .15);
     border-radius: 12px;
 }
-.purpose-vision-content { flex: 1; }
+
+.purpose-vision-content {
+    flex: 1;
+}
+
 .purpose-vision-content h3 {
     font-size: 28px;
     font-weight: 700;
     color: #ffffff;
     margin-bottom: 12px;
 }
+
 .purpose-vision-content p {
     font-size: 19px;
     line-height: 1.8;
     color: #d3e4f0;
     margin-bottom: 0;
 }
-.purpose-mission-heading { margin-bottom: 26px; }
+
+.purpose-mission-heading {
+    margin-bottom: 26px;
+}
+
 .purpose-mission-heading h3 {
     font-size: 30px;
     font-weight: 700;
     color: var(--navy);
     margin-bottom: 6px;
 }
+
 .purpose-mission-heading p {
     font-size: 18px;
     color: var(--muted);
     margin-bottom: 0;
 }
+
 @media (max-width: 767px) {
     .purpose-vision {
         flex-direction: column;
@@ -768,8 +780,22 @@ body {
         padding: 25px;
         margin-bottom: 30px;
     }
-    .purpose-vision-icon { width: 65px; height: 65px; font-size: 30px; }
-    .purpose-vision-content h3 { font-size: 24px; }
-    .purpose-vision-content p { font-size: 17px; }
-    .purpose-mission-heading h3 { font-size: 26px; }
+
+    .purpose-vision-icon {
+        width: 65px;
+        height: 65px;
+        font-size: 30px;
+    }
+
+    .purpose-vision-content h3 {
+        font-size: 24px;
+    }
+
+    .purpose-vision-content p {
+        font-size: 17px;
+    }
+
+    .purpose-mission-heading h3 {
+        font-size: 26px;
+    }
 }

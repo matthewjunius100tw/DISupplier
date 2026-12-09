@@ -19,7 +19,8 @@ const PO_STATUS_BADGES = {
     Issued: 'bg-primary',
     Confirmed: 'bg-info text-dark',
     Completed: 'bg-success',
-    Cancelled: 'bg-danger'
+    Cancelled: 'bg-danger',
+    Declined: 'bg-danger'
 };
 
 const PO_STATUSES = Object.keys(PO_STATUS_BADGES);
@@ -98,7 +99,7 @@ function readFilters(query = {}, user) {
 
     if (
         tab === 'materials' &&
-        ['linked', 'unlinked'].includes(requestedStatus)
+        ['linked', 'unlinked', 'replacement'].includes(requestedStatus)
     ) {
         status = requestedStatus;
     } else if (
@@ -348,11 +349,23 @@ const REQUIREMENT_FROM = `
 
 const PO_EXISTS_SQL = `
     EXISTS (
-        SELECT 1
-        FROM purchase_order_items poi
-        WHERE poi.requirement_id = pmr.requirement_id
-    )
+            SELECT 1 FROM purchase_order_items poi
+            WHERE poi.requirement_id=pmr.requirement_id
+              AND NOT EXISTS (
+                    SELECT 1 FROM purchase_orders old_po
+                    JOIN statuses old_st ON old_st.status_id=old_po.status_id
+                      AND old_st.status_type='Purchase Order' AND old_st.status_name='Declined'
+                    JOIN purchase_order_declines old_decline ON old_decline.purchase_order_id=old_po.purchase_order_id
+                    WHERE old_po.purchase_order_id=poi.purchase_order_id
+                )
+        )
 `;
+
+// All historical links, including valid declined orders.
+const PO_HISTORY_SQL = `EXISTS (
+    SELECT 1 FROM purchase_order_items old_item
+    WHERE old_item.requirement_id=pmr.requirement_id
+)`;
 
 const ORDER_FROM = `
     FROM purchase_orders po
@@ -383,7 +396,9 @@ async function getRequirementStatistics(filters) {
                     THEN 1 ELSE 0 END
                 ),
                 0
-            ) AS linked_requirements
+            ) AS linked_requirements,
+            COALESCE(SUM(CASE WHEN NOT ${PO_HISTORY_SQL} THEN 1 ELSE 0 END), 0) AS unlinked_requirements,
+            COALESCE(SUM(CASE WHEN ${PO_HISTORY_SQL} AND NOT ${PO_EXISTS_SQL} THEN 1 ELSE 0 END), 0) AS replacement_requirements
         ${REQUIREMENT_FROM}
         WHERE 1 = 1
         ${scope.sql}
@@ -395,7 +410,8 @@ async function getRequirementStatistics(filters) {
     return {
         total,
         linked,
-        unlinked: total - linked
+        unlinked: Number(rows[0].unlinked_requirements),
+        replacement: Number(rows[0].replacement_requirements)
     };
 }
 
@@ -542,16 +558,22 @@ async function getOverview(filters) {
             valueClass: 'text-primary'
         },
         {
-            label: 'Linked to Purchase Orders',
+            label: 'Linked Requirements',
             value: formatNumber(requirements.linked),
             icon: 'bi-link-45deg',
             valueClass: 'text-success'
         },
         {
-            label: 'Not Linked to Purchase Orders',
+            label: 'Not Linked Requirements',
             value: formatNumber(requirements.unlinked),
             icon: 'bi-link',
             valueClass: 'text-secondary'
+        },
+        {
+            label: 'Replacement Required',
+            value: formatNumber(requirements.replacement),
+            icon: 'bi-arrow-repeat',
+            valueClass: 'text-warning'
         }
     ];
 
@@ -717,7 +739,9 @@ async function findRequirements(filters) {
     if (filters.status === 'linked') {
         conditions.push(PO_EXISTS_SQL);
     } else if (filters.status === 'unlinked') {
-        conditions.push('NOT ' + PO_EXISTS_SQL);
+        conditions.push('NOT ' + PO_HISTORY_SQL);
+    } else if (filters.status === 'replacement') {
+        conditions.push(PO_HISTORY_SQL, 'NOT ' + PO_EXISTS_SQL);
     }
 
     const whereSQL =
@@ -771,7 +795,8 @@ async function findRequirements(filters) {
             c.company_name,
             c.company_code,
 
-            ${PO_EXISTS_SQL} AS is_linked
+            ${PO_EXISTS_SQL} AS is_linked,
+            ${PO_HISTORY_SQL} AS has_history
 
         ${REQUIREMENT_FROM}
         ${whereSQL}
@@ -790,7 +815,7 @@ async function findRequirements(filters) {
 
     // Retrieve linked POs for the current page.
     const linkedIds = rows
-        .filter(r => Number(r.is_linked) === 1)
+        .filter(r => Number(r.has_history) === 1)
         .map(r => r.requirement_id);
 
     const ordersByRequirement = new Map();
@@ -868,6 +893,7 @@ async function findRequirements(filters) {
         ...row,
 
         isLinked: Number(row.is_linked) === 1,
+        needsReplacement: Number(row.has_history) === 1 && Number(row.is_linked) === 0,
 
         requiredQuantity: formatQuantity(
             row.required_quantity
@@ -1010,6 +1036,7 @@ async function findPurchaseOrders(filters) {
             po.project_id,
             po.supplier_id,
             po.notes,
+            (SELECT d.reason FROM purchase_order_declines d WHERE d.purchase_order_id=po.purchase_order_id) AS decline_reason,
 
             DATE_FORMAT(
                 po.order_date,
@@ -1359,7 +1386,8 @@ function buildStatusOptions(filters) {
 
         options = [
             { value: 'linked', label: 'Linked' },
-            { value: 'unlinked', label: 'Not Linked' }
+            { value: 'unlinked', label: 'Not Linked' },
+            { value: 'replacement', label: 'Replacement Required' }
         ];
 
     } else if (filters.tab === 'orders') {

@@ -61,39 +61,21 @@ const auth = {
     // Validate account status and company assignment
 
     isActiveAccount(user) {
-
-        if (!user || Number(user.is_active) !== 1) {
-
-            return false;
-
-        }
-
-
-        // Platform Admin must not belong to a company
+        if (!user || Number(user.is_active) !== 1) return false;
 
         if (permissions.isPlatformAdmin(user.role_name)) {
-
-            return user.company_id === null;
-
+            return user.company_id === null && user.supplier_id === null;
         }
 
-
-        // All company roles must belong to an active company
-
-        if (permissions.isCompanyRole(user.role_name)) {
-
-            return Boolean(user.company_id) &&
-                Number(user.company_active) === 1;
-
+        if (user.role_name === permissions.SUPPLIER) {
+            return user.company_id === null && Boolean(user.supplier_id) &&
+                Number(user.supplier_active) === 1;
         }
 
-
-        // Reject unrecognized roles
-
-        return false;
-
+        return permissions.isCompanyRole(user.role_name) &&
+            Boolean(user.company_id) && user.supplier_id === null &&
+            Number(user.company_active) === 1;
     },
-
 
     // Find the signed-in user for every request
 
@@ -152,10 +134,15 @@ const auth = {
                 u.last_name,
                 u.email,
                 u.company_id,
+                u.supplier_id,
                 u.is_active,
 
                 c.company_name,
                 c.is_active AS company_active,
+                s.supplier_name,
+                s.email AS supplier_contact_email,
+                s.phone AS supplier_phone,
+                s.is_active AS supplier_active,
 
                 r.role_name
 
@@ -166,6 +153,9 @@ const auth = {
 
             LEFT JOIN companies c
                 ON u.company_id = c.company_id
+
+            LEFT JOIN suppliers s
+                ON u.supplier_id = s.supplier_id
 
             WHERE EXISTS (
 
@@ -230,8 +220,11 @@ const auth = {
             const user = rows[0];
 
 
-            user.full_name =
-                user.first_name + ' ' + user.last_name;
+            user.is_supplier = user.role_name === permissions.SUPPLIER;
+            user.full_name = user.is_supplier
+                ? user.supplier_name
+                : user.first_name + ' ' + user.last_name;
+            if (user.is_supplier) user.phone = user.supplier_phone;
 
 
             // Administrator classification
@@ -256,7 +249,7 @@ const auth = {
             user.data_scope =
                 user.is_platform_admin
                     ? 'platform'
-                    : 'company';
+                    : user.is_supplier ? 'supplier' : 'company';
 
 
             // Make authenticated user available to routes

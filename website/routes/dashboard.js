@@ -31,7 +31,8 @@ const STATUS_BADGES = {
 
     'Draft': 'bg-secondary',
     'Issued': 'bg-primary',
-    'Confirmed': 'bg-info text-dark'
+    'Confirmed': 'bg-info text-dark',
+    'Declined': 'bg-danger'
 
 };
 
@@ -224,6 +225,7 @@ async function loadSummary(db, user) {
                 FROM users u
 
                 WHERE u.is_active = 1
+                  AND u.supplier_id IS NULL
                   AND (${userScope.sql})
 
             ) AS user_active,
@@ -476,7 +478,8 @@ async function loadOrderStatus(db, user, orderTotal) {
             'Issued',
             'Confirmed',
             'Completed',
-            'Cancelled'
+            'Cancelled',
+            'Declined'
         )
     `;
 

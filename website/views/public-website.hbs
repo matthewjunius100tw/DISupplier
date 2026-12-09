@@ -1,15 +1,12 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
 
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <meta name="description"
-          content="{{description}}">
+    <meta name="description" content="{{description}}">
 
     <title>{{title}}</title>
 
@@ -27,26 +24,20 @@
             <div class="container">
 
                 <a class="public-brand navbar-brand" href="/">
-                    <img src="/images/disupplier-logo.png"
-                         alt="DISupplier Logo">
+                    <img src="/images/disupplier-logo.png" alt="DISupplier Logo">
 
                     <span>DISupplier</span>
                 </a>
 
-                <button class="navbar-toggler"
-                        type="button"
-                        data-bs-toggle="collapse"
-                        data-bs-target="#publicNavigation"
-                        aria-controls="publicNavigation"
-                        aria-expanded="false"
-                        aria-label="Toggle navigation">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#publicNavigation" aria-controls="publicNavigation" aria-expanded="false"
+                    aria-label="Toggle navigation">
 
                     <span class="navbar-toggler-icon"></span>
 
                 </button>
 
-                <div class="collapse navbar-collapse"
-                     id="publicNavigation">
+                <div class="collapse navbar-collapse" id="publicNavigation">
 
                     <ul class="navbar-nav ms-auto align-items-xl-center">
 
@@ -54,9 +45,8 @@
 
                         <li class="nav-item">
 
-                            <a href="{{url}}"
-                               class="nav-link {{#if active}}active{{/if}}"
-                               {{#if active}}aria-current="page"{{/if}}>
+                            <a href="{{url}}" class="nav-link {{#if active}}active{{/if}}" {{#if
+                                active}}aria-current="page" {{/if}}>
                                 {{label}}
                             </a>
 
@@ -68,16 +58,14 @@
 
                             {{#if signedIn}}
 
-                            <a href="/dashboard"
-                               class="public-login">
+                            <a href="/dashboard" class="public-login">
                                 Dashboard
                                 <i class="bi bi-arrow-right"></i>
                             </a>
 
                             {{else}}
 
-                            <a href="/login"
-                               class="public-login">
+                            <a href="/login" class="public-login">
                                 Login
                                 <i class="bi bi-box-arrow-in-right"></i>
                             </a>
@@ -120,23 +108,20 @@
 
                         <div class="hero-actions">
 
-                            <a class="public-button button-primary"
-                               href="{{primaryUrl}}">
+                            <a class="public-button button-primary" href="{{primaryUrl}}">
                                 {{primary}}
                                 <i class="bi bi-arrow-right"></i>
                             </a>
 
                             {{#if signedIn}}
 
-                            <a class="public-button button-outline"
-                               href="/dashboard">
+                            <a class="public-button button-outline" href="/dashboard">
                                 Open Dashboard
                             </a>
 
                             {{else}}
 
-                            <a class="public-button button-outline"
-                               href="/login">
+                            <a class="public-button button-outline" href="/login">
                                 Access Platform
                             </a>
 
@@ -335,8 +320,7 @@
 
                             </ul>
 
-                            <a href="/contact"
-                               class="public-button button-primary plan-button">
+                            <a href="/contact" class="public-button button-primary plan-button">
                                 Learn More
                             </a>
 
@@ -372,8 +356,7 @@
 
                     <div class="company-logo-panel">
 
-                        <img src="/images/digital-idea-solution.png"
-                             alt="Digital Idea Solution">
+                        <img src="/images/digital-idea-solution.png" alt="Digital Idea Solution">
 
                     </div>
 
@@ -511,16 +494,14 @@
                     <p class="mb-4">No. 43, Section 4, Keelung Road, Da'an District, Taipei, Taiwan</p>
                     <iframe
                         src="https://maps.google.com/maps?q=National%20Taiwan%20University%20of%20Science%20and%20Technology%2C%2043%20Section%204%20Keelung%20Road%2C%20Da%E2%80%99an%20District%2C%20Taipei%2C%20Taiwan&amp;t=m&amp;z=16&amp;hl=en&amp;output=embed"
-                        title="Google Maps — National Taiwan University of Science and Technology"
-                        width="100%"
+                        title="Google Maps — National Taiwan University of Science and Technology" width="100%"
                         height="420"
                         style="display:block; width:100%; height:clamp(280px, 40vw, 420px); border:0; border-radius:10px;"
-                        loading="lazy"
-                        referrerpolicy="strict-origin-when-cross-origin"
-                        allowfullscreen>
+                        loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen>
                     </iframe>
                     <a class="public-button button-primary mt-4"
-                       href="https://www.google.com/maps/search/?api=1&amp;query=National%20Taiwan%20University%20of%20Science%20and%20Technology%2C%2043%20Section%204%20Keelung%20Road%2C%20Da%E2%80%99an%20District%2C%20Taipei%2C%20Taiwan" target="_blank" rel="noopener noreferrer">
+                        href="https://www.google.com/maps/search/?api=1&amp;query=National%20Taiwan%20University%20of%20Science%20and%20Technology%2C%2043%20Section%204%20Keelung%20Road%2C%20Da%E2%80%99an%20District%2C%20Taipei%2C%20Taiwan"
+                        target="_blank" rel="noopener noreferrer">
                         <i class="bi bi-geo-alt" aria-hidden="true"></i>
                         Open in Google Maps
                         <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
@@ -555,16 +536,14 @@
 
                         {{#if signedIn}}
 
-                        <a href="/dashboard"
-                           class="public-button button-primary">
+                        <a href="/dashboard" class="public-button button-primary">
                             Open Dashboard
                             <i class="bi bi-arrow-right"></i>
                         </a>
 
                         {{else}}
 
-                        <a href="/login"
-                           class="public-button button-primary">
+                        <a href="/login" class="public-button button-primary">
                             Access DISupplier
                             <i class="bi bi-arrow-right"></i>
                         </a>
@@ -590,9 +569,7 @@
 
                 <div class="col-lg-5">
 
-                    <img class="footer-logo"
-                         src="/images/digital-idea-solution.png"
-                         alt="Digital Idea Solution">
+                    <img class="footer-logo" src="/images/digital-idea-solution.png" alt="Digital Idea Solution">
 
                     <h4>Digital Idea Solution</h4>
 

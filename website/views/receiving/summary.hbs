@@ -1,5 +1,5 @@
-<div id="receiving-summary" class="row g-3 mb-4" hx-get="/receiving/summary"
-    hx-trigger="receiving-changed from:body" hx-swap="outerHTML">
+<div id="receiving-summary" class="row g-3 mb-4" hx-get="/receiving/summary" hx-trigger="receiving-changed from:body"
+    hx-swap="outerHTML">
 
     <div class="col-md-4">
         <div class="card h-100 shadow-sm">
@@ -14,9 +14,9 @@
     <div class="col-md-4">
         <div class="card h-100 shadow-sm">
             <div class="card-body">
-                <div class="text-muted small">Ready to Receive</div>
+                <div class="text-muted small">Confirmed Orders</div>
                 <div class="fs-3 fw-semibold">{{counts.confirmed}}</div>
-                <div class="small text-muted">Confirmed purchase orders</div>
+                <div class="small text-muted">Includes orders awaiting supplier scheduling or dispatch</div>
             </div>
         </div>
     </div>

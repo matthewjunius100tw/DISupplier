@@ -15,6 +15,7 @@
                 altInput: true,
                 altFormat: 'd/m/Y',
                 altInputClass: 'form-control',
+                minDate: input.getAttribute('min') || undefined,
                 allowInput: false,
                 disableMobile: true,
                 clickOpens: true

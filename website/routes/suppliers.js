@@ -1,9 +1,19 @@
 
 const express = require('express');
-const { randomInt } = require('node:crypto');
+const { randomInt, randomUUID } = require('node:crypto');
+const security = require('../utils/account-security');
+const { hashPassword } = require('../utils/passwords');
 
 const router = express.Router();
 const permissions = require('../utils/permissions');
+
+router.use((req, res, next) => {
+    if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+    if (!security.isPlatformAdmin(req.user)) {
+        return res.status(403).send('Only Platform Admin can manage suppliers.');
+    }
+    return security.requireSameOrigin(req, res, next);
+});
 
 function catalogScope(user, companyPredicate) {
 
@@ -34,7 +44,7 @@ const PAGE_SIZE_OPTIONS = [25, 50, 100];
 const DEFAULT_PAGE_SIZE = 25;
 
 // Shared SELECT: supplier details and relationship counts
-const SELECT_SUPPLIERS = (scope) => `
+const SELECT_SUPPLIERS = (scope, admin) => `
     SELECT
         s.supplier_id,
         s.supplier_name,
@@ -45,12 +55,17 @@ const SELECT_SUPPLIERS = (scope) => `
         s.is_active,
         s.created_at,
         s.updated_at,
+        ${admin ? `su.user_id AS account_user_id,
+        su.email AS login_email,
+        su.is_active AS account_active,` : ''}
         (SELECT COUNT(*) FROM supplier_materials sm
             WHERE sm.supplier_id = s.supplier_id) AS material_count,
         (SELECT COUNT(*) FROM purchase_orders po
             WHERE po.supplier_id = s.supplier_id
               AND (${scope.sql})) AS order_count
     FROM suppliers s
+    ${admin ? `LEFT JOIN users su ON su.supplier_id = s.supplier_id
+        AND su.role_id = (SELECT role_id FROM roles WHERE role_name = 'Supplier')` : ''}
 `;
 
 // Helper: display an error message above the supplier table
@@ -79,7 +94,7 @@ function querySuppliers(user, extraSQL, params, callback) {
         )
     `);
     router.connection.execute(
-        SELECT_SUPPLIERS(scope) + extraSQL,
+        SELECT_SUPPLIERS(scope, security.isPlatformAdmin(user)) + extraSQL,
         [...scope.params, ...params],
         (err, rows) => {
             if (err) {
@@ -323,68 +338,74 @@ router.get('/list', (req, res) => {
     });
 });
 
-// CREATE: Add new supplier
-router.post('/', (req, res) => {
-
-    const supplier = readSupplierForm(req.body);
-
+// CREATE: Supplier and account are created together; no partial registration.
+router.post('/', async (req, res) => {
+    const body = req.body || {};
+    const supplier = readSupplierForm(body);
     const error = validateSupplier(supplier);
+    if (error) return sendError(res, 400, error);
 
-    if (error) {
-        return sendError(res, 400, error);
+    const loginEmail = typeof body.login_email === 'string'
+        ? body.login_email.trim().toLowerCase() : '';
+    if (!loginEmail || loginEmail.length > 255 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginEmail)) {
+        return sendError(res, 400, 'Please enter a valid login email.');
     }
+    if (typeof body.confirm_password !== 'string') {
+        return sendError(res, 400, 'Please confirm the temporary password.');
+    }
+    const passwordError = security.validatePassword(body.temporary_password, body.confirm_password);
+    if (passwordError) return sendError(res, 400, passwordError);
 
-    const SQL = `
-        INSERT INTO suppliers
-            (supplier_id, supplier_name, email,
-             phone, address, website)
-        VALUES (?, ?, ?, ?, ?, ?)
-    `;
-
-    // Retry if a randomly generated supplier ID already exists
-    function insertSupplier(attempt) {
-
-        const supplier_id = String(
-            randomInt(0, 100000000)
-        ).padStart(8, '0');
-
-        router.connection.execute(
-            SQL,
-            [
-                supplier_id,
-                supplier.supplier_name,
-                supplier.email,
-                supplier.phone,
-                supplier.address,
-                supplier.website || null
-            ],
-            (err) => {
-
-                if (err) {
-                    if (err.code === 'ER_DUP_ENTRY') {
-                        if (attempt < 5) {
-                            return insertSupplier(attempt + 1);
-                        }
-
-                        return sendError(
-                            res, 409,
-                            'Unable to generate a unique supplier ID. Please try again.'
-                        );
-                    }
-
-                    console.error('Error adding supplier:', err);
-
-                    return sendError(
-                        res, 500, 'Unable to add supplier.'
-                    );
-                }
-
-                renderRow(res, supplier_id, req.user);
+    try {
+        const passwordHash = hashPassword(body.temporary_password);
+        await security.withTransaction(async connection => {
+            const actor = await security.lockAuthenticatedUser(connection, req);
+            if (!security.isPlatformAdmin(actor) || Number(actor.must_change_password) === 1) {
+                throw security.businessError(403, 'Only Platform Admin can register suppliers.');
             }
-        );
-    }
+            const [roles] = await connection.execute(
+                'SELECT role_id FROM roles WHERE role_name = ?', [permissions.SUPPLIER]);
+            if (roles.length !== 1) throw security.businessError(503, 'Supplier role is not configured.');
+            const [duplicate] = await connection.execute(
+                'SELECT user_id FROM users WHERE email = ?', [loginEmail]);
+            if (duplicate.length) throw security.businessError(409, 'This login email is already in use.');
 
-    insertSupplier(1);
+            let supplierId;
+            for (let attempt = 0; attempt < 5; attempt++) {
+                const id = String(randomInt(0, 100000000)).padStart(8, '0');
+                try {
+                    await connection.execute(`INSERT INTO suppliers
+                        (supplier_id, supplier_name, email, phone, address, website)
+                        VALUES (?, ?, ?, ?, ?, ?)`,
+                        [id, supplier.supplier_name, supplier.email, supplier.phone,
+                            supplier.address, supplier.website || null]);
+                    supplierId = id;
+                    break;
+                } catch (e) {
+                    if (e.code !== 'ER_DUP_ENTRY') throw e;
+                }
+            }
+            if (!supplierId) throw security.businessError(409, 'Unable to generate a unique supplier ID.');
+
+            await connection.execute(`INSERT INTO users
+                (user_id, company_id, supplier_id, role_id, first_name, last_name,
+                 email, password, phone, is_active, must_change_password,
+                 temporary_password_expires_at)
+                VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, 1, 1,
+                        DATE_ADD(UTC_TIMESTAMP(), INTERVAL 24 HOUR))`,
+                [randomUUID(), supplierId, roles[0].role_id,
+                    Array.from(supplier.supplier_name).slice(0, 100).join(''), 'Supplier',
+                    loginEmail, passwordHash, supplier.phone]);
+        });
+        res.set('HX-Trigger', 'supplier-refresh');
+        return res.send('<div class="alert alert-success py-2" role="status">Supplier and account added successfully!</div>');
+    } catch (error) {
+        if (error.httpStatus) return sendError(res, error.httpStatus, error.message);
+        if (error.code === 'ER_DUP_ENTRY') return sendError(res, 409, 'Login email or supplier ID is already in use.');
+        console.error('Supplier registration failed:', error.code || error.name);
+        return sendError(res, 500, 'Unable to create supplier and account.');
+    }
 });
 
 // READ: One supplier as an edit form or normal row
@@ -470,35 +491,34 @@ router.put('/:id', (req, res) => {
     );
 });
 
-// UPDATE: Toggle supplier Active/Inactive status
-router.put('/:id/status', (req, res) => {
-
-    const SQL = `
-        UPDATE suppliers
-        SET is_active = NOT is_active
-        WHERE supplier_id = ?
-    `;
-
-    router.connection.execute(
-        SQL,
-        [req.params.id],
-        (err, result) => {
-
-            if (err) {
-                console.error('Error updating supplier status:', err);
-
-                return sendError(
-                    res, 500, 'Unable to update supplier status.'
-                );
+// UPDATE: Supplier status controls catalog availability and sign-in together.
+router.put('/:id/status', async (req, res) => {
+    try {
+        await security.withTransaction(async connection => {
+            const actor = await security.lockAuthenticatedUser(connection, req);
+            if (!security.isPlatformAdmin(actor) || Number(actor.must_change_password) === 1) {
+                throw security.businessError(403, 'Only Platform Admin can manage supplier status.');
             }
-
-            if (result.affectedRows === 0) {
-                return sendError(res, 404, 'Supplier not found.');
+            const [rows] = await connection.execute(
+                'SELECT is_active FROM suppliers WHERE supplier_id = ? FOR UPDATE', [req.params.id]);
+            if (!rows.length) throw security.businessError(404, 'Supplier not found.');
+            const active = Number(rows[0].is_active) === 1 ? 0 : 1;
+            const [accounts] = await connection.execute(
+                'SELECT user_id FROM users WHERE supplier_id = ? FOR UPDATE', [req.params.id]);
+            await connection.execute('UPDATE suppliers SET is_active = ? WHERE supplier_id = ?',
+                [active, req.params.id]);
+            if (accounts.length) {
+                await connection.execute('UPDATE users SET is_active = ? WHERE user_id = ?',
+                    [active, accounts[0].user_id]);
+                await security.revokeUserSessions(connection, accounts[0].user_id);
             }
-
-            renderRow(res, req.params.id, req.user);
-        }
-    );
+        });
+        return renderRow(res, req.params.id, req.user);
+    } catch (error) {
+        if (error.httpStatus) return sendError(res, error.httpStatus, error.message);
+        console.error('Supplier status failed:', error.code || error.name);
+        return sendError(res, 500, 'Unable to update supplier status.');
+    }
 });
 
 // DELETE: Only suppliers without related records can be removed
@@ -511,12 +531,13 @@ router.delete('/:id', (req, res) => {
             +
             (SELECT COUNT(*) FROM purchase_orders
                 WHERE supplier_id = ?)
-            AS usage_count
+            AS usage_count,
+            (SELECT COUNT(*) FROM users WHERE supplier_id = ?) AS account_count
     `;
 
     router.connection.execute(
         checkSQL,
-        [req.params.id, req.params.id],
+        [req.params.id, req.params.id, req.params.id],
         (err, data) => {
 
             if (err) {
@@ -529,6 +550,10 @@ router.delete('/:id', (req, res) => {
             }
 
             const usageCount = Number(data[0].usage_count);
+
+            if (Number(data[0].account_count) > 0) {
+                return sendError(res, 409, 'This supplier has a login account. Please deactivate it instead.');
+            }
 
             if (usageCount > 0) {
                 return sendError(

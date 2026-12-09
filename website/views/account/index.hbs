@@ -116,7 +116,7 @@
 
             {{#unless mandatory}}
 
-            <a href="/" class="btn btn-outline-secondary">
+            <a href="/dashboard" class="btn btn-outline-secondary">
 
                 <i class="bi bi-arrow-left me-2"></i>
 
@@ -182,6 +182,20 @@
 
                 <div class="row g-3">
 
+                    {{#if profile.is_supplier}}
+                    <div class="col-md-6">
+                        <label class="form-label">Supplier Name</label>
+                        <input class="form-control" value="{{profile.supplier_name}}" readonly>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Supplier ID</label>
+                        <input class="form-control" value="{{profile.supplier_id}}" readonly>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Contact Email</label>
+                        <input class="form-control" value="{{profile.supplier_contact_email}}" readonly>
+                    </div>
+                    {{else}}
                     <div class="col-md-6">
 
                         <label class="form-label">
@@ -202,12 +216,13 @@
                         <input class="form-control" value="{{profile.last_name}}" readonly>
 
                     </div>
+                    {{/if}}
 
 
                     <div class="col-md-6">
 
                         <label class="form-label">
-                            Email
+                            {{#if profile.is_supplier}}Login Email{{else}}Email{{/if}}
                         </label>
 
                         <input class="form-control" value="{{profile.email}}" readonly>
@@ -226,6 +241,7 @@
                     </div>
 
 
+                    {{#unless profile.is_supplier}}
                     <div class="col-md-6">
 
                         <label class="form-label">
@@ -237,6 +253,7 @@
                             readonly>
 
                     </div>
+                    {{/unless}}
 
 
                     <div class="col-md-6">
@@ -447,7 +464,7 @@
 
                     {{#unless mandatory}}
 
-                    <a href="/" class="btn btn-secondary ms-2">
+                    <a href="/dashboard" class="btn btn-secondary ms-2">
 
                         Cancel
 
@@ -512,7 +529,7 @@
 
     </script>
 
-    <script src="/js/password-ui.js?v=5"></script>
+    <script src="/js/password-ui.js?v=6"></script>
 </body>
 
 </html>

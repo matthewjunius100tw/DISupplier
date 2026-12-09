@@ -1,0 +1,193 @@
+<section class="my-4" id="supplier-storefront" hx-boost="false">
+    <h2 class="mb-1"><i class="bi bi-shop me-2"></i>My Storefront</h2>
+    <p class="text-muted mb-3">{{profile.supplier_name}} &middot; Supplier ID: {{profile.supplier_id}}</p>
+    <ul class="nav nav-tabs mb-4">
+        {{#each tabs}}
+        <li class="nav-item"><a href="{{href}}" class="nav-link {{#if active}}active fw-semibold{{/if}}" {{#if
+                active}}aria-current="page" {{/if}}>{{label}}</a></li>
+        {{/each}}
+        <li class="nav-item"><a href="/supplier/material-requests" class="nav-link">Material Requests</a></li>
+    </ul>
+    {{#if notice}}
+    <div class="alert {{#if success}}alert-success{{else}}alert-warning{{/if}} alert-dismissible fade show" role="alert"
+        {{#if success}}data-storefront-dismiss="true" {{/if}}>{{notice}}<button class="btn-close" type="button"
+            data-bs-dismiss="alert" aria-label="Close"></button></div>
+    {{/if}}
+    {{#if isPreview}}
+    <div class="card shadow-sm mb-4">
+        <div class="card-header"><i class="bi bi-eye me-2"></i>Storefront Preview</div>
+        <div class="card-body">
+            <h4>{{profile.supplier_name}}</h4>
+            <p class="text-muted small">Public contact details and active catalog materials, as displayed in the buyer
+                marketplace.</p>
+            <div class="row g-3">
+                <div class="col-md-6"><strong>Contact Email</strong>
+                    <div>{{profile.email}}</div>
+                </div>
+                <div class="col-md-6"><strong>Phone</strong>
+                    <div>{{profile.phone}}</div>
+                </div>
+                <div class="col-md-6"><strong>Address</strong>
+                    <div>{{profile.address}}</div>
+                </div>
+                <div class="col-md-6"><strong>Website</strong>
+                    <div>{{#if profile.website}}{{profile.website}}{{else}}Not provided{{/if}}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {{/if}}
+    {{#if isMaterials}}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h5 class="mb-1">My Materials</h5>
+            <div class="small text-muted">Manage your listed unit prices, available stock and availability.</div>
+        </div><a class="btn btn-primary" href="/supplier/storefront?tab=catalog"><i class="bi bi-plus-lg me-2"></i>Add
+            Material</a>
+    </div>
+    {{/if}}
+    {{#if isCatalog}}<h5>Add Existing Material</h5>
+    <p class="text-muted small">Choose a material from the approved catalog. Cannot find a material? <a
+            href="/supplier/material-requests">Submit a material request</a>.</p>{{/if}}
+    <form action="/supplier/storefront" method="get" hx-boost="false" class="row g-2 align-items-end mb-3">
+        <input type="hidden" name="tab" value="{{tab}}">
+        <div class="col-md"><label class="form-label small" for="sf-search">Search</label><input type="search"
+                id="sf-search" name="search" class="form-control" value="{{search}}"
+                placeholder="Search by material name or ID..." maxlength="150"></div>
+        <div class="col-md-3"><label class="form-label small" for="sf-category">Category</label><select id="sf-category"
+                name="category" class="form-select">
+                <option value="">All categories</option>{{#each categories}}<option value="{{value}}" {{#if
+                    selected}}selected{{/if}}>{{label}}</option>{{/each}}
+            </select></div>
+        {{#if isMaterials}}<div class="col-md-3"><label class="form-label small" for="sf-status">Status</label><select
+                id="sf-status" name="status" class="form-select">{{#each statuses}}<option value="{{value}}" {{#if
+                    selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></div>{{/if}}
+        <div class="col-auto"><button class="btn btn-outline-primary" type="submit"><i
+                    class="bi bi-search me-1"></i>Search</button></div>
+        <div class="col-auto"><a class="btn btn-outline-secondary" href="/supplier/storefront?tab={{tab}}">Clear</a>
+        </div>
+        <div class="col-12 d-flex justify-content-between align-items-center mt-3">
+            <div class="d-flex align-items-center gap-2"><label class="mb-0" for="sf-size">Show</label><select
+                    class="form-select form-select-sm" id="sf-size" name="pageSize" style="width:85px"
+                    onchange="this.form.submit()">{{#each pageSizes}}<option value="{{value}}" {{#if
+                        selected}}selected{{/if}}>{{label}}</option>{{/each}}</select><span>per page</span></div><span
+                class="text-muted">Total: {{pagination.total}} materials</span>
+        </div>
+    </form>
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle"
+            style="min-width:{{#if isCatalog}}800{{else}}1050{{/if}}px">
+            <thead class="table-light text-center align-middle">
+                <tr>
+                    <th>Material ID</th>
+                    <th>Material Name</th>
+                    <th>Category</th>
+                    <th>Unit</th>{{#unless isCatalog}}<th>Unit Price</th>
+                    <th>Available Stock</th>
+                    <th>Status</th>{{/unless}}{{#unless isPreview}}<th>Actions</th>{{/unless}}
+                </tr>
+            </thead>
+            <tbody>
+                {{#each rows}}
+                <tr>
+                    <td class="text-center text-danger">{{material_id}}</td>
+                    <td>{{material_name}}{{#if specification}}<div class="small text-muted">{{specification}}</div>
+                        {{/if}}</td>
+                    <td class="text-center">{{category_name}}</td>
+                    <td class="text-center">{{unit}}</td>
+                    {{#unless ../isCatalog}}<td class="text-end">{{priceDisplay}}</td>
+                    <td class="text-end">{{quantityDisplay}}</td>
+                    <td class="text-center"><span class="badge {{badge}}">{{label}}</span></td>{{/unless}}
+                    {{#unless ../isPreview}}<td class="text-center text-nowrap"><a
+                            class="btn btn-sm btn-outline-primary text-nowrap" href="{{editUrl}}"><i
+                                class="bi {{#if ../isCatalog}}bi-plus-lg{{else}}bi-pencil{{/if}} me-1"></i>{{#if
+                            ../isCatalog}}Add{{else}}Edit{{/if}}</a>
+                        {{#if ../isMaterials}}
+                        {{#if hasOrders}}
+                        <span class="d-inline-block"
+                            title="Linked to a purchase order. Disable this listing instead."><button
+                                class="btn btn-sm btn-outline-danger text-nowrap ms-1" type="button" disabled><i
+                                    class="bi bi-trash me-1"></i>Remove</button></span>
+                        {{else}}
+                        <form class="d-inline-block ms-1" method="post" action="/supplier/storefront/remove"
+                            hx-boost="false" data-storefront-remove>
+                            <input type="hidden" name="listing_id" value="{{supplier_material_id}}">
+                            <input type="hidden" name="return_search" value="{{../search}}">
+                            <input type="hidden" name="return_category" value="{{../category}}">
+                            <input type="hidden" name="return_status" value="{{../status}}">
+                            <input type="hidden" name="return_page" value="{{../pagination.page}}">
+                            <input type="hidden" name="return_size" value="{{../pagination.size}}">
+                            <button class="btn btn-sm btn-outline-danger text-nowrap" type="submit"><i
+                                    class="bi bi-trash me-1"></i>Remove</button>
+                        </form>
+                        {{/if}}
+                        {{/if}}
+                    </td>{{/unless}}
+                </tr>
+                {{#if editing}}
+                <tr>
+                    <td colspan="{{#if ../isCatalog}}5{{else}}8{{/if}}" class="bg-white p-3">
+                        <div id="storefront-edit" class="border rounded p-3" style="scroll-margin-top: 24px">
+                            <h6>{{#if ../isCatalog}}Add{{else}}Edit{{/if}}: {{material_name}}</h6>
+                            <form method="post"
+                                action="/supplier/storefront/{{#if ../isCatalog}}add{{else}}update{{/if}}"
+                                hx-boost="false">
+                                {{#if ../isCatalog}}<input type="hidden" name="material_id"
+                                    value="{{material_id}}">{{else}}<input type="hidden" name="listing_id"
+                                    value="{{supplier_material_id}}"><input type="hidden" name="original_price"
+                                    value="{{priceSnapshot}}"><input type="hidden" name="original_quantity"
+                                    value="{{quantitySnapshot}}"><input type="hidden" name="original_availability"
+                                    value="{{availabilitySnapshot}}">{{/if}}
+                                <div class="row g-3 align-items-end">
+                                    <div class="col-md-4"><label for="sf-price" class="form-label">Unit
+                                            Price</label><input type="number" min="0" max="9999999999999.99" step="0.01"
+                                            required name="unit_price" id="sf-price" value="{{unit_price}}"
+                                            class="form-control"></div>
+                                    <div class="col-md-4"><label for="sf-quantity" class="form-label">Available Quantity
+                                            ({{unit}})</label><input type="number" min="0" max="999999999999.999"
+                                            step="0.001" required name="available_quantity" id="sf-quantity"
+                                            value="{{available_quantity}}" class="form-control"></div>
+                                    <div class="col-md-4"><label for="sf-available"
+                                            class="form-label">Availability</label><select id="sf-available"
+                                            name="is_available" class="form-select">
+                                            <option value="1" {{#if ../isCatalog}}selected{{else}}{{#if
+                                                enabled}}selected{{/if}}{{/if}}>Enabled</option>
+                                            <option value="0" {{#unless ../isCatalog}}{{#unless
+                                                enabled}}selected{{/unless}}{{/unless}}>Disabled</option>
+                                        </select></div>
+                                </div>
+                                <p class="small text-muted mt-3 mb-2">Available stock excludes quantities already
+                                    reserved when purchase orders were issued. Changing the listing price does not
+                                    change issued orders. Disable a listing to stop accepting new orders. Remove is
+                                    available only for listings not linked to a purchase order.</p>
+                                <div class="d-flex justify-content-end gap-2"><a href="{{cancelUrl}}"
+                                        class="btn btn-secondary btn-sm">Cancel</a><button
+                                        class="btn btn-primary btn-sm" type="submit"><i
+                                            class="bi bi-check-lg me-1"></i>{{#if ../isCatalog}}Add Listing{{else}}Save
+                                        Changes{{/if}}</button></div>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {{/if}}
+                {{else}}<tr>
+                    <td colspan="{{#if isCatalog}}5{{else}}{{#if isPreview}}7{{else}}8{{/if}}{{/if}}"
+                        class="text-center text-muted py-4">No materials match your search.</td>
+                </tr>{{/each}}
+            </tbody>
+        </table>
+    </div>
+    <div class="row align-items-center g-2 mt-2 mb-4">
+        <div class="col-lg-3 d-none d-lg-block"></div>
+        <div class="col-lg-6">
+            {{> partials/pagination pagination
+            target="#main"
+            swap="innerHTML"
+            pushUrl="true"
+            }}
+        </div>
+        <div class="col-lg-3 text-center text-lg-end small text-muted">
+            Showing {{pagination.startRecord}}–{{pagination.endRecord}} of {{pagination.total}} materials
+        </div>
+    </div>
+</section>

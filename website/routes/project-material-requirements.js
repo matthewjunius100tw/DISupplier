@@ -55,7 +55,9 @@ async function findActivities(projectId) {
 function readFilters(query) {
     const q = text(query.q);
     const activity_id = text(query.activity_id);
-    const procurement = text(query.procurement);
+    const requestedProcurement = text(query.procurement);
+    const procurement = ['linked', 'unlinked', 'replacement'].includes(requestedProcurement)
+        ? requestedProcurement : '';
 
     const size = Number(query.page_size);
 
@@ -129,10 +131,24 @@ async function findRequirements(projectId, query) {
         )
     `;
 
+    const poBlocksSQL = `EXISTS (
+            SELECT 1 FROM purchase_order_items poi
+            WHERE poi.requirement_id=pmr.requirement_id
+              AND NOT EXISTS (
+                    SELECT 1 FROM purchase_orders old_po
+                    JOIN statuses old_st ON old_st.status_id=old_po.status_id
+                      AND old_st.status_type='Purchase Order' AND old_st.status_name='Declined'
+                    JOIN purchase_order_declines old_decline ON old_decline.purchase_order_id=old_po.purchase_order_id
+                    WHERE old_po.purchase_order_id=poi.purchase_order_id
+                )
+        )`;
+    // The three filters match the three existing row badges.
     if (filters.procurement === 'linked') {
-        conditions.push(poExistsSQL);
+        conditions.push(poBlocksSQL);
     } else if (filters.procurement === 'unlinked') {
         conditions.push('NOT ' + poExistsSQL);
+    } else if (filters.procurement === 'replacement') {
+        conditions.push(poExistsSQL, 'NOT ' + poBlocksSQL);
     }
 
     const whereSQL = 'WHERE ' + conditions.join(' AND ');
@@ -187,6 +203,7 @@ async function findRequirements(projectId, query) {
             pa.activity_name,
 
             ${poExistsSQL} AS is_linked,
+            ${poBlocksSQL} AS has_blocking_po,
 
             (
                 SELECT COUNT(*)
@@ -222,6 +239,7 @@ async function findRequirements(projectId, query) {
     requirements.forEach(requirement => {
         requirement.is_linked = Boolean(requirement.is_linked);
         requirement.canModify = !requirement.is_linked;
+        requirement.canReplace = requirement.is_linked && Number(requirement.has_blocking_po) === 0;
         requirement.po_item_count = Number(
             requirement.po_item_count
         );
@@ -448,7 +466,18 @@ async function findRequirement(projectId, requirementId) {
                 SELECT 1
                 FROM purchase_order_items poi
                 WHERE poi.requirement_id = pmr.requirement_id
-            ) AS is_linked
+            ) AS is_linked,
+            EXISTS (
+            SELECT 1 FROM purchase_order_items poi
+            WHERE poi.requirement_id=pmr.requirement_id
+              AND NOT EXISTS (
+                    SELECT 1 FROM purchase_orders old_po
+                    JOIN statuses old_st ON old_st.status_id=old_po.status_id
+                      AND old_st.status_type='Purchase Order' AND old_st.status_name='Declined'
+                    JOIN purchase_order_declines old_decline ON old_decline.purchase_order_id=old_po.purchase_order_id
+                    WHERE old_po.purchase_order_id=poi.purchase_order_id
+                )
+        ) AS has_blocking_po
 
         FROM project_materials_requirements pmr
 
@@ -585,6 +614,9 @@ router.get('/', async (req, res) => {
 
                 unlinkedSelected:
                     filters.procurement === 'unlinked',
+
+                replacementSelected:
+                    filters.procurement === 'replacement',
 
                 pageSizeOptions: PAGE_SIZE_OPTIONS.map(size => ({
                     value: size,
@@ -1038,9 +1070,9 @@ router.get('/:requirementId/handoff', async (req, res) => {
             );
         }
 
-        if (requirement.is_linked) {
+        if (Number(requirement.has_blocking_po) !== 0) {
             return res.status(409).send(
-                'This requirement is already linked to purchase order items.'
+                'This requirement is already has a purchase order that has not been released.'
             );
         }
 

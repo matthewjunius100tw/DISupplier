@@ -1,0 +1,35 @@
+<section class="my-4" id="supplier-company-profile" hx-boost="false">
+    <h2 class="mb-1"><i class="bi bi-building me-2"></i>Company Profile</h2>
+    <p class="text-muted mb-3">{{profile.supplier_name}} &middot; Supplier ID: {{profile.supplier_id}}</p>
+    {{#if notice}}
+    <div class="alert {{#if success}}alert-success{{else}}alert-warning{{/if}} alert-dismissible fade show" role="alert"
+        {{#if success}}data-storefront-dismiss="true" {{/if}}>{{notice}}<button class="btn-close" type="button"
+            data-bs-dismiss="alert" aria-label="Close"></button></div>
+    {{/if}}
+    <div class="card shadow-sm mb-4">
+        <div class="card-header"><i class="bi bi-building me-2"></i>Public Company Profile</div>
+        <form method="post" action="/supplier/company-profile" hx-boost="false" class="card-body">
+            <p class="text-muted small">Buyers see the contact details below. Your private login email is managed
+                separately in Account Settings.</p>
+            <div class="row g-3">
+                <div class="col-md-6"><label class="form-label" for="sf-name">Supplier Name</label><input
+                        class="form-control" id="sf-name" value="{{profile.supplier_name}}" readonly></div>
+                <div class="col-md-6"><label class="form-label" for="sf-id">Supplier ID</label><input
+                        class="form-control" id="sf-id" value="{{profile.supplier_id}}" readonly></div>
+                <div class="col-md-6"><label class="form-label" for="sf-email">Contact Email</label><input type="email"
+                        class="form-control" id="sf-email" name="email" value="{{profile.email}}" maxlength="255"
+                        required></div>
+                <div class="col-md-6"><label class="form-label" for="sf-phone">Phone</label><input class="form-control"
+                        id="sf-phone" name="phone" value="{{profile.phone}}" maxlength="30" required></div>
+                <div class="col-md-6"><label class="form-label" for="sf-address">Address</label><textarea
+                        class="form-control" id="sf-address" name="address" rows="3" maxlength="4000"
+                        required>{{profile.address}}</textarea></div>
+                <div class="col-md-6"><label class="form-label" for="sf-website">Website (Optional)</label><input
+                        type="url" class="form-control" id="sf-website" name="website" value="{{profile.website}}"
+                        maxlength="255"></div>
+            </div>
+            <div class="text-end mt-3"><button type="submit" class="btn btn-primary"><i
+                        class="bi bi-check-lg me-2"></i>Save Profile</button></div>
+        </form>
+    </div>
+</section>

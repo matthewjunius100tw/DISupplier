@@ -4,6 +4,7 @@ const mysqlPromise = require('mysql2/promise');
 const config = require('../config');
 const auth = require('../utils/auth');
 const permissions = require('../utils/permissions');
+const planning = require('../services/supplier-delivery-planning');
 
 function companyScope(user) {
 
@@ -56,7 +57,7 @@ const DEFAULT_PAGE_SIZE = 25;
 const STATUS_FILTERS = {
     open: { label: 'Awaiting Delivery', statuses: ['Issued', 'Confirmed'] },
     Issued: { label: 'Waiting for Confirmation', statuses: ['Issued'] },
-    Confirmed: { label: 'Confirmed (Ready to Receive)', statuses: ['Confirmed'] },
+    Confirmed: { label: 'Confirmed (All)', statuses: ['Confirmed'] },
     Completed: { label: 'Completed', statuses: ['Completed'] }
 };
 
@@ -196,10 +197,18 @@ async function addDetails(orders, user) {
             d.purchase_order_id,
             d.delivery_number,
             d.received_by,
-            DATE_FORMAT(COALESCE(d.actual_arrival_at, d.received_at, d.scheduled_date), '%Y-%m-%d') AS arrival_date,
+            DATE_FORMAT(d.actual_arrival_at, '%d/%m/%Y') AS arrival_date,
+            DATE_FORMAT(d.scheduled_date, '%d/%m/%Y') AS planned_date,
+            DATE_FORMAT(sp.dispatched_on, '%d/%m/%Y') AS dispatched_date,
+            DATE_FORMAT(sp.dispatched_on, '%Y-%m-%d') AS dispatch_iso,
+            sp.supplier_note,
+            sp.po_item_id AS planned_item_id,
+            sp.planned_quantity,
             ds.status_name,
             CONCAT(u.first_name, ' ', u.last_name) AS received_by_name,
             d.notes,
+            COUNT(di.delivery_item_id) AS actual_item_count,
+            COALESCE(SUM(di.delivered_quantity), 0) AS delivered_quantity,
             COALESCE(SUM(di.accepted_quantity), 0) AS accepted_quantity,
             COALESCE(SUM(di.rejected_quantity), 0) AS rejected_quantity
         FROM deliveries d
@@ -209,6 +218,7 @@ async function addDetails(orders, user) {
             ON po.project_id = p.project_id
         JOIN statuses ds
             ON d.status_id = ds.status_id
+        LEFT JOIN supplier_delivery_plans sp ON sp.delivery_id = d.delivery_id
         LEFT JOIN users u
             ON d.received_by = u.user_id
            AND (${user?.is_platform_admin === true && user.role_name === permissions.PLATFORM_ADMIN && user.company_id === null ? '1 = 1' : 'u.company_id = p.company_id OR u.company_id IS NULL'})
@@ -223,7 +233,7 @@ async function addDetails(orders, user) {
         WHERE d.purchase_order_id IN (${placeholders})
           AND (${scope.sql})
         GROUP BY d.delivery_id, d.purchase_order_id, d.delivery_number, d.received_by, arrival_date,
-            ds.status_name, received_by_name, d.notes, d.created_at
+            ds.status_name, received_by_name, d.notes, d.created_at, planned_date, dispatched_date, dispatch_iso, sp.supplier_note, sp.po_item_id, sp.planned_quantity
         ORDER BY d.created_at, d.delivery_number
     `, [...ids, ...scope.params]);
 
@@ -261,6 +271,12 @@ async function addDetails(orders, user) {
                 delivery_id: delivery.delivery_id,
                 delivery_number: delivery.delivery_number,
                 arrival_date: delivery.arrival_date,
+                planned_date: delivery.planned_date,
+                dispatched_date: delivery.dispatched_date,
+                supplier_note: delivery.supplier_note,
+                has_actual_items: Number(delivery.actual_item_count) > 0,
+                delivered_text: formatQuantity(delivery.delivered_quantity),
+                planned_text: delivery.planned_quantity == null ? null : formatQuantity(delivery.planned_quantity),
                 status_name: delivery.status_name,
                 received_by_name: delivery.received_by_name || '-',
                 notes: delivery.notes,
@@ -284,12 +300,30 @@ async function addDetails(orders, user) {
         const accepted = order.items.reduce((sum, item) => sum + Math.min(item.accepted, item.ordered), 0);
 
         order.progress = ordered > 0 ? Math.round((accepted / ordered) * 100) : 0;
+        order.expected_delivery_display = order.expected_delivery_date ? order.expected_delivery_date.split('-').reverse().join('/') : null;
         order.status_badge = STATUS_BADGES[order.status_name] || 'bg-secondary';
         order.is_issued = order.status_name === 'Issued';
         order.is_confirmed = order.status_name === 'Confirmed';
         order.is_completed = order.status_name === 'Completed';
         order.is_late = Boolean(order.is_past_due) && order.status_name !== 'Completed';
         order.delivery_count = order.deliveries.length;
+        const openShipments = orderDeliveries.filter(d => ['Scheduled','In Transit'].includes(d.status_name));
+        const shipment = openShipments.length === 1 && openShipments[0].status_name === 'In Transit' && openShipments[0].planned_item_id ? openShipments[0] : null;
+        order.ready_to_receive = order.items.length === 1 ? Boolean(shipment && shipment.planned_item_id === order.items[0].po_item_id) : openShipments.length === 0;
+        order.shipment_id = order.ready_to_receive && shipment ? shipment.delivery_id : null;
+        order.shipment_number = shipment ? shipment.delivery_number : null;
+        order.shipment_quantity = shipment ? formatQuantity(shipment.planned_quantity) : null;
+        order.shipment_arrival = shipment ? shipment.planned_date : null;
+        order.shipment_dispatch = shipment ? shipment.dispatched_date : null;
+        order.shipment_note = shipment ? shipment.supplier_note : null;
+        order.shipment_min_date = shipment ? shipment.dispatch_iso : order.order_date;
+        order.receiving_state = order.ready_to_receive ? (shipment ? 'In Transit — ready to receive' : 'Ready to receive (legacy order)') :
+            openShipments.length === 1 && openShipments[0].status_name === 'Scheduled' ? 'Scheduled — awaiting dispatch' :
+            openShipments.length ? 'Shipment requires review' : 'Awaiting shipment scheduling';
+        order.items.forEach(item => {
+            item.delivery_input = order.shipment_id ? String(Number(shipment.planned_quantity)) : item.remaining_input;
+            item.delivery_max = order.shipment_id ? String(Number(shipment.planned_quantity)) : null;
+        });
     });
 
     return orders;
@@ -627,6 +661,9 @@ router.get('/:id/:view', async (req, res) => {
             return sendError(res, 409, 'Only confirmed purchase orders can be received.');
         }
 
+        if (view === 'new' && !order.ready_to_receive) {
+            return sendError(res, 409, 'Waiting for the supplier to dispatch a shipment.');
+        }
         order.today = today();
 
         res.render(view === 'row' ? 'receiving/row' : 'receiving/form', order);
@@ -649,7 +686,7 @@ router.post('/:id/deliveries', auth.allow('receiving', 'recordDelivery'), async 
     const arrival_date = typeof body.arrival_date === 'string' ? body.arrival_date.trim() : '';
     const notes = typeof body.notes === 'string' ? body.notes.trim() : '';
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(arrival_date) || Number.isNaN(Date.parse(arrival_date))) {
+    if (!planning.validDate(arrival_date)) {
         return sendError(res, 400, 'Please enter a valid arrival date.', formMessage);
     }
 
@@ -755,6 +792,24 @@ router.post('/:id/deliveries', auth.allow('receiving', 'recordDelivery'), async 
             GROUP BY i.po_item_id, i.ordered_quantity, m.material_name
         `, [purchase_order_id]);
 
+        // J: one open shipment, locked under the same PO lock as supplier dispatch.
+        const openShipments = await planning.openShipments(connection, purchase_order_id);
+        let shipment = null;
+        if (items.length === 1) {
+            shipment = openShipments.length === 1 ? openShipments[0] : null;
+            if (!shipment || shipment.status_name !== 'In Transit' || shipment.po_item_id !== items[0].po_item_id || body.shipment_id !== shipment.delivery_id || !shipment.dispatch_date || planning.milli(shipment.planned_quantity) === null) {
+                await connection.rollback();
+                return sendError(res, 409, 'A dispatched shipment is required. Refresh Goods Receiving.', formMessage);
+            }
+            if (arrival_date < shipment.dispatch_date) {
+                await connection.rollback();
+                return sendError(res, 400, 'Arrival cannot be before the dispatch date.', formMessage);
+            }
+        } else if (openShipments.length || body.shipment_id) {
+            await connection.rollback();
+            return sendError(res, 409, 'Inconsistent shipment planning for this order.', formMessage);
+        }
+
         // 3. Read and check the quantities entered for each item
         //    delivered = accepted + rejected, and accepted cannot exceed what is still missing
         const lines = [];
@@ -807,6 +862,15 @@ router.post('/:id/deliveries', auth.allow('receiving', 'recordDelivery'), async 
                 'Enter the delivered quantity for at least one item.', formMessage);
         }
 
+        if (shipment && (lines.length !== 1 || planning.milli(body['delivered_' + shipment.po_item_id]) === null || planning.milli(body['delivered_' + shipment.po_item_id]) > planning.milli(shipment.planned_quantity))) {
+            await connection.rollback();
+            return sendError(res, 400, 'Delivered quantity cannot exceed the dispatched quantity.', formMessage);
+        }
+        if (shipment && lines.some(line => line.rejected > 0) && !notes) {
+            await connection.rollback();
+            return sendError(res, 400, 'Enter the rejection reason in Notes.', formMessage);
+        }
+
         // 4. Delivery number: DL-<PO number without "PO-">, then -02, -03 ... for later deliveries
         const base = 'DL-' + order.po_number.replace(/^PO-/, '');
 
@@ -824,10 +888,13 @@ router.post('/:id/deliveries', auth.allow('receiving', 'recordDelivery'), async 
             delivery_number = base + '-' + String(sequence).padStart(2, '0');
         }
 
-        // 5. Save the delivery and its items
-        const delivery_id = randomUUID();
-
-        await connection.execute(`
+        // 5. Record the receipt against the dispatched shipment, without a duplicate delivery row.
+        const delivery_id = shipment ? shipment.delivery_id : randomUUID();
+        if (shipment) {
+            delivery_number = shipment.delivery_number;
+            const target = await planning.statusId(connection, fullyReceived ? 'Delivered' : 'Partially Delivered');
+            await connection.execute('UPDATE deliveries SET status_id=?, received_by=?, actual_arrival_at=?, received_at=NOW(), notes=? WHERE delivery_id=? AND purchase_order_id=?', [target, req.user.user_id, arrival_date, notes || null, delivery_id, purchase_order_id]);
+        } else await connection.execute(`
             INSERT INTO deliveries (
                 delivery_id, purchase_order_id, status_id, received_by, delivery_number,
                 scheduled_date, actual_arrival_at, received_at, notes
@@ -971,7 +1038,16 @@ router.delete('/deliveries/:deliveryId', auth.allow('receiving', 'undoDelivery')
 
         // 3. Remove the delivery and its quantities
         await connection.execute('DELETE FROM delivery_items WHERE delivery_id = ?', [delivery.delivery_id]);
-        await connection.execute('DELETE FROM deliveries WHERE delivery_id = ?', [delivery.delivery_id]);
+        const [linkedPlans] = await connection.execute('SELECT delivery_id FROM supplier_delivery_plans WHERE delivery_id=? FOR UPDATE',[delivery.delivery_id]);
+        if (linkedPlans.length) {
+            const active = await planning.openShipments(connection, delivery.purchase_order_id);
+            if (active.length) {
+                await connection.rollback();
+                return sendError(res, 409, 'An open shipment already exists. Cannot reopen this receipt.');
+            }
+            const target = await planning.statusId(connection, 'In Transit');
+            await connection.execute('UPDATE deliveries SET status_id=?,received_by=NULL,actual_arrival_at=NULL,received_at=NULL,notes=NULL WHERE delivery_id=?',[target,delivery.delivery_id]);
+        } else await connection.execute('DELETE FROM deliveries WHERE delivery_id = ?', [delivery.delivery_id]);
 
         // 4. Not everything is received any more: Completed -> Confirmed
         //    (the status history is recorded by the database trigger)
