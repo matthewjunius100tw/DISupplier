@@ -27,7 +27,7 @@ router.get('/login', (req, res) => {
 
                 ? '/account/settings'
 
-                : '/'
+                : '/dashboard'
         );
 
     }
@@ -122,7 +122,7 @@ router.post(
 
                     ? '/account/settings'
 
-                    : '/'
+                    : '/dashboard'
             );
 
         }
@@ -260,7 +260,7 @@ router.post(
 
                     ? '/account/settings'
 
-                    : '/'
+                    : '/dashboard'
 
             );
 
@@ -326,7 +326,7 @@ router.post(
 
             security.clearSessionCookie(res);
 
-            return res.redirect(303, '/login');
+            return res.redirect(303, '/');
 
 
         } catch (error) {
